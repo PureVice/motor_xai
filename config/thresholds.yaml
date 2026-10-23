@@ -1,0 +1,176 @@
+# ==============================================================================
+# SISTEMA BETHESDA - CONFIGURAÇÃO VERSIONADA DE LIMIARES E CONSTANTES (GRUPO 1)
+# ==============================================================================
+# Projeto: XAI Bethesda - Citopatologia Cervical
+# Referência Normativa: The Bethesda System for Reporting Cervical Cytology (3ª ed., Springer 2015 / TBS 2014)
+# Fundamentação Teórica:
+#   - Material_Regras_Bethesda-1.pdf (Apêndice A, Tabelas A.1 a A.4)
+#   - Subconjunto Mínimo de Parâmetros Morfométricos para Citopatologia Cervical (07/10/2026)
+# ==============================================================================
+
+metadata:
+  version: "2.2.0"
+  schema_version: "2014-TBS-MORPHO-CALIB-V2"
+  date_created: "2026-10-22"
+  author: "Grupo 1 - Engenharia XAI Bethesda & Docência DCC/UFMG"
+  description: >
+    Configuração estritamente focada no processamento morfológico neurossimbólico.
+    Diferenciação formal de perfis morfométricos e de celularidade por tipo de preparo
+    (Convencional vs. Meio Líquido), parametrização completa de critérios glandulares
+    e decisão da Regra R5 (inequívoca vs. populacional).
+
+# ------------------------------------------------------------------------------
+# CONSTANTES UNIVERSAIS DO SISTEMA BETHESDA
+# ------------------------------------------------------------------------------
+bethesda_universal_constants:
+  # Adequabilidade da Amostra (Camada A - Tabela 4 / Tabela A.1)
+  cellularity:
+    min_squamous_cells_conventional: 8000 # Convencional (CPS): 8.000 a 12.000 (mínimo normativo padrão: 8.000)
+    min_squamous_cells_liquid_based: 5000 # Citologia em Meio Líquido (CML): 5.000 células escamosas
+    min_squamous_cells: 5000              # Valor padrão / fallback de segurança
+
+  specimen_policy:
+    allow_unspecified_fallback: true
+    default_fallback_specimen: "LIQUID_BASED"
+    unspecified_warning_note: "Tipo de preparo não informado na requisição; avaliado sob política padrão de segurança (limiar de 5.000 células CML) com recomendação de confirmação de cadastro."
+
+  endometrial:
+    reporting_age_min: 45                 # Regra numérica estrita: células endometriais em mulheres >= 45 anos
+
+  obscuration:
+    partial_obscuration_min_pct: 50.0     # 50% a 75%: Amostra SATISFATÓRIA com nota qualificadora de obscurecimento parcial
+    unsatisfactory_obscuration_min_pct: 75.0 # > 75%: Amostra INSATISFATÓRIA para avaliação (se NILM)
+
+  transformation_zone:
+    min_cells: 10                         # Pelo menos 10 células endocervicais e/ou metaplásicas escamosas bem preservadas.
+                                          # Indicador de qualidade da coleta; gera nota, mas NUNCA torna a amostra insatisfatória.
+
+  # Regra R5 (Contagem Mínima e Incerteza para Alto Grau - Seção 6.2 / Apêndice A.4)
+  high_grade_count:
+    min_cells_for_hsil: 10                # Contagem populacional suficiente para confirmação de HSIL
+    unequivocal_single_cell_nc_min: 0.65  # Razão N/C marcadamente alta que sustenta HSIL isoladamente
+    unequivocal_single_cell_mu_nc_min: 0.85 # Grau de pertinência fuzzy sigmoide D9 inequívoco
+    unequivocal_single_cell_irreg_min: 0.15 # Irregularidade marcante de contorno nuclear Ic = 1 - Sn
+    unequivocal_single_cell_od_ratio_min: 1.40 # Hipercromasia acentuada H_rel
+
+  # Distinção Quantitativa/Qualitativa para Baixo Grau (LSIL vs. ASC-US - Tabelas 5, 7 e Regra R5)
+  low_grade_count:
+    min_cells_for_lsil: 1                 # Contagem mínima de células LSIL sem coilocitose/binucleação (default 1 para retrocompatibilidade)
+    min_mu_area_lsil_without_cytopathy: 0.55 # Grau fuzzy mínimo (D9) para célula LSIL sem efeito citopático clássico de HPV
+
+  # Critérios de Predomínio de Células Parabasais para Inferência de Atrofia (Tabela 3 / Seção 4.2 e 7.3)
+  atrophy:
+    min_parabasal_cells: 5                # Mínimo de células benignas explicitamente anotadas como parabasais/basais
+    min_parabasal_predominance_ratio: 0.50 # Predomínio real (>= 50% das células avaliadas não candidatas a alto grau)
+
+# ------------------------------------------------------------------------------
+# PERFIS MORFOMÉTRICOS CALIBRADOS POR TIPO DE PREPARO (TBS 2014 / APÊNDICE A.8)
+# ------------------------------------------------------------------------------
+specimen_profiles:
+  conventional:
+    name: "Citologia Convencional"
+    reference_cell:
+      typical_intermediate_nucleus_area_um2: 36.0
+      typical_intermediate_od: 1.00
+      typical_intermediate_entropy: 2.50
+      min_reference_cells_count: 5
+      min_intermediate_nuclear_area_um2: 15.0
+      max_intermediate_nuclear_area_um2: 65.0
+    squamous_isolated:
+      ratio_area_ascus_min: 2.5
+      ratio_area_ascus_max: 3.0
+      ratio_area_lsil_min: 3.0
+      nc_ratio_ascus_min: 0.15
+      nc_ratio_ascus_max: 0.40
+      nc_ratio_high_grade_min: 0.50
+      nc_ratio_high_grade_marked: 0.65
+      solidity_high_grade_max: 0.88
+      irregularity_contour_min: 0.12
+      hyperchromasia_ratio_ascus_min: 1.15
+      hyperchromasia_ratio_lsil_min: 1.30
+      hyperchromasia_ratio_hsil_min: 1.45
+      chromatin_entropy_ratio_hsil_min: 1.15
+      aspect_ratio_pleomorphism_cec_min: 2.2
+
+  liquid_based:
+    name: "Citologia em Meio Líquido (CML)"
+    reference_cell:
+      typical_intermediate_nucleus_area_um2: 34.0
+      typical_intermediate_od: 1.05
+      typical_intermediate_entropy: 2.45
+      min_reference_cells_count: 5
+      min_intermediate_nuclear_area_um2: 15.0
+      max_intermediate_nuclear_area_um2: 65.0
+    squamous_isolated:
+      ratio_area_ascus_min: 2.5
+      ratio_area_ascus_max: 3.0
+      ratio_area_lsil_min: 3.0
+      nc_ratio_ascus_min: 0.15
+      nc_ratio_ascus_max: 0.40
+      nc_ratio_high_grade_min: 0.50
+      nc_ratio_high_grade_marked: 0.65
+      solidity_high_grade_max: 0.88
+      irregularity_contour_min: 0.12
+      hyperchromasia_ratio_ascus_min: 1.20
+      hyperchromasia_ratio_lsil_min: 1.35
+      hyperchromasia_ratio_hsil_min: 1.50
+      chromatin_entropy_ratio_hsil_min: 1.20
+      aspect_ratio_pleomorphism_cec_min: 2.2
+
+# ------------------------------------------------------------------------------
+# LIMIARES MORFOMÉTRICOS PADRÃO / FALLBACK (SUBCONJUNTO MÍNIMO DE MORFOMETRIA)
+# ------------------------------------------------------------------------------
+calibrated_thresholds:
+  reference_cell:
+    typical_intermediate_nucleus_area_um2: 35.0  # Área nuclear mediana típica da célula intermediária normal (A_ref)
+    typical_intermediate_od: 1.0                 # Densidade óptica de referência (OD_ref)
+    typical_intermediate_entropy: 2.5            # Entropia de referência da cromatina (E_ref)
+    min_reference_cells_count: 5                 # Quantidade mínima de células intermediárias normais para calibração intra-lâmina
+    min_intermediate_nuclear_area_um2: 15.0      # Limite inferior configurável para células sem anotação de tipo
+    max_intermediate_nuclear_area_um2: 65.0      # Limite superior configurável para células sem anotação de tipo
+
+  squamous_isolated:
+    ratio_area_ascus_min: 2.5
+    ratio_area_ascus_max: 3.0
+    ratio_area_lsil_min: 3.0
+    nc_ratio_ascus_min: 0.15
+    nc_ratio_ascus_max: 0.40
+    nc_ratio_high_grade_min: 0.50
+    nc_ratio_high_grade_marked: 0.65
+    solidity_high_grade_max: 0.88
+    irregularity_contour_min: 0.12
+    circularity_high_grade_max: 0.82
+    hyperchromasia_ratio_ascus_min: 1.20
+    hyperchromasia_ratio_lsil_min: 1.35
+    hyperchromasia_ratio_hsil_min: 1.50
+    chromatin_entropy_ratio_hsil_min: 1.20
+    aspect_ratio_pleomorphism_cec_min: 2.2
+    area_nuclear_max_atypical_cec_ratio: 4.5
+
+  glandular:
+    overlapping_ratio_min: 0.30                  # P6: Limiar mínimo de sobreposição tridimensional em cluster
+    favor_neoplasia_overlapping_min: 0.40        # P6: Sobreposição nuclear acentuada em AGC favor neoplasia
+    ais_elongation_min: 1.80                     # P8: Alongamento nuclear acentuado em AIS (pseudoestratificação)
+    hcg_hyperchromasia_ratio_min: 1.40           # P7: Hipercromasia em grupo denso HCG
+    min_cells_for_cluster: 5
+
+  patch_and_clusters:
+    min_cells_for_cluster: 5
+    nuclear_overlapping_ratio_min: 0.30          # P6: Sobreposição nuclear tridimensional
+    nuclear_elongation_ratio_min: 1.50           # P8: Núcleos alongados em paliçada
+    hcg_hyperchromasia_ratio_min: 1.40           # P7: Grupo hipercromático aglomerado (HCG)
+
+  # Graus Fuzzy para Integração Neurossimbólica (D9: mu_k(x) = 1 / (1 + exp(-(x - t_k)/s_k)))
+  fuzzy_parameters:
+    nc_high_grade:
+      threshold_t: 0.50
+      scale_s: 0.08
+    ratio_area_lsil:
+      threshold_t: 3.00
+      scale_s: 0.40
+    irregularity_high_grade:
+      threshold_t: 0.12
+      scale_s: 0.03
+    hyperchromasia_high_grade:
+      threshold_t: 1.50
+      scale_s: 0.15

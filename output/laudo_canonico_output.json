@@ -1,0 +1,442 @@
+{
+  "slide_id": "WSI_BIO_LOTE01_LAMINA_042.svs",
+  "specimen_type": "Citopatologia Cervical",
+  "adequacy": {
+    "status": "SATISFATÓRIA PARA AVALIAÇÃO",
+    "reasons": [],
+    "transformation_zone_represented": true,
+    "transformation_zone_note": "Componente da zona de transformação (endocervical/metaplásica) PRESENTE (contagem: 14 células bem preservadas, limiar >= 10).",
+    "partial_obscuration_note": null,
+    "revocation_applied": false,
+    "revocation_qualifying_note": null
+  },
+  "general_categorization": "Anormalidade em células epiteliais: ver Interpretação/Resultado",
+  "interpretation": {
+    "bethesda_categories": [
+      "LSIL",
+      "ASC-H",
+      "AGC favorecendo neoplasia"
+    ],
+    "squamous_findings": [
+      "LSIL",
+      "ASC-H"
+    ],
+    "glandular_findings": [
+      "AGC favorecendo neoplasia"
+    ],
+    "other_malignant_findings": [],
+    "organisms_detected": [
+      "Candida"
+    ],
+    "reactive_changes": [
+      "Inflamação discreta"
+    ],
+    "endometrial_cells_finding": null,
+    "post_hysterectomy_glandular_finding": null,
+    "inca_classification": [
+      "Lesão intraepitelial escamosa de baixo grau (LSIL / NIC 1)",
+      "Células escamosas atípicas de significado indeterminado, não se podendo excluir lesão de alto grau (ASC-H)",
+      "Células glandulares atípicas de significado indeterminado, favorecendo neoplasia",
+      "Fungos morfologicamente consistentes com Candida sp.",
+      "Alteração reativa: Inflamação discreta"
+    ],
+    "summary_narrative": "Laudo Citopatológico Estruturado: Categoria(s) Bethesda: LSIL, ASC-H, AGC favorecendo neoplasia. com alterações reativas concomitantes: Inflamação discreta. com presença de microrganismos: Candida. Correspondência Nomenclatura Brasileira (INCA): Lesão intraepitelial escamosa de baixo grau (LSIL / NIC 1); Células escamosas atípicas de significado indeterminado, não se podendo excluir lesão de alto grau (ASC-H); Células glandulares atípicas de significado indeterminado, favorecendo neoplasia; Fungos morfologicamente consistentes com Candida sp.; Alteração reativa: Inflamação discreta."
+  },
+  "ancillary_testing_and_automated_review": {
+    "ancillary_tests": null,
+    "automated_review": "Exame triado por Sistema de IA Híbrido Confiável (XAI - Grupo 1 / Grupo 2). Classificação morfológica enquadrada pelo Motor de Regras Determinístico Bethesda v2.2.0 com calibração interna intra-lâmina."
+  },
+  "educational_notes": {
+    "organisms_detected": [
+      "Candida"
+    ],
+    "reactive_changes": [
+      "Inflamação discreta"
+    ],
+    "differential_diagnosis_warnings": [
+      "Alterações morfológicas características de efeito citopático por HPV identificadas: coilocitose nítida associada a bi/multinucleação em células escamosas maduras (compatível com LSIL)."
+    ]
+  },
+  "audit_log": {
+    "slide_id": "WSI_BIO_LOTE01_LAMINA_042.svs",
+    "calibration": {
+      "reference_cells_count": 5,
+      "median_nuclear_area_um2": 35.1,
+      "median_optical_density": 1.01,
+      "median_chromatin_entropy": 2.45,
+      "is_fallback_used": false
+    },
+    "rules_fired_count": 16,
+    "rules_fired": [
+      {
+        "rule_id": "R_STAGE0_SPECIMEN_TYPE_UNSPECIFIED",
+        "stage": 0,
+        "rule_name": "Política de Preparo Não Especificado no Envio",
+        "variable_name": "specimen_type",
+        "measured_value": null,
+        "operator": "WARN_FALLBACK",
+        "threshold_value": "Identificação explícita de preparo requerida",
+        "target_level": "SLIDE",
+        "target_id": "WSI_BIO_LOTE01_LAMINA_042.svs",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Tipo de preparo citopatológico não informado na requisição clínica. Aplicada política de segurança adotando perfil padrão com recomendação de confirmação cadastral do espécime."
+      },
+      {
+        "rule_id": "R_STAGE0_MORPHOMETRY_INGESTION",
+        "stage": 0,
+        "rule_name": "Ingestão do Pacote Morfométrico Papanicolau",
+        "variable_name": "slide_id, cells_count, clusters_count, specimen_type",
+        "measured_value": {
+          "slide_id": "WSI_BIO_LOTE01_LAMINA_042.svs",
+          "specimen_type": "NAO_ESPECIFICADO",
+          "cells_count": 11,
+          "clusters_count": 1
+        },
+        "operator": "VALIDATE",
+        "threshold_value": "Subconjunto Mínimo de Morfometria",
+        "target_level": "SLIDE",
+        "target_id": "WSI_BIO_LOTE01_LAMINA_042.svs",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Pacote da lâmina 'WSI_BIO_LOTE01_LAMINA_042.svs' validado com sucesso. Preparo: Não especificado (adotada política de segurança CML); 11 células e 1 aglomerados recebidos."
+      },
+      {
+        "rule_id": "R_STAGE1_CALIBRATION",
+        "stage": 1,
+        "rule_name": "Calibração Intra-Lâmina por Referência Interna Estrita",
+        "variable_name": "A_ref, OD_ref, E_ref",
+        "measured_value": {
+          "ref_cells_count": 5,
+          "median_nuclear_area_A_ref": 35.1,
+          "median_optical_density_OD_ref": 1.01,
+          "median_chromatin_entropy_E_ref": 2.45,
+          "fallback_applied": false
+        },
+        "operator": "MEDIAN",
+        "threshold_value": {
+          "expected_area_um2": 34.0
+        },
+        "target_level": "SLIDE",
+        "target_id": "WSI_BIO_LOTE01_LAMINA_042.svs",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Calibração interna realizada com 5 células escamosas intermediárias normais. A_ref=35.1 µm², OD_ref=1.01, E_ref=2.45. Todas as métricas primitivas M1–M8 e derivadas D1–D10 foram calculadas e normalizadas."
+      },
+      {
+        "rule_id": "R2A_EPID_LSIL",
+        "stage": 2,
+        "rule_name": "Morfometria de Lesão de Baixo Grau (LSIL - TBS 2014 / Regra R2)",
+        "variable_name": "A_rel, N/C, citoplasma maduro, halo, multinucleação",
+        "measured_value": {
+          "A_rel": 3.49,
+          "nc_ratio": 0.422,
+          "area_cell_Ac": 580.0,
+          "num_nuclei_nn": 2,
+          "has_perinuclear_halo": true,
+          "has_classic_hpv_cytopathy": true,
+          "H_rel": 1.47,
+          "mu_area_lsil_D9": 0.7729
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "A_rel_min": 3.0,
+          "nc_max": 0.5
+        },
+        "target_level": "INSTANCE",
+        "target_id": "CELL_P02_LSIL_01",
+        "patch_id": "patch_row07_col15",
+        "bbox": {
+          "ymin": 1120.0,
+          "xmin": 840.0,
+          "ymax": 1185.0,
+          "xmax": 910.0
+        },
+        "description": "Célula escamosa madura (Ac=580.0 µm²) com aumento nuclear marcante (A_rel=3.49x > 3.0x), razão N/C moderada (0.422), coilocitose=True, multinucleação=True (efeito citopático clássico HPV=True), compatível com candidata a LSIL."
+      },
+      {
+        "rule_id": "R2A_EPID_LSIL",
+        "stage": 2,
+        "rule_name": "Morfometria de Lesão de Baixo Grau (LSIL - TBS 2014 / Regra R2)",
+        "variable_name": "A_rel, N/C, citoplasma maduro, halo, multinucleação",
+        "measured_value": {
+          "A_rel": 3.36,
+          "nc_ratio": 0.218,
+          "area_cell_Ac": 540.0,
+          "num_nuclei_nn": 1,
+          "has_perinuclear_halo": true,
+          "has_classic_hpv_cytopathy": true,
+          "H_rel": 1.41,
+          "mu_area_lsil_D9": 0.712
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "A_rel_min": 3.0,
+          "nc_max": 0.5
+        },
+        "target_level": "INSTANCE",
+        "target_id": "CELL_P02_LSIL_02",
+        "patch_id": "patch_row07_col15",
+        "bbox": {
+          "ymin": 1210.0,
+          "xmin": 890.0,
+          "ymax": 1270.0,
+          "xmax": 960.0
+        },
+        "description": "Célula escamosa madura (Ac=540.0 µm²) com aumento nuclear marcante (A_rel=3.36x > 3.0x), razão N/C moderada (0.218), coilocitose=True, multinucleação=False (efeito citopático clássico HPV=True), compatível com candidata a LSIL."
+      },
+      {
+        "rule_id": "R2A_EPID_LSIL",
+        "stage": 2,
+        "rule_name": "Morfometria de Lesão de Baixo Grau (LSIL - TBS 2014 / Regra R2)",
+        "variable_name": "A_rel, N/C, citoplasma maduro, halo, multinucleação",
+        "measured_value": {
+          "A_rel": 3.7,
+          "nc_ratio": 0.419,
+          "area_cell_Ac": 620.0,
+          "num_nuclei_nn": 2,
+          "has_perinuclear_halo": true,
+          "has_classic_hpv_cytopathy": true,
+          "H_rel": 1.5,
+          "mu_area_lsil_D9": 0.8532
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "A_rel_min": 3.0,
+          "nc_max": 0.5
+        },
+        "target_level": "INSTANCE",
+        "target_id": "CELL_P02_LSIL_03",
+        "patch_id": "patch_row07_col15",
+        "bbox": {
+          "ymin": 1300.0,
+          "xmin": 940.0,
+          "ymax": 1365.0,
+          "xmax": 1010.0
+        },
+        "description": "Célula escamosa madura (Ac=620.0 µm²) com aumento nuclear marcante (A_rel=3.7x > 3.0x), razão N/C moderada (0.419), coilocitose=True, multinucleação=True (efeito citopático clássico HPV=True), compatível com candidata a LSIL."
+      },
+      {
+        "rule_id": "R2A_BASAL_HIGH_GRADE",
+        "stage": 2,
+        "rule_name": "Morfometria do Eixo Basal/Alto Grau (Candidata HSIL/ASC-H)",
+        "variable_name": "N/C, Sn, Ic, is_unequivocal",
+        "measured_value": {
+          "nc_ratio": 0.735,
+          "irregularity_contour_Ic": 0.19,
+          "solidity_Sn": 0.81,
+          "A_rel": 2.05,
+          "iod_D8": 120.96,
+          "mu_nc_high_D9": 0.9495,
+          "is_unequivocal": false
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "nc_min": 0.5,
+          "solidity_max": 0.88
+        },
+        "target_level": "INSTANCE",
+        "target_id": "CELL_P03_ASCH_01",
+        "patch_id": "patch_row11_col08",
+        "bbox": {
+          "ymin": 2100.0,
+          "xmin": 1420.0,
+          "ymax": 2138.0,
+          "xmax": 1458.0
+        },
+        "description": "Célula com características morfométricas de alto grau: razão N/C=0.735, irregularidade Ic=0.19, suporte fuzzy D9=0.9495 (inequívoca=False). Submetida à consolidação da Regra R5 no Estágio 3."
+      },
+      {
+        "rule_id": "R2A_BASAL_HIGH_GRADE",
+        "stage": 2,
+        "rule_name": "Morfometria do Eixo Basal/Alto Grau (Candidata HSIL/ASC-H)",
+        "variable_name": "N/C, Sn, Ic, is_unequivocal",
+        "measured_value": {
+          "nc_ratio": 0.739,
+          "irregularity_contour_Ic": 0.17,
+          "solidity_Sn": 0.83,
+          "A_rel": 1.98,
+          "iod_D8": 113.98,
+          "mu_nc_high_D9": 0.9522,
+          "is_unequivocal": false
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "nc_min": 0.5,
+          "solidity_max": 0.88
+        },
+        "target_level": "INSTANCE",
+        "target_id": "CELL_P03_ASCH_02",
+        "patch_id": "patch_row11_col08",
+        "bbox": {
+          "ymin": 2160.0,
+          "xmin": 1470.0,
+          "ymax": 2198.0,
+          "xmax": 1508.0
+        },
+        "description": "Célula com características morfométricas de alto grau: razão N/C=0.739, irregularidade Ic=0.17, suporte fuzzy D9=0.9522 (inequívoca=False). Submetida à consolidação da Regra R5 no Estágio 3."
+      },
+      {
+        "rule_id": "R2A_BASAL_HIGH_GRADE",
+        "stage": 2,
+        "rule_name": "Morfometria do Eixo Basal/Alto Grau (Candidata HSIL/ASC-H)",
+        "variable_name": "N/C, Sn, Ic, is_unequivocal",
+        "measured_value": {
+          "nc_ratio": 0.726,
+          "irregularity_contour_Ic": 0.2,
+          "solidity_Sn": 0.8,
+          "A_rel": 2.11,
+          "iod_D8": 125.8,
+          "mu_nc_high_D9": 0.9437,
+          "is_unequivocal": false
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "nc_min": 0.5,
+          "solidity_max": 0.88
+        },
+        "target_level": "INSTANCE",
+        "target_id": "CELL_P03_ASCH_03",
+        "patch_id": "patch_row11_col08",
+        "bbox": {
+          "ymin": 2220.0,
+          "xmin": 1520.0,
+          "ymax": 2258.0,
+          "xmax": 1560.0
+        },
+        "description": "Célula com características morfométricas de alto grau: razão N/C=0.726, irregularidade Ic=0.2, suporte fuzzy D9=0.9437 (inequívoca=False). Submetida à consolidação da Regra R5 no Estágio 3."
+      },
+      {
+        "rule_id": "R2B_GLAND_AGC_FAVOR_NEOPLASIA",
+        "stage": 2,
+        "rule_name": "Arquitetura de AGC Favorecendo Neoplasia",
+        "variable_name": "sobreposição acentuada, rosetas/feathering/paliçada, atipia nuclear marcante",
+        "measured_value": {
+          "cluster_id": "CLUSTER_GLAND_P04_01",
+          "nuclear_overlapping_ratio": 0.42,
+          "has_marked_nuclear_atypia": false,
+          "has_palisading": true
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "overlapping_min": 0.4
+        },
+        "target_level": "CLUSTER",
+        "target_id": "CLUSTER_GLAND_P04_01",
+        "patch_id": "patch_row14_col22",
+        "bbox": {
+          "ymin": 3400.0,
+          "xmin": 2800.0,
+          "ymax": 3520.0,
+          "xmax": 2930.0
+        },
+        "description": "Cluster com arquitetura glandular marcadamente atípica favorecendo processo neoplásico (Bethesda 2014, Seção 7.3: AGC favor neoplasia)."
+      },
+      {
+        "rule_id": "R5_HIGH_GRADE_DOWNGRADE_ASCH",
+        "stage": 3,
+        "rule_name": "Regra R5: Rebaixamento Determinístico para ASC-H por Incerteza Quantitativa/Qualitativa",
+        "variable_name": "contagem_celular_alto_grau, count_unequivocal",
+        "measured_value": {
+          "count_high_grade": 3,
+          "count_unequivocal": 0,
+          "count_asch_qualitative": 0
+        },
+        "operator": "<",
+        "threshold_value": 10,
+        "target_level": "SLIDE",
+        "target_id": "WSI_BIO_LOTE01_LAMINA_042.svs",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Detectadas 3 célula(s) com alterações sugestivas de alto grau, justificando o enquadramento em ASC-H por insuficiência quantitativa (< 10 células) e incerteza qualitativa/morfológica (Bethesda TBS 2014, Seção 6.1 e Regra R5)."
+      },
+      {
+        "rule_id": "R3_EXCEPTION_LSIL_ASCH",
+        "stage": 4,
+        "rule_name": "Regra R3: Exceção Legítima de Coexistência LSIL + ASC-H",
+        "variable_name": "linhagem_escamosa_coexistencia",
+        "measured_value": [
+          "LSIL",
+          "ASC-H"
+        ],
+        "operator": "AND",
+        "threshold_value": "LSIL ativo E ASC-H ativo E HSIL+ inativo",
+        "target_level": "SLIDE",
+        "target_id": "WSI_BIO_LOTE01_LAMINA_042.svs",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Exceção legítima à regra de exclusão (R3 ativada): a lâmina apresenta população de LSIL clássica acompanhada de subpopulação minoritária suspeita de alto grau (ASC-H). Ambos os diagnósticos são formalmente preservados no laudo (Bethesda 2014, Apêndice A.4)."
+      },
+      {
+        "rule_id": "R1_GLANDULAR_DETERMINISTIC_RESOLUTION",
+        "stage": 4,
+        "rule_name": "Regra R1 (Glandular): Resolução Determinística por Gravidade e Origem Anatômica",
+        "variable_name": "max_glandular_lesions",
+        "measured_value": [
+          "AGC favorecendo neoplasia"
+        ],
+        "operator": "MAX_WITH_TIEBREAKER",
+        "threshold_value": {
+          "max_gravity": 2
+        },
+        "target_level": "SLIDE",
+        "target_id": "WSI_BIO_LOTE01_LAMINA_042.svs",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Achados glandulares resolvidos deterministicamente por pico de gravidade (nível 2) e precedência de origem anatômica: ['AGC favorecendo neoplasia']."
+      },
+      {
+        "rule_id": "R4_MULTIVALUED_INDEPENDENCE",
+        "stage": 4,
+        "rule_name": "Regra R4: Independência entre Linhagens (Multivaloração)",
+        "variable_name": "resultado_multivalorado",
+        "measured_value": [
+          "LSIL",
+          "ASC-H",
+          "AGC favorecendo neoplasia"
+        ],
+        "operator": "UNION",
+        "threshold_value": "Escamosa ∪ Glandular ∪ Outras Neoplasias",
+        "target_level": "SLIDE",
+        "target_id": "WSI_BIO_LOTE01_LAMINA_042.svs",
+        "patch_id": null,
+        "bbox": null,
+        "description": "As linhagens escamosa, glandular e outras neoplasias malignas coexistem de forma independente no mesmo laudo (Bethesda Seção 5.4 / Apêndice A.4, Regra R4). Resultado: ['LSIL', 'ASC-H', 'AGC favorecendo neoplasia']."
+      },
+      {
+        "rule_id": "STAGE5_TRANSFORMATION_ZONE_ASSESSMENT",
+        "stage": 5,
+        "rule_name": "Avaliação do Componente da Zona de Transformação (JEC)",
+        "variable_name": "transformation_zone_cells_count",
+        "measured_value": 14,
+        "operator": ">=",
+        "threshold_value": 10,
+        "target_level": "SLIDE",
+        "target_id": "WSI_BIO_LOTE01_LAMINA_042.svs",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Componente da zona de transformação (endocervical/metaplásica) PRESENTE (contagem: 14 células bem preservadas, limiar >= 10)."
+      },
+      {
+        "rule_id": "STAGE6_INCA_MAPPING",
+        "stage": 6,
+        "rule_name": "Mapeamento para Nomenclatura Brasileira (INCA)",
+        "variable_name": "bethesda_categories",
+        "measured_value": [
+          "LSIL",
+          "ASC-H",
+          "AGC favorecendo neoplasia"
+        ],
+        "operator": "MAP",
+        "threshold_value": "INCA 2012 / Tabela 10",
+        "target_level": "SLIDE",
+        "target_id": "WSI_BIO_LOTE01_LAMINA_042.svs",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Categorias e qualificadores traduzidos para o padrão brasileiro: ['Lesão intraepitelial escamosa de baixo grau (LSIL / NIC 1)', 'Células escamosas atípicas de significado indeterminado, não se podendo excluir lesão de alto grau (ASC-H)', 'Células glandulares atípicas de significado indeterminado, favorecendo neoplasia', 'Fungos morfologicamente consistentes com Candida sp.', 'Alteração reativa: Inflamação discreta']."
+      }
+    ],
+    "execution_timestamp": "2026-10-23T09:35:04.752516",
+    "engine_version": "2.2.0"
+  }
+}

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Motor de Regras Determinístico Bethesda" id="NA6_0_on6LVbImPTZBQA">
+    <mxGraphModel dx="882" dy="649" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="fvehdTmNfR19UoSOsKbV-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=center;spacingTop=8;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=13;dashed=1;" value="&lt;b&gt;ENTRADAS DO MOTOR DE REGRAS DETERMINÍSTICO&lt;/b&gt;" vertex="1">
+          <mxGeometry height="140" width="1040" x="230" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=center;spacingTop=10;fillColor=#f8fafc;strokeColor=#334155;fontColor=#0f172a;fontSize=13;strokeWidth=2;" value="&lt;b&gt;NÚCLEO DO MOTOR DE REGRAS DETERMINÍSTICO BETHESDA (6 ESTÁGIOS SEQUENCIAIS)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="1130" width="1040" x="230" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=center;spacingTop=6;fillColor=#fffbeb;strokeColor=#d97706;fontColor=#92400e;fontSize=13;dashed=1;" value="&lt;b&gt;Estágio 2: Avaliação Morfométrica de Instâncias e Aglomerados — Camada C [Ref. 1, 6, 7, 8, 9, 10]&lt;/b&gt;&lt;br&gt;&lt;i&gt;* Gera Log de Auditoria por Instância: {rule_id, variável, valor_medido, limiar, bbox}&lt;/i&gt;" vertex="1">
+          <mxGeometry height="220" width="980" x="260" y="570" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="&lt;b&gt;[1] JSON de Morfometria Papanicolau (Grupo 1)&lt;/b&gt;&lt;br&gt;• Parâmetros primitivos (M1 a M8: An, Sn, ODn, En, Ac, nn, ec, Sc)&lt;br&gt;• Parâmetros derivados (D1 a D10: Arel, N/C, Hrel, Ic, Erel, Mc, Hal, IOD, Icel)&lt;br&gt;• Parâmetros de patch/cluster (P1 a P10: densidade, sobreposição, HCG, arquitetura)&lt;br&gt;• Coordenadas hierárquicas espaciais (patch_id, bbox)" vertex="1">
+          <mxGeometry height="95" width="480" x="260" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="&lt;b&gt;[2] Configuração Versionada de Limiares (YAML)&lt;/b&gt;&lt;br&gt;• Constantes do Bethesda (Celularidade 5.000, 50%/75%, 10 células R5)&lt;br&gt;• Limiares morfométricos calibrados (Tabela 5: Ratio_Area, N/C, Solidez, OD, Entropia)&lt;br&gt;• Parâmetros de pertinência fuzzy neurossimbólica (tk, sk)&lt;br&gt;• Critérios arquiteturais de aglomerados e clusters" vertex="1">
+          <mxGeometry height="95" width="480" x="770" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#e2e8f0;strokeColor=#475569;fontSize=13;" value="&lt;b&gt;Estágio 0: Portão de Ingestão e Validação Morfométrica [Ref. 1, 8]&lt;/b&gt;&lt;br&gt;• Ingestão e validação estrutural do pacote morfométrico (instâncias M1–M8 e aglomerados P1–P10)&lt;br&gt;• Carregamento do perfil calibrado de limiares neurossimbólicos versionados (thresholds.yaml)" vertex="1">
+          <mxGeometry height="75" width="760" x="350" y="315" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" value="&lt;b&gt;Estágio 1: Calibração Intra-Lâmina por Referência Interna [Ref. 1, 2, 7, 10, 11]&lt;/b&gt;&lt;br&gt;• Filtra população de células escamosas intermediárias normais da própria lâmina/patch&lt;br&gt;• Calcula medianas de referência: área nuclear (A_ref ≈ 35 μm²), densidade óptica (OD_ref) e entropia (E_ref)&lt;br&gt;• Normaliza medidas: &lt;b&gt;A_rel = A_n / A_ref&lt;/b&gt; | &lt;b&gt;H_rel = OD_n / OD_ref&lt;/b&gt; | &lt;b&gt;E_rel = E_n / E_ref&lt;/b&gt;" vertex="1">
+          <mxGeometry height="90" width="760" x="350" y="435" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;" value="&lt;b&gt;Ramo 2A: Células Isoladas — Linhagem Escamosa&lt;/b&gt;&lt;br&gt;&lt;b&gt;• Eixo Epidérmico (Citoplasma maduro, N/C baixa/mod.):&lt;/b&gt;&lt;br&gt;  - 2,5 ≤ Ratio_Area ≤ 3,0 + contorno regular → &lt;i&gt;Cand. ASC-US&lt;/i&gt;&lt;br&gt;  - Ratio_Area &amp;gt; 3,0 + hipercromasia (± coilocitose/binucl.) → &lt;i&gt;Cand. LSIL&lt;/i&gt;&lt;br&gt;&lt;b&gt;• Eixo Basal/Metaplásico (Célula imatura, N/C alta):&lt;/b&gt;&lt;br&gt;  - N/C &amp;gt; 0,5 (freq. ≥ 0,7) + contorno irregular (baixa solidez) → &lt;i&gt;Cand. Alto Grau&lt;/i&gt;&lt;br&gt;  - Alto Grau + macronucléolo + pleomorfismo/diátese → &lt;i&gt;Cand. CEC&lt;/i&gt;" vertex="1">
+          <mxGeometry height="150" width="455" x="285" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-11" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;" value="&lt;b&gt;Ramo 2B: Aglomerados (Clusters) — Linhagem Glandular&lt;/b&gt;&lt;br&gt;• Avalia critérios arquiteturais no agrupamento celular (e não na célula isolada):&lt;br&gt;  - Grupos tridimensionais com sobreposição nuclear (P6)&lt;br&gt;  - Perda do padrão em &quot;favo de mel&quot;&lt;br&gt;  - Projeções nucleares nas bordas (&lt;i&gt;feathering&lt;/i&gt;), rosetas e paliçada (P8)&lt;br&gt;  - Aumento/alongamento nuclear → &lt;i&gt;Cand. AGC / AIS / Adenocarcinoma&lt;/i&gt;" vertex="1">
+          <mxGeometry height="150" width="455" x="760" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-12" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;" value="&lt;b&gt;Estágio 3: Acoplamento de Incerteza, Contagem Mínima e Abstenção — Regra R5 [Ref. 1, 6, 9, 10]&lt;/b&gt;&lt;br&gt;• Avalia suficiência quantitativa e qualitativa das células candidatas na lâmina (acoplado à incerteza):&lt;br&gt;  - Nº de células &quot;Cand. Alto Grau&quot; ≥ 10 (e boa preservação) → Confirma &lt;b&gt;HSIL&lt;/b&gt;&lt;br&gt;  - Nº de células &quot;Cand. Alto Grau&quot; entre 1 e 9 (ou baixa preservação/confiança) → Rebaixa para &lt;b&gt;ASC-H&lt;/b&gt;&lt;br&gt;  - Alterações sugestivas de baixo grau insuficientes em quantidade ou qualidade → Consolida como &lt;b&gt;ASC-US&lt;/b&gt;" vertex="1">
+          <mxGeometry height="105" width="760" x="350" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-13" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;" value="&lt;b&gt;Estágio 4: Agregação de Lâmina e Hierarquia de Gravidade — Camada B (Regras R1 a R4) [Ref. 1, 6, 12]&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Regra R1 (Máximo, não maioria):&lt;/b&gt; A célula/cluster mais grave determina a categoria (invalida &lt;i&gt;mean pooling&lt;/i&gt;)&lt;br&gt;• &lt;b&gt;Regra R2 (Exclusão intra-linhagem):&lt;/b&gt; NILM &amp;lt; ASC-US &amp;lt; LSIL &amp;lt; ASC-H &amp;lt; HSIL &amp;lt; HSIL c/ susp. inv. &amp;lt; CEC&lt;br&gt;• &lt;b&gt;Regra R3 (Exceção Legítima à R2):&lt;/b&gt; Se (LSIL == Ativo) E (ASC-H == Ativo) E (HSIL+ == Inativo) → Reporta &lt;b&gt;[&quot;LSIL&quot;, &quot;ASC-H&quot;]&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Regra R4 (Independência entre linhagens):&lt;/b&gt; Linhagem Escamosa e Glandular coexistem em resultado multivalorado" vertex="1">
+          <mxGeometry height="110" width="760" x="350" y="975" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-14" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" value="&lt;b&gt;Estágio 5: Adequação Revogável (Camada A) e Qualificadores (Camada D) [Ref. 1, 8, 12]&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Regra de Precedência Crítica (Adequação Revogável):&lt;/b&gt; Se houver qualquer anormalidade epitelial (ASC-US+ ou AGC+)&lt;br&gt;  no Estágio 4 → Amostra &lt;b&gt;SATISFATÓRIA&lt;/b&gt; por definição (revoga baixa celularidade). Se NILM → celularidade ≥ 5.000&lt;br&gt;  e avalia obscurecimento (&amp;gt;75% = INSATISFATÓRIA; 50%–75% = Satisfatória com nota parcial de obscurecimento)&lt;br&gt;• &lt;b&gt;Zona de Transformação (JEC):&lt;/b&gt; ≥ 10 células endocervicais/metaplásicas gera nota de qualidade, mas &lt;b&gt;NÃO&lt;/b&gt; torna insatisfatória&lt;br&gt;• &lt;b&gt;Camada D:&lt;/b&gt; Registra organismos microbiológicos e alterações celulares reativas" vertex="1">
+          <mxGeometry height="120" width="760" x="350" y="1120" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-15" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#e2e8f0;strokeColor=#475569;fontSize=13;" value="&lt;b&gt;Estágio 6: Formatação Canônica, Mapeamento INCA e Isolamento de Conduta [Ref. 1, 3, 4, 11]&lt;/b&gt;&lt;br&gt;• Mapeia as categorias Bethesda para a Nomenclatura Brasileira de Laudos Citopatológicos (INCA — Tabela 10)&lt;br&gt;• Valida os blocos obrigatórios do Schema do Laudo e consolida o rastro completo de regras ativadas" vertex="1">
+          <mxGeometry height="85" width="580" x="350" y="1285" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=center;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=13;dashed=1;" value="&lt;b&gt;Módulo Separado: Camada E&lt;/b&gt;&lt;br&gt;Recomendação de Conduta&lt;br&gt;(Diretrizes INCA / ASCCP)&lt;br&gt;&lt;i&gt;[Desacoplado do Motor]&lt;/i&gt;" vertex="1">
+          <mxGeometry height="85" width="220" x="1010" y="1285" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-17" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=center;fillColor=#dae8fc;strokeColor=#1d4ed8;fontColor=#1e3a8a;fontSize=13;strokeWidth=2;" value="&lt;b&gt;SAÍDA: JSON ESTRUTURADO DE REGRAS ATIVADAS E DIAGNÓSTICO DETERMINÍSTICO&lt;/b&gt;&lt;br&gt;Ponte para o &lt;b&gt;Módulo (Agente) Agregador do Objeto de Evidências&lt;/b&gt; (Grupo 1 → Grupo 2)&lt;br&gt;Combina com Probabilidades Softmax + Mapas Grad-CAM (Grupo 2) → Alimenta LLM Redator de Laudo + RAG" vertex="1">
+          <mxGeometry height="85" width="760" x="350" y="1440" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-18" edge="1" parent="1" source="fvehdTmNfR19UoSOsKbV-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;entryX=0.35;entryY=0;strokeWidth=1.5;fontSize=13;" target="fvehdTmNfR19UoSOsKbV-7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="500" y="250" />
+              <mxPoint x="616" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-20" edge="1" parent="1" source="fvehdTmNfR19UoSOsKbV-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;entryX=0.65;entryY=0;strokeWidth=1.5;fontSize=13;" target="fvehdTmNfR19UoSOsKbV-7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1010" y="250" />
+              <mxPoint x="844" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-22" edge="1" parent="1" source="fvehdTmNfR19UoSOsKbV-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeWidth=1.5;fontSize=13;" target="fvehdTmNfR19UoSOsKbV-9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-23" edge="1" parent="1" source="fvehdTmNfR19UoSOsKbV-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.25;exitY=1;entryX=0.5;entryY=0;strokeWidth=1.5;fontSize=13;" target="fvehdTmNfR19UoSOsKbV-10">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="540" y="550" />
+              <mxPoint x="512" y="550" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-24" edge="1" parent="1" source="fvehdTmNfR19UoSOsKbV-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=1;entryX=0.5;entryY=0;strokeWidth=1.5;fontSize=13;" target="fvehdTmNfR19UoSOsKbV-11">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="920" y="550" />
+              <mxPoint x="987" y="550" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-25" edge="1" parent="1" source="fvehdTmNfR19UoSOsKbV-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;entryX=0.25;entryY=0;strokeWidth=1.5;fontSize=13;" target="fvehdTmNfR19UoSOsKbV-12">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="512" y="805" />
+              <mxPoint x="540" y="805" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-26" edge="1" parent="1" source="fvehdTmNfR19UoSOsKbV-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;entryX=0.75;entryY=0;strokeWidth=1.5;fontSize=13;" target="fvehdTmNfR19UoSOsKbV-12">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="987" y="805" />
+              <mxPoint x="920" y="805" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-27" edge="1" parent="1" source="fvehdTmNfR19UoSOsKbV-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeWidth=1.5;fontSize=13;" target="fvehdTmNfR19UoSOsKbV-13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-28" edge="1" parent="1" source="fvehdTmNfR19UoSOsKbV-13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeWidth=1.5;fontSize=13;" target="fvehdTmNfR19UoSOsKbV-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-29" edge="1" parent="1" source="fvehdTmNfR19UoSOsKbV-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.38;exitY=1;entryX=0.5;entryY=0;strokeWidth=1.5;fontSize=13;" target="fvehdTmNfR19UoSOsKbV-15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-30" edge="1" parent="1" source="fvehdTmNfR19UoSOsKbV-15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;dashed=1;strokeColor=#666666;strokeWidth=1.5;fontSize=13;" target="fvehdTmNfR19UoSOsKbV-16" value="Isolado">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-31" edge="1" parent="1" source="fvehdTmNfR19UoSOsKbV-15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;entryX=0.38;entryY=0;strokeWidth=2;strokeColor=#1d4ed8;fontSize=13;" target="fvehdTmNfR19UoSOsKbV-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fvehdTmNfR19UoSOsKbV-33" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;li&gt;&lt;p&gt;&lt;span&gt;[Ref. 1] Material Regras Bethesda (Documento Interno do Projeto — Apêndice A)&lt;/span&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;&lt;span&gt;[Ref. 2] Nayar, R., &amp;amp; Wilbur, D. C. (2015). The Bethesda System for Reporting Cervical Cytology (3ª ed., Springer)&lt;/span&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;&lt;span&gt;[Ref. 3 &amp;amp; Ref. 4] INCA (2012 / 2016). Nomenclatura brasileira (3ª ed.) &amp;amp; Diretrizes brasileiras para rastreamento (2ª ed.)&lt;/span&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;&lt;span&gt;[Ref. 6] Lin, H. et al. (2021). Dual-path network with synergistic grouping loss and evidence driven rules (MedIA, 69, 101955)&lt;/span&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;&lt;span&gt;[Ref. 7] Chen, T. et al. (2022). TDCC-Net: Task decomposing and cell comparing method (IEEE TMI, 41, 2432–2442)&lt;/span&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;&lt;span&gt;[Ref. 8] Zhu, X. et al. (2021). AIATBS (Nature Communications, 12, 3541)&lt;/span&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;&lt;span&gt;[Ref. 10] Vaickus, L. J. et al. (2019) / Levy, J. J. et al. (2024). AutoParis-X (PMC11251731)&lt;/span&gt;&lt;/p&gt;&lt;/li&gt;" vertex="1">
+          <mxGeometry height="350" width="1070" x="100" y="1590" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

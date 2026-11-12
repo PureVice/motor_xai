@@ -205,6 +205,82 @@ Caso o professor solicite uma explicação direta, utilize os pontos a seguir:
 
 ---
 
-## 6. Conclusão
+## 6. Benchmark Estratificado de Completude Taxonômica (`N = 35` JSONs) e Prova Matemática de Otimalidade
+
+Para validar o desempenho do motor de forma cientificamente rigorosa e isolada do ruído de segmentação a montante, foi projetado o benchmark sintético estratificado em [`data/mocked_jsons/`](file:///home/hugosantos/VsCode/motor_xai/data/mocked_jsons/) com seu gabarito normativo em [`tests/validation/mocked_30_ground_truth.json`](file:///home/hugosantos/VsCode/motor_xai/tests/validation/mocked_30_ground_truth.json) e avaliador automatizado em [`tests/validation/evaluate_groundtruth.py`](file:///home/hugosantos/VsCode/motor_xai/tests/validation/evaluate_groundtruth.py).
+
+### 6.1. Por que 35 JSONs? A Prova Matemática de Minimalidade (Teorema de Dilworth e Particionamento de Equivalência)
+
+Partindo da amostragem estratificada balanceada de **30 lâminas** (6 estratos clínicos com $n=5$ lâminas por estrato para potência estatística nas classes principais), realizou-se uma auditoria formal de caixa-branca sobre a totalidade da ontologia implementada no motor:
+- **18 Categorias Diagnósticas Canônicas do Bethesda:** 7 escamosas (`SquamousBethesdaCategory`), 10 glandulares (`GlandularBethesdaCategory`) e 1 de outras neoplasias malignas (`OtherMalignantBethesdaCategory`).
+- **3 Estados de Adequabilidade da Amostra (`AdequacyStatus`):** Satisfatória, Insatisfatória e Rejeitada/Não Processada.
+- **3 Categorizações Gerais (`GeneralCategorization`):** Negativa (NILM), Anormalidade em Células Epiteliais e Outros (Endometriais $\ge 45$ anos).
+- **45 Regras Formais (`rule_id`)** distribuídas nos 6 estágios do pipeline.
+
+Nos 30 JSONs iniciais (focados nas classes prevalentes), cobriam-se **11/18 categorias (61,1%)** e **35/45 regras (77,8%)**, restando 6 subcategorias glandulares raras, 1 categoria de outras neoplasias malignas e 10 regras específicas de borda.
+
+#### Prova do Número Mínimo de JSONs Adicionais ($\Delta N_{\min} = 5$)
+Na linhagem glandular (Estágio 4, regra `R1_GLANDULAR_DETERMINISTIC_RESOLUTION`), cada categoria possui um par ordenado $(\text{gravidade } g, \text{especificidade anatômica } s)$. O motor aplica supressão hierárquica estrita: apenas os candidatos com gravidade máxima $g_{\max}$ sobrevivem e, dentre eles, origens anatômicas específicas ($s=3$) suprimem categorias sem outra especificação/NOS ($s=2$), que por sua vez suprimem o rótulo genérico ($s=1$). Categorias distintas só podem coexistir no laudo final da mesma lâmina se, e somente se, compartilharem exatamente o mesmo par $(g_{\max}, s=3)$ (uma anticadeia na ordem parcial glandular).
+
+As 6 categorias glandulares faltantes após os 30 JSONs iniciais particionam-se em **5 níveis de equivalência estritamente ordenados (cadeia de comprimento 5)**:
+1. $(g=1, s=2)$: `AGC (sem outra especificação / NOS)`
+2. $(g=1, s=3)$: `AGC (origem endometrial)`
+3. $(g=4, s=1)$: `Adenocarcinoma` (genérico)
+4. $(g=4, s=2)$: `Adenocarcinoma (sem outra especificação / NOS)`
+5. $(g=4, s=3)$: `{Adenocarcinoma endometrial, Adenocarcinoma extrauterino}` *(anticadeia de tamanho 2: ambos possuem $g=4, s=3$ e origens anatômicas distintas, podendo coexistir na mesma lâmina)*.
+
+Pelo **Princípio da Casa dos Pombos / Teorema de Dilworth**, como dois elementos de níveis distintos dessa cadeia de comprimento 5 se suprimem mutuamente no Estágio 4, o **limite inferior teórico absoluto** para emitir todas as 6 categorias glandulares restantes no laudo final é de **exatamente 5 JSONs adicionais (`MOCK_SLIDE_31` a `MOCK_SLIDE_35`)**. Todas as demais 10 regras faltantes (como `Outras neoplasias malignas`, preparo não especificado, rebaixamento de LSIL sem HPV para ASC-US, pós-histerectomia e endometriais fisiológicas na menstruação) são ortogonais à hierarquia glandular e foram alocadas combinatoriamente dentro desses mesmos 5 JSONs (e no `MOCK_SLIDE_26`), atingindo **100% de cobertura sem adicionar nenhum arquivo redundante**.
+
+### 6.2. Catálogo Completo dos 35 Casos de Teste Escolhidos (`287` Células e `13` Clusters 3D)
+
+| Estrato | ID da Lâmina | Cenário Clínico e Morfométrico Escolhido | Laudo Esperado (Ground Truth) | Regras-Chave Validadas |
+| :--- | :---: | :--- | :--- | :--- |
+| **E1: Adequabilidade & NILM** | `MOCK_SLIDE_01` | CML padrão com 7.200 células, ZT presente (18 células) e 6 intermediárias normais ($A_n \approx 35\,\mu\text{m}^2$, $N/C \approx 0{,}11$). | `SATISFATÓRIA` — `["NILM"]` | `R_STAGE1_CALIBRATION`, `STAGE5_TRANSFORMATION_ZONE_ASSESSMENT` |
+| **E1: Adequabilidade & NILM** | `MOCK_SLIDE_02` | CPS (9.600 células) com *Candida*, *Trichomonas* e 2 células em reparo típico (`is_reparative=True`, $N/C > 0{,}50$). | `SATISFATÓRIA` — `["NILM"]` | `R_DIFF_REPAIR_MIMIC` (blindagem contra falso-positivo) |
+| **E1: Adequabilidade & NILM** | `MOCK_SLIDE_03` | Paciente de 54 anos ($\ge 45$) com células endometriais citologicamente benignas fora da menstruação. | `SATISFATÓRIA` — `["NILM"]` (Cat. Geral: `OUTROS`) | `R_ENDOMETRIAL_CELLS_GE_45` |
+| **E1: Adequabilidade & NILM** | `MOCK_SLIDE_04` | Hipocelularidade severa (1.950 células $< 5.000$) e obscurecimento de 84% ($> 75\%$) sem atipias. | `INSATISFATÓRIA` — `[]` | `STAGE5_UNSATISFACTORY_HYPOCELLULARITY`, `STAGE5_UNSATISFACTORY_OBSCURATION` |
+| **E1: Adequabilidade & NILM** | `MOCK_SLIDE_05` | Lâmina quebrada no recebimento (`is_broken=True`). | `REJEITADA (ESTÁGIO 0)` — `[]` | `R_STAGE0_PREANALYTIC_REJECTION` |
+| **E2: Baixo Grau (Epidérmico)** | `MOCK_SLIDE_06` | 3 células escamosas maduras com cariomegalia moderada ($2{,}58\times \le A_{\text{rel}} \le 2{,}92\times$) e $H_{\text{rel}} \ge 1{,}22$. | `SATISFATÓRIA` — `["ASC-US"]` | `R2A_EPID_ASCUS` |
+| **E2: Baixo Grau (Epidérmico)** | `MOCK_SLIDE_07` | 2 células maduras com $A_{\text{rel}} > 3{,}2\times$, porém com dessecamento e incerteza do classificador. | `SATISFATÓRIA` — `["ASC-US"]` | `R2A_EPID_UNCERTAINTY_ROUTED_ASCUS`, `R_DIFF_DRYING_ARTIFACT_MIMIC` |
+| **E2: Baixo Grau (Epidérmico)** | `MOCK_SLIDE_08` | 4 coilócitos clássicos de HPV ($A_{\text{rel}} > 3{,}35\times$, halo perinuclear e binucleação com citoplasma amplo). | `SATISFATÓRIA` — `["LSIL"]` | `R2A_EPID_LSIL` |
+| **E2: Baixo Grau (Epidérmico)** | `MOCK_SLIDE_09` | Coexistência de 2 células `ASC-US` e 3 células `LSIL` francas na mesma lâmina. | `SATISFATÓRIA` — `["LSIL"]` | `R2_SUPPRESSION_ASCUS_BY_LSIL` |
+| **E2: Baixo Grau (Epidérmico)** | `MOCK_SLIDE_10` | Amostra com 1.600 células e 82% de obscurecimento, porém contendo 3 coilócitos `LSIL`. | `SATISFATÓRIA [REVOGADA]` — `["LSIL"]` | `STAGE5_ADEQUACY_REVOKED_BY_ATYPIA` |
+| **E3: Eixo Basal (`ASC-H` & `R3`)** | `MOCK_SLIDE_11` | 4 células candidatas a alto grau ($N/C > 0{,}58$, $S_n \le 0{,}85$), mas em baixa contagem ($4 < 10$). | `SATISFATÓRIA` — `["ASC-H"]` | `R2A_BASAL_HIGH_GRADE`, `R5_HIGH_GRADE_DOWNGRADE_ASCH` |
+| **E3: Eixo Basal (`ASC-H` & `R3`)** | `MOCK_SLIDE_12` | 3 células de metaplasia escamosa imatura atípica (`is_atypical_metaplastic=True`). | `SATISFATÓRIA` — `["ASC-H"]` | `R_DIFF_IMMATURE_METAPLASIA_MIMIC` |
+| **E3: Eixo Basal (`ASC-H` & `R3`)** | `MOCK_SLIDE_13` | Lâmina atrófica (`is_atrophic=True`) com 3 células parabasais de alta razão $N/C$ sem certeza inequívoca. | `SATISFATÓRIA` — `["ASC-H"]` | `R_DIFF_ATROPHY_MIMIC` |
+| **E3: Eixo Basal (`ASC-H` & `R3`)** | `MOCK_SLIDE_14` | Coexistência de 2 células `ASC-US` e 3 células candidatas qualitativas `ASC-H`. | `SATISFATÓRIA` — `["ASC-H"]` | `R2A_BASAL_QUALITATIVE_ASCH`, `R2_SUPPRESSION_ASCUS_BY_ASCH` |
+| **E3: Eixo Basal (`ASC-H` & `R3`)** | `MOCK_SLIDE_15` | Coexistência de 3 coilócitos `LSIL` e 3 células de alto grau em baixa contagem (`ASC-H`). | `SATISFATÓRIA` — `["LSIL", "ASC-H"]` | `R3_EXCEPTION_LSIL_ASCH` (Exceção Legítima R3) |
+| **E4: Alto Grau (`HSIL`)** | `MOCK_SLIDE_16` | 11 células de alto grau ($n=11 \ge 10$, $N/C \in [0{,}58, 0{,}72]$, $S_n \le 0{,}85$, $H_{\text{rel}} \ge 1{,}52$). | `SATISFATÓRIA` — `["HSIL"]` | `R5_HIGH_GRADE_CONFIRMED_HSIL` |
+| **E4: Alto Grau (`HSIL`)** | `MOCK_SLIDE_17` | Apenas 2 células de alto grau, porém com estigma inequívoco (`is_unequivocal_high_grade=True`, $N/C \ge 0{,}72$). | `SATISFATÓRIA` — `["HSIL"]` | `R2A_BASAL_HIGH_GRADE_UNEQUIVOCAL`, `R5_HIGH_GRADE_UNEQUIVOCAL_HSIL` |
+| **E4: Alto Grau (`HSIL`)** | `MOCK_SLIDE_18` | Coexistência de `ASC-US` (2), `LSIL` (2) e `HSIL` (10 células). | `SATISFATÓRIA` — `["HSIL"]` | `R1_R2_SQUAMOUS_MAX_GRAVITY` |
+| **E4: Alto Grau (`HSIL`)** | `MOCK_SLIDE_19` | Preparo Convencional hipocelular (3.800 $< 8.000$ células) com 10 células de `HSIL`. | `SATISFATÓRIA [REVOGADA]` — `["HSIL"]` | `STAGE5_ADEQUACY_REVOKED_BY_ATYPIA` (perfil CPS) |
+| **E4: Alto Grau (`HSIL`)** | `MOCK_SLIDE_20` | 3 células de alto grau em fundo de diátese tumoral, sem macronucléolo nem pleomorfismo em girino. | `SATISFATÓRIA` — `["HSIL com características suspeitas de invasão"]` | `R2A_BASAL_HSIL_SUSPECT_INVASION` |
+| **E5: Invasor Escamoso (`CEC`)** | `MOCK_SLIDE_21` | 4 células malignas com macronucléolos proeminentes e diátese tumoral de fundo. | `SATISFATÓRIA` — `["CEC"]` | `R2A_BASAL_CEC_DIATHESIS` |
+| **E5: Invasor Escamoso (`CEC`)** | `MOCK_SLIDE_22` | 3 células em fibra/girino queratinizantes (`is_pleomorphic=True`, `aspect_ratio >= 2.45`). | `SATISFATÓRIA` — `["CEC"]` | `R2A_BASAL_CEC_KERATINIZING` |
+| **E5: Invasor Escamoso (`CEC`)** | `MOCK_SLIDE_23` | Coexistência de `LSIL`, `HSIL` e `CEC` na mesma lâmina. | `SATISFATÓRIA` — `["CEC"]` | `R1_R2_SQUAMOUS_MAX_GRAVITY` (topo hierárquico) |
+| **E5: Invasor Escamoso (`CEC`)** | `MOCK_SLIDE_24` | Amostra com 88% de obscurecimento hemorrágico e 3 células de `CEC`. | `SATISFATÓRIA [REVOGADA]` — `["CEC"]` | `STAGE5_ADEQUACY_REVOKED_BY_ATYPIA` |
+| **E5: Invasor Escamoso (`CEC`)** | `MOCK_SLIDE_25` | Combinação de `CEC` queratinizante e não-queratinizante com diátese. | `SATISFATÓRIA` — `["CEC"]` | `R2A_BASAL_CEC_KERATINIZING` + `DIATHESIS` |
+| **E6: Glandular & Mistas (`R4`)** | `MOCK_SLIDE_26` | 3 clusters glandulares convergindo para `AGC favorecendo neoplasia` (atipia marcante + downgrades de artefato/incerteza). | `SATISFATÓRIA` — `["AGC favorecendo neoplasia"]` | `R2B_GLAND_AGC_FAVOR_NEOPLASIA`, `R2B_GLAND_ARTIFACT_UNCERTAINTY_DOWNGRADE`, `R2B_GLAND_AIS_ARTIFACT_UNCERTAINTY_DOWNGRADE` |
+| **E6: Glandular & Mistas (`R4`)** | `MOCK_SLIDE_27` | Cluster 3D com *feathering*, rosetas, paliçada, mitoses, corpos apoptóticos e alongamento $2{,}15 \ge 1{,}80$. | `SATISFATÓRIA` — `["AIS"]` | `R2B_GLAND_AIS` |
+| **E6: Glandular & Mistas (`R4`)** | `MOCK_SLIDE_28` | Cluster 3D com macronucléolos, diátese tumoral e origem endocervical. | `SATISFATÓRIA` — `["Adenocarcinoma endocervical"]` | `R2B_GLAND_ADENOCARCINOMA` |
+| **E6: Glandular & Mistas (`R4`)** | `MOCK_SLIDE_29` | Lesão sincrônica: 3 coilócitos `LSIL` + 1 cluster `AGC (origem endocervical)`. | `SATISFATÓRIA` — `["LSIL", "AGC (origem endocervical)"]` | `R2B_GLAND_AGC_ENDOCERVICAL`, `R4_MULTIVALUED_INDEPENDENCE` |
+| **E6: Glandular & Mistas (`R4`)** | `MOCK_SLIDE_30` | Lesão sincrônica de alto grau: 10 células `HSIL` + 1 cluster `AIS`. | `SATISFATÓRIA` — `["HSIL", "AIS"]` | `R5_HIGH_GRADE_CONFIRMED_HSIL`, `R2B_GLAND_AIS`, `R4_MULTIVALUED_INDEPENDENCE` |
+| **E7: Completude Taxonômica** | `MOCK_SLIDE_31` | Preparo não informado + célula `LSIL` limítrofe sem HPV ($\mu_{\text{area}} < 0{,}55 \rightarrow$ `ASC-US`) + cluster `AGC NOS`. | `SATISFATÓRIA` — `["ASC-US", "AGC (sem outra especificação / NOS)"]` | `R_STAGE0_SPECIMEN_TYPE_UNSPECIFIED`, `R5_LOW_GRADE_DOWNGRADE_ASCUS`, `R2B_GLAND_AGC_NOS` |
+| **E7: Completude Taxonômica** | `MOCK_SLIDE_32` | Cluster endometrial + células endometriais atípicas + células glandulares benignas pós-histerectomia. | `SATISFATÓRIA` — `["AGC (origem endometrial)"]` | `R2B_GLAND_AGC_ENDOMETRIAL`, `R2B_GLAND_AGC_ENDOMETRIAL_ATYPICAL`, `R_POST_HYSTERECTOMY_GLANDULAR_CELLS` |
+| **E7: Completude Taxonômica** | `MOCK_SLIDE_33` | 2 clusters malignos de origens anatômicas distintas de mesma especificidade (`endometrial` + `extrauterino`). | `SATISFATÓRIA` — `["Adenocarcinoma endometrial", "Adenocarcinoma extrauterino"]` | `R2B_GLAND_ADENOCARCINOMA`, `R1_GLANDULAR_DETERMINISTIC_RESOLUTION` |
+| **E7: Completude Taxonômica** | `MOCK_SLIDE_34` | Cluster de `Adenocarcinoma` genérico + `Outras neoplasias malignas` (Melanoma metastático). | `SATISFATÓRIA` — `["Adenocarcinoma", "Outras neoplasias malignas"]` | `R4_OTHER_MALIGNANT_NEOPLASMS`, `R4_MULTIVALUED_INDEPENDENCE` |
+| **E7: Completude Taxonômica** | `MOCK_SLIDE_35` | Cluster de `Adenocarcinoma NOS` + células endometriais benignas fisiológicas durante fase menstrual ativa ($\ge 45$ anos). | `SATISFATÓRIA` — `["Adenocarcinoma (sem outra especificação / NOS)"]` | `R_ENDOMETRIAL_CELLS_MENSTRUAL_PHYSIOLOGICAL` |
+
+### 6.3. Síntese dos Resultados da Validação (`evaluate_groundtruth.py`)
+
+- **Acurácia no Nível Celular (Estágio 2 e Estágio 3):** **`287/287 (100,00%)`** — `MCC = 1.0000`, `QWK = 1.0000`, `Macro F1 = 100,00%`.
+- **Acurácia em Clusters Glandulares 3D (Ramo 2B):** **`13/13 (100,00%)`**.
+- **Concordância Global de Lâmina (Adequabilidade + Revogação + Categorias Bethesda):** **`35/35 (100,00%)`**.
+- **Cobertura Taxonômica Bethesda:** **`18/18 categorias (100,0%)`**, **`3/3 status de adequabilidade (100,0%)`**, **`3/3 categorizações gerais (100,0%)`**.
+- **Cobertura de Regras Formais (`rule_id`):** **`45/45 regras disparadas e auditadas (100,0%)`**.
+
+---
+
+## 7. Conclusão
 
 O subsistema do **Motor de Regras Determinístico do Grupo 1** encontra-se em estado de excelência técnica e conceitual. Ele honra todas as diretrizes do Apêndice A, fundamenta-se nos principais artigos da literatura de IA citopatológica e oferece ferramentas completas de verificação, auditoria e visualização gráfica, estando plenamente capacitado para apresentação, defesa e integração no pipeline multiagente.

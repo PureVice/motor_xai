@@ -581,7 +581,32 @@ class BethesdaDeterministicRuleEngine:
         # ----------------------------------------------------------------------
         # PASSO 3: Cálculo das medianas intra-lâmina A_ref, OD_ref e E_ref
         # ----------------------------------------------------------------------
-        if len(ref_candidates) >= min_ref_cells:
+        pre_a_refs: List[float] = []
+        pre_od_refs: List[float] = []
+        pre_e_refs: List[float] = []
+        for c in data.cells:
+            if c.ratio_area_normalized is not None and c.ratio_area_normalized > 0:
+                pre_a_refs.append(c.area_nuclear / c.ratio_area_normalized)
+            if c.ratio_od_normalized is not None and c.ratio_od_normalized > 0:
+                pre_od_refs.append(c.optical_density_mean / c.ratio_od_normalized)
+            if c.ratio_entropy_normalized is not None and c.ratio_entropy_normalized > 0:
+                pre_e_refs.append(c.chromatin_entropy / c.ratio_entropy_normalized)
+
+        has_precalibrated_ratios = (
+            len(data.cells) > 0 and
+            len(pre_a_refs) == len(data.cells) and
+            len(pre_od_refs) == len(data.cells) and
+            len(pre_e_refs) == len(data.cells)
+        )
+
+        preserve_precomputed_ratios = False
+        if has_precalibrated_ratios:
+            a_ref = statistics.median(pre_a_refs)
+            od_ref = statistics.median(pre_od_refs)
+            e_ref = statistics.median(pre_e_refs)
+            is_fallback = False
+            preserve_precomputed_ratios = True
+        elif len(ref_candidates) >= min_ref_cells:
             a_ref = statistics.median([c.area_nuclear for c in ref_candidates])
             od_ref = statistics.median([c.optical_density_mean for c in ref_candidates])
             e_ref = statistics.median([c.chromatin_entropy for c in ref_candidates])
@@ -600,14 +625,19 @@ class BethesdaDeterministicRuleEngine:
         # PASSO 4: Normalização relativa intra-lâmina e graus fuzzy D9
         # ----------------------------------------------------------------------
         for cell in data.cells:
-            # D1: Tamanho nuclear relativo Arel = An / Aref
-            cell.ratio_area_normalized = round(cell.area_nuclear / a_ref, 3)
+            if not preserve_precomputed_ratios:
+                # D1: Tamanho nuclear relativo Arel = An / Aref
+                cell.ratio_area_normalized = round(cell.area_nuclear / a_ref, 3)
 
-            # D3: Hipercromasia relativa Hrel = ODn / ODref
-            cell.ratio_od_normalized = round(cell.optical_density_mean / od_ref, 3)
+                # D3: Hipercromasia relativa Hrel = ODn / ODref
+                cell.ratio_od_normalized = round(cell.optical_density_mean / od_ref, 3)
 
-            # D5: Heterogeneidade de cromatina relativa Erel = En / Eref
-            cell.ratio_entropy_normalized = round(cell.chromatin_entropy / e_ref, 3)
+                # D5: Heterogeneidade de cromatina relativa Erel = En / Eref
+                cell.ratio_entropy_normalized = round(cell.chromatin_entropy / e_ref, 3)
+            else:
+                cell.ratio_area_normalized = round(float(cell.ratio_area_normalized), 3)
+                cell.ratio_od_normalized = round(float(cell.ratio_od_normalized), 3)
+                cell.ratio_entropy_normalized = round(float(cell.ratio_entropy_normalized), 3)
 
             # D9: Graus Fuzzy mu_k(x)
             f_nc = fuzzy_cfg.get("nc_high_grade", {"threshold_t": 0.50, "scale_s": 0.08})

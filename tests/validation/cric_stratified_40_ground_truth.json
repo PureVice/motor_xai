@@ -1,0 +1,1746 @@
+{
+  "metadata": {
+    "dataset": "CRIC Cervix - Stratified Validation Sample (40 Slides)",
+    "random_seed": 2026,
+    "total_population_slides": 400,
+    "sample_size": 40,
+    "splits": {
+      "DEV_CALIBRATION": 18,
+      "TEST_HOLDOUT": 22
+    },
+    "strata_counts": {
+      "E1_NORMAL_E_REATIVO_NILM": 8,
+      "E2A_EPIDERMICO_LIMITROFE_HIPOCROMICO": 5,
+      "E2B_EPIDERMICO_TIPICO_HPV_HIPER": 5,
+      "E3_ALTO_GRAU_BAIXA_CONTAGEM_1A9": 9,
+      "E4_ALTO_GRAU_ALTA_CONTAGEM_GE10": 8,
+      "E5_CLUSTERS_E_MISTOS": 5
+    }
+  },
+  "samples": [
+    {
+      "sample_index": 1,
+      "slide_id": "3f30a996dcac3c4845ba2e650fe874b5",
+      "file_path": "data/3f30a996dcac3c4845ba2e650fe874b5.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E1_NORMAL_E_REATIVO_NILM",
+      "morphometry_summary": {
+        "total_cells": 1,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.0,
+        "max_nc_ratio": 0.12,
+        "min_solidity": 0.895,
+        "max_od_rel": 1.0
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "Célula única com A_rel=1.00x, N/C=0.120 e OD_rel=1.00. Morfometria estritamente dentro do padrão de referência normal (Tabela A.3)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "NILM"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 2,
+      "slide_id": "a5ce47f6a10f543bf7fdac28b709d30d",
+      "file_path": "data/a5ce47f6a10f543bf7fdac28b709d30d.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E1_NORMAL_E_REATIVO_NILM",
+      "morphometry_summary": {
+        "total_cells": 4,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.088,
+        "max_nc_ratio": 0.153,
+        "min_solidity": 0.922,
+        "max_od_rel": 1.513
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "4 células sem cariomegalia (A_rel máx 1.09x < 2.5x) e razão N/C baixa (máx 0.153). Ausência de critérios para ASC-US ou lesão intraepitelial."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "NILM"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 3,
+      "slide_id": "379c7ce231b0c43a3d9a964680573dce",
+      "file_path": "data/379c7ce231b0c43a3d9a964680573dce.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E1_NORMAL_E_REATIVO_NILM",
+      "morphometry_summary": {
+        "total_cells": 3,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.295,
+        "max_nc_ratio": 0.288,
+        "min_solidity": 0.871,
+        "max_od_rel": 1.093
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "3 células com A_rel máx 1.29x (< 2.5x) e N/C máx 0.288 (<= 0.50). Sem atipia nuclear escamosa ou glandular."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "NILM"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 4,
+      "slide_id": "78d680144e599148615a263fb6048f66",
+      "file_path": "data/78d680144e599148615a263fb6048f66.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E1_NORMAL_E_REATIVO_NILM",
+      "morphometry_summary": {
+        "total_cells": 3,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.13,
+        "max_nc_ratio": 0.195,
+        "min_solidity": 0.945,
+        "max_od_rel": 1.165
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "3 células maduras/parabasais com A_rel máx 1.13x e N/C máx 0.195, solidez >= 0.945. Padrão citológico benigno."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "NILM"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 5,
+      "slide_id": "dada70571c7ddf32b8bbbf448a6880a4",
+      "file_path": "data/dada70571c7ddf32b8bbbf448a6880a4.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E1_NORMAL_E_REATIVO_NILM",
+      "morphometry_summary": {
+        "total_cells": 4,
+        "total_clusters": 1,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.791,
+        "max_nc_ratio": 0.198,
+        "min_solidity": 0.874,
+        "max_od_rel": 1.217
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "4 células com A_rel máx 1.79x (< 2.5x) e N/C máx 0.198. Cluster K1 sem sobreposição 3D (overlap=0.0) e sem HCG."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "NILM"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 6,
+      "slide_id": "faf0a263bf469832c7569a5ccbaa48c3",
+      "file_path": "data/faf0a263bf469832c7569a5ccbaa48c3.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E1_NORMAL_E_REATIVO_NILM",
+      "morphometry_summary": {
+        "total_cells": 4,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.385,
+        "max_nc_ratio": 0.175,
+        "min_solidity": 0.925,
+        "max_od_rel": 1.093
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "4 células com A_rel máx 1.39x e N/C máx 0.175. Halo isolado sem aumento nuclear (> 2.5x) representa alteração reativa/inflamatória benigna."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "NILM"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 7,
+      "slide_id": "e501b86a4eb392736b083deb8c4537f8",
+      "file_path": "data/e501b86a4eb392736b083deb8c4537f8.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E1_NORMAL_E_REATIVO_NILM",
+      "morphometry_summary": {
+        "total_cells": 5,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.632,
+        "max_nc_ratio": 0.179,
+        "min_solidity": 0.82,
+        "max_od_rel": 1.446
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "5 células com A_rel máx 1.63x (< 2.5x) e N/C máx 0.179. Hipercromasia discreta em C3 sem aumento nuclear significativo."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "NILM"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 8,
+      "slide_id": "8042f9c026bca2cf1761489102ea284f",
+      "file_path": "data/8042f9c026bca2cf1761489102ea284f.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E1_NORMAL_E_REATIVO_NILM",
+      "morphometry_summary": {
+        "total_cells": 4,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.582,
+        "max_nc_ratio": 0.048,
+        "min_solidity": 0.944,
+        "max_od_rel": 1.316
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "4 células superficiais/intermediárias normais com A_rel máx 1.58x e N/C máx 0.048. Solidez nuclear elevada (>= 0.944)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "NILM"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 9,
+      "slide_id": "008df697b9283d9ad4774096584d2efb",
+      "file_path": "data/008df697b9283d9ad4774096584d2efb.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E2A_EPIDERMICO_LIMITROFE_HIPOCROMICO",
+      "morphometry_summary": {
+        "total_cells": 5,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 2,
+        "max_area_rel": 8.451,
+        "max_nc_ratio": 0.255,
+        "min_solidity": 0.894,
+        "max_od_rel": 1.565
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-US"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "LSIL"
+          ],
+          [
+            "NILM"
+          ]
+        ],
+        "clinical_rationale": "C1 apresenta cariomegalia expressiva (A_rel=8.45x, N/C=0.255, entropia relativa E_rel=1.33) e C2 apresenta A_rel=2.74x, porém ambas hipocrômicas (OD_rel=0.67 e 0.36) e sem coilocitose/binucleação. Pela Tabela A.3 e Regra R5, cariomegalia > 2.5x sem hipercromasia ou efeito citopático clássico do HPV configura alteração qualitativamente insuficiente para LSIL -> ASC-US."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-US"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 10,
+      "slide_id": "c3342e85b3c771fadb1e7365b6eff252",
+      "file_path": "data/c3342e85b3c771fadb1e7365b6eff252.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E2A_EPIDERMICO_LIMITROFE_HIPOCROMICO",
+      "morphometry_summary": {
+        "total_cells": 7,
+        "total_clusters": 1,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 2,
+        "max_area_rel": 3.071,
+        "max_nc_ratio": 0.247,
+        "min_solidity": 0.867,
+        "max_od_rel": 1.582
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-US"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "NILM"
+          ]
+        ],
+        "clinical_rationale": "C1 (A_rel=2.68x, N/C=0.247) e C2 (A_rel=3.07x, N/C=0.221, OD_rel=1.14, mal preservada) situam-se na faixa de 2.5-3.0x sem estigmas clássicos de HPV, enquadrando-se em ASC-US (Regra R5)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-US"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-US"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 11,
+      "slide_id": "21b10fc9c3e06aaea9b934a68b29d832",
+      "file_path": "data/21b10fc9c3e06aaea9b934a68b29d832.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E2A_EPIDERMICO_LIMITROFE_HIPOCROMICO",
+      "morphometry_summary": {
+        "total_cells": 5,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 1,
+        "max_area_rel": 4.308,
+        "max_nc_ratio": 0.271,
+        "min_solidity": 0.933,
+        "max_od_rel": 1.456
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-US"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "NILM"
+          ]
+        ],
+        "clinical_rationale": "C1 apresenta A_rel=4.31x (> 3.0x) e N/C=0.271, mas sem hipercromasia (OD_rel=0.78) e sem halo/binucleação. Alteração sugestiva de baixo grau porém qualitativamente insuficiente para LSIL -> ASC-US."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-US"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 12,
+      "slide_id": "33708abb81e40ff45d1510c44546e82f",
+      "file_path": "data/33708abb81e40ff45d1510c44546e82f.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E2A_EPIDERMICO_LIMITROFE_HIPOCROMICO",
+      "morphometry_summary": {
+        "total_cells": 6,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 1,
+        "max_area_rel": 4.36,
+        "max_nc_ratio": 0.264,
+        "min_solidity": 0.894,
+        "max_od_rel": 1.004
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-US"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "NILM"
+          ]
+        ],
+        "clinical_rationale": "C2 tem A_rel=4.36x, N/C=0.121 e entropia aumentada (E_rel=1.28), mas OD_rel=0.74 e sem coilocitose na própria célula (embora C3 e C4 apresentem halo). Caso limítrofe compatível com ASC-US."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-US"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 13,
+      "slide_id": "7ba4a45ed026e5a7c8571c46b53a81bb",
+      "file_path": "data/7ba4a45ed026e5a7c8571c46b53a81bb.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E2A_EPIDERMICO_LIMITROFE_HIPOCROMICO",
+      "morphometry_summary": {
+        "total_cells": 4,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 1,
+        "max_area_rel": 3.657,
+        "max_nc_ratio": 0.464,
+        "min_solidity": 0.88,
+        "max_od_rel": 1.334
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-US"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "ASC-H"
+          ],
+          [
+            "NILM"
+          ]
+        ],
+        "clinical_rationale": "C1 apresenta A_rel=3.66x, N/C=0.464 (próximo ao limiar de 0.50) e contorno irregular (Sol=0.880), porém hipocrômica (OD_rel=0.52). Atipia escamosa de significado indeterminado (ASC-US)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-US"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 14,
+      "slide_id": "41766de1e13ae83bdad1f7b71a606340",
+      "file_path": "data/41766de1e13ae83bdad1f7b71a606340.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E2B_EPIDERMICO_TIPICO_HPV_HIPER",
+      "morphometry_summary": {
+        "total_cells": 6,
+        "total_clusters": 1,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 1,
+        "max_area_rel": 4.494,
+        "max_nc_ratio": 0.487,
+        "min_solidity": 0.908,
+        "max_od_rel": 1.633
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "LSIL"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "ASC-US"
+          ]
+        ],
+        "clinical_rationale": "C5 exibe A_rel=4.49x (> 3.0x), N/C=0.487 e hipercromasia acentuada (OD_rel=1.63 >= 1.35), preenchendo os critérios morfométricos de LSIL (Tabela A.3)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "LSIL"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "LSIL"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 15,
+      "slide_id": "cb206130cf379df998fa4fd995411ea7",
+      "file_path": "data/cb206130cf379df998fa4fd995411ea7.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E2B_EPIDERMICO_TIPICO_HPV_HIPER",
+      "morphometry_summary": {
+        "total_cells": 8,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 1,
+        "max_area_rel": 3.074,
+        "max_nc_ratio": 0.282,
+        "min_solidity": 0.841,
+        "max_od_rel": 1.398
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-US"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "LSIL"
+          ]
+        ],
+        "clinical_rationale": "C4 apresenta aumento nuclear limítrofe na fronteira de 3x (A_rel=3.07x, N/C=0.207, OD_rel=1.36), mas sem coilocitose nem binucleação (suporte fuzzy mu_area < 0.55). Rebaixado corretamente para ASC-US pela Regra R5."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-US"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-US"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 16,
+      "slide_id": "040722a73af21747a3b66a8d69a235d0",
+      "file_path": "data/040722a73af21747a3b66a8d69a235d0.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E2B_EPIDERMICO_TIPICO_HPV_HIPER",
+      "morphometry_summary": {
+        "total_cells": 3,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 1,
+        "max_area_rel": 4.616,
+        "max_nc_ratio": 0.033,
+        "min_solidity": 0.792,
+        "max_od_rel": 1.36
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-US"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "LSIL"
+          ]
+        ],
+        "clinical_rationale": "C1 tem A_rel=4.62x e halo perinuclear (coilocitose), porém encontra-se mal preservada (is_well_preserved=False / dessecamento). Pela Regra R5 e Seção 8 do Bethesda, candidata a LSIL mal preservada deve ser retida em ASC-US."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-US"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-US"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 17,
+      "slide_id": "c99bb99a4e4ab6bbabceeea1bd229447",
+      "file_path": "data/c99bb99a4e4ab6bbabceeea1bd229447.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E2B_EPIDERMICO_TIPICO_HPV_HIPER",
+      "morphometry_summary": {
+        "total_cells": 23,
+        "total_clusters": 0,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 11,
+        "max_area_rel": 6.453,
+        "max_nc_ratio": 0.281,
+        "min_solidity": 0.892,
+        "max_od_rel": 1.274
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "LSIL"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "Quadro clássico de LSIL: múltiplas células maduras com cariomegalia > 3x e coilocitose bem preservada (ex.: C8 com A_rel=4.38x, N/C=0.246, halo=True, well=True; C6 com A_rel=5.73x; C7 com A_rel=3.89x)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "LSIL"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "LSIL"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 18,
+      "slide_id": "8b312497db839bbe14c41fb18badbc23",
+      "file_path": "data/8b312497db839bbe14c41fb18badbc23.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E2B_EPIDERMICO_TIPICO_HPV_HIPER",
+      "morphometry_summary": {
+        "total_cells": 12,
+        "total_clusters": 1,
+        "high_nc_cells_total": 0,
+        "high_nc_cells_well_preserved": 0,
+        "epidermic_enlarged_cells": 3,
+        "max_area_rel": 5.842,
+        "max_nc_ratio": 0.362,
+        "min_solidity": 0.921,
+        "max_od_rel": 1.192
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "LSIL"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "Quadro inequívoco de LSIL: C12 apresenta A_rel=4.06x (> 3x), N/C=0.310 e halo perinuclear (coilocitose) bem preservado, acompanhada de C11 com A_rel=5.84x."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "LSIL"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "LSIL"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 19,
+      "slide_id": "9b712bff27856e5b7a14e4bbf67a4abc",
+      "file_path": "data/9b712bff27856e5b7a14e4bbf67a4abc.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E3_ALTO_GRAU_BAIXA_CONTAGEM_1A9",
+      "morphometry_summary": {
+        "total_cells": 9,
+        "total_clusters": 1,
+        "high_nc_cells_total": 5,
+        "high_nc_cells_well_preserved": 5,
+        "epidermic_enlarged_cells": 1,
+        "max_area_rel": 3.443,
+        "max_nc_ratio": 0.778,
+        "min_solidity": 0.849,
+        "max_od_rel": 1.346
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "5 células imaturas/basais com razão N/C > 0.50 (C2=0.651, C3=0.539, C4=0.778, C5=0.539, C8=0.546). Como a contagem é < 10 células (n=5), aplica-se a Regra R5 (Tabela A.2/A.3): insuficiência quantitativa para HSIL -> ASC-H."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-H"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 20,
+      "slide_id": "c9b3f954a9d1e35591818b6c493facb9",
+      "file_path": "data/c9b3f954a9d1e35591818b6c493facb9.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E3_ALTO_GRAU_BAIXA_CONTAGEM_1A9",
+      "morphometry_summary": {
+        "total_cells": 12,
+        "total_clusters": 1,
+        "high_nc_cells_total": 6,
+        "high_nc_cells_well_preserved": 6,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.382,
+        "max_nc_ratio": 0.742,
+        "min_solidity": 0.917,
+        "max_od_rel": 1.301
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "6 células imaturas com N/C > 0.50 (incluindo C4=0.686 com OD_rel=1.21, C8=0.742, C10=0.662). Contagem < 10 células (n=6) -> ASC-H pela Regra R5."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-H"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 21,
+      "slide_id": "6335a5572eb69c87a905e2086964b929",
+      "file_path": "data/6335a5572eb69c87a905e2086964b929.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E3_ALTO_GRAU_BAIXA_CONTAGEM_1A9",
+      "morphometry_summary": {
+        "total_cells": 7,
+        "total_clusters": 1,
+        "high_nc_cells_total": 6,
+        "high_nc_cells_well_preserved": 5,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.373,
+        "max_nc_ratio": 0.837,
+        "min_solidity": 0.85,
+        "max_od_rel": 1.105
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "6 células imaturas com N/C > 0.50 (C3=0.837 com E_rel=1.28, C4=0.741, C5=0.642). Contagem reduzida (< 10 células) -> ASC-H pela Regra R5."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-H"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 22,
+      "slide_id": "2c0c4f9db92dc5b996c4e1b90aa2a0ec",
+      "file_path": "data/2c0c4f9db92dc5b996c4e1b90aa2a0ec.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E3_ALTO_GRAU_BAIXA_CONTAGEM_1A9",
+      "morphometry_summary": {
+        "total_cells": 16,
+        "total_clusters": 2,
+        "high_nc_cells_total": 7,
+        "high_nc_cells_well_preserved": 5,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.532,
+        "max_nc_ratio": 0.699,
+        "min_solidity": 0.873,
+        "max_od_rel": 1.239
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "7 células com N/C > 0.50 (sendo 5 bem preservadas, ex.: C12 com N/C=0.543, Sol=0.873 <= 0.88 e OD_rel=1.24; C14 com N/C=0.699). Contagem < 10 células -> ASC-H (Regra R5)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-H"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 23,
+      "slide_id": "6a642a0409ea6f1ffd234d666d6c9319",
+      "file_path": "data/6a642a0409ea6f1ffd234d666d6c9319.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E3_ALTO_GRAU_BAIXA_CONTAGEM_1A9",
+      "morphometry_summary": {
+        "total_cells": 4,
+        "total_clusters": 0,
+        "high_nc_cells_total": 2,
+        "high_nc_cells_well_preserved": 2,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.305,
+        "max_nc_ratio": 0.608,
+        "min_solidity": 0.957,
+        "max_od_rel": 1.047
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "NILM"
+          ]
+        ],
+        "clinical_rationale": "2 células imaturas bem preservadas com N/C elevado (C2 com N/C=0.574, Circ=0.676; C3 com N/C=0.608, OD_rel=1.05). Embora a solidez seja > 0.88 e OD_rel < 1.15, N/C > 0.60 em células basais isoladas sugere ASC-H (ou metaplasia imatura NILM)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-H"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 24,
+      "slide_id": "4fb1ebbd1adb2da024ffe2394c1712c9",
+      "file_path": "data/4fb1ebbd1adb2da024ffe2394c1712c9.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E3_ALTO_GRAU_BAIXA_CONTAGEM_1A9",
+      "morphometry_summary": {
+        "total_cells": 14,
+        "total_clusters": 1,
+        "high_nc_cells_total": 8,
+        "high_nc_cells_well_preserved": 8,
+        "epidermic_enlarged_cells": 1,
+        "max_area_rel": 4.107,
+        "max_nc_ratio": 0.723,
+        "min_solidity": 0.917,
+        "max_od_rel": 1.082
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "LSIL",
+            "ASC-H"
+          ]
+        ],
+        "clinical_rationale": "8 células imaturas bem preservadas com N/C > 0.50 (chegando a N/C=0.723 em C6 e 0.696 em C8). Como n=8 (< 10 células), classifica-se como ASC-H pela Regra R5."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-H"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 25,
+      "slide_id": "688bb88091ed6d58563888211455a559",
+      "file_path": "data/688bb88091ed6d58563888211455a559.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E3_ALTO_GRAU_BAIXA_CONTAGEM_1A9",
+      "morphometry_summary": {
+        "total_cells": 6,
+        "total_clusters": 0,
+        "high_nc_cells_total": 3,
+        "high_nc_cells_well_preserved": 3,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.328,
+        "max_nc_ratio": 0.794,
+        "min_solidity": 0.758,
+        "max_od_rel": 1.098
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "3 células com N/C > 0.50 (C6 com N/C=0.794 e E_rel=1.19; C2 com N/C=0.650, Sol=0.892 e E_rel=1.36; C1 com N/C=0.518). Contagem reduzida (n=3 < 10) -> ASC-H (Regra R5)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-H"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 26,
+      "slide_id": "dbf4ff8985d6e352b46cd8f42add72e8",
+      "file_path": "data/dbf4ff8985d6e352b46cd8f42add72e8.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E3_ALTO_GRAU_BAIXA_CONTAGEM_1A9",
+      "morphometry_summary": {
+        "total_cells": 5,
+        "total_clusters": 1,
+        "high_nc_cells_total": 5,
+        "high_nc_cells_well_preserved": 5,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.394,
+        "max_nc_ratio": 0.766,
+        "min_solidity": 0.955,
+        "max_od_rel": 1.06
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "NILM"
+          ]
+        ],
+        "clinical_rationale": "Todas as 5 células da amostra têm N/C marcadamente elevado entre 0.620 e 0.766 (acima de 0.65), porém com Sol >= 0.955 e OD_rel <= 1.06. Pela Tabela A.3, 5 células (< 10) com N/C ~0.70 devem acionar ASC-H."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-H"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 27,
+      "slide_id": "de81ced6d8b99536da382f09b4290d70",
+      "file_path": "data/de81ced6d8b99536da382f09b4290d70.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E3_ALTO_GRAU_BAIXA_CONTAGEM_1A9",
+      "morphometry_summary": {
+        "total_cells": 7,
+        "total_clusters": 1,
+        "high_nc_cells_total": 2,
+        "high_nc_cells_well_preserved": 1,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.253,
+        "max_nc_ratio": 0.729,
+        "min_solidity": 0.815,
+        "max_od_rel": 1.095
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "CEC"
+          ]
+        ],
+        "clinical_rationale": "Apenas 2 células com N/C > 0.50 (C2 mal preservada com N/C=0.589; C7 bem preservada com N/C=0.729, Sol=0.911, OD_rel=0.88 e aspect_ratio=2.31). Sem diátese tumoral, sem macronucléolo e sem hipercromasia, aspect_ratio=2.31 isolado em 1 célula parece insuficiente para CEC invasor, sendo mais seguro ASC-H."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-H"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "CEC"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 28,
+      "slide_id": "28d57ea979962b5e05639ed582021cdd",
+      "file_path": "data/28d57ea979962b5e05639ed582021cdd.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E4_ALTO_GRAU_ALTA_CONTAGEM_GE10",
+      "morphometry_summary": {
+        "total_cells": 32,
+        "total_clusters": 5,
+        "high_nc_cells_total": 22,
+        "high_nc_cells_well_preserved": 21,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.588,
+        "max_nc_ratio": 0.673,
+        "min_solidity": 0.944,
+        "max_od_rel": 1.396
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "HSIL"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "ASC-H"
+          ]
+        ],
+        "clinical_rationale": "22 células (21 bem preservadas) com N/C > 0.50 (várias com N/C > 0.60, ex.: C7=0.645, C11=0.673, C21=0.603 com OD_rel=1.36, C22=0.652, C28=0.667) e circularidade reduzida (0.68-0.75). Com >= 10 células de alto grau (n=21), a Regra R5 indica confirmação de HSIL."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "HSIL"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 29,
+      "slide_id": "c7adf1972424f069b6355c500962722f",
+      "file_path": "data/c7adf1972424f069b6355c500962722f.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E4_ALTO_GRAU_ALTA_CONTAGEM_GE10",
+      "morphometry_summary": {
+        "total_cells": 22,
+        "total_clusters": 4,
+        "high_nc_cells_total": 10,
+        "high_nc_cells_well_preserved": 10,
+        "epidermic_enlarged_cells": 1,
+        "max_area_rel": 2.619,
+        "max_nc_ratio": 0.67,
+        "min_solidity": 0.808,
+        "max_od_rel": 1.274
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "HSIL"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "ASC-H"
+          ]
+        ],
+        "clinical_rationale": "10 células bem preservadas com N/C > 0.50 (C3=0.626, C4=0.670, C10=0.669, C13=0.602, C17=0.610 com OD_rel=1.23, C20=0.603) e circularidade 0.57-0.68. Atinge o limiar populacional de 10 células da Regra R5 para HSIL."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "HSIL"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 30,
+      "slide_id": "5e0c3876e86a354de6847e17b71133a4",
+      "file_path": "data/5e0c3876e86a354de6847e17b71133a4.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E4_ALTO_GRAU_ALTA_CONTAGEM_GE10",
+      "morphometry_summary": {
+        "total_cells": 58,
+        "total_clusters": 14,
+        "high_nc_cells_total": 53,
+        "high_nc_cells_well_preserved": 51,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 2.782,
+        "max_nc_ratio": 0.813,
+        "min_solidity": 0.904,
+        "max_od_rel": 1.398
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "HSIL"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "CEC"
+          ]
+        ],
+        "clinical_rationale": "População maciça de 53 células (51 bem preservadas) com N/C muito elevado (0.60 a 0.81) e acentuada perda de circularidade (0.51-0.65). Como algumas células têm aspect_ratio entre 2.2 e 2.6, o motor dispara CEC queratinizante; porém, na ausência de diátese tumoral e macronucléolos, o diagnóstico citopatológico primário é HSIL (sendo CEC aceitável se considerado pleomorfismo em fuso)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "HSIL"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "CEC"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 31,
+      "slide_id": "1a7a2ec67cefb1f11748edd2573291a8",
+      "file_path": "data/1a7a2ec67cefb1f11748edd2573291a8.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E4_ALTO_GRAU_ALTA_CONTAGEM_GE10",
+      "morphometry_summary": {
+        "total_cells": 22,
+        "total_clusters": 7,
+        "high_nc_cells_total": 13,
+        "high_nc_cells_well_preserved": 8,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 2.494,
+        "max_nc_ratio": 0.809,
+        "min_solidity": 0.942,
+        "max_od_rel": 1.184
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "HSIL"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "ASC-H"
+          ],
+          [
+            "CEC"
+          ]
+        ],
+        "clinical_rationale": "13 células com N/C > 0.50 (8 bem preservadas e 5 mal preservadas, chegando a N/C=0.809 em C18 e 0.701 em C1). Apenas 1 célula (C12) tem aspect_ratio=2.33 sem diátese ou macronucléolo. Quadro populacional típico de HSIL (ou ASC-H considerando apenas as 8 bem preservadas)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "HSIL"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "CEC"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 32,
+      "slide_id": "6bb20c67c4013e8805d0f64315b9bcb1",
+      "file_path": "data/6bb20c67c4013e8805d0f64315b9bcb1.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E4_ALTO_GRAU_ALTA_CONTAGEM_GE10",
+      "morphometry_summary": {
+        "total_cells": 30,
+        "total_clusters": 7,
+        "high_nc_cells_total": 18,
+        "high_nc_cells_well_preserved": 18,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.661,
+        "max_nc_ratio": 0.781,
+        "min_solidity": 0.897,
+        "max_od_rel": 1.224
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "HSIL"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "CEC"
+          ]
+        ],
+        "clinical_rationale": "18 células bem preservadas com N/C > 0.50 (C4=0.670, C7=0.781, C11=0.649, C14=0.706, C23=0.680). Sem diátese tumoral e sem macronucléolos; 3 células com aspect_ratio 2.4-2.56 acionam CEC no motor, mas o perfil global sem fundo necrótico favorece HSIL."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "HSIL"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "CEC"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 33,
+      "slide_id": "df075c7d02cc7729bd04b5996a3e8991",
+      "file_path": "data/df075c7d02cc7729bd04b5996a3e8991.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E4_ALTO_GRAU_ALTA_CONTAGEM_GE10",
+      "morphometry_summary": {
+        "total_cells": 47,
+        "total_clusters": 2,
+        "high_nc_cells_total": 12,
+        "high_nc_cells_well_preserved": 10,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 2.001,
+        "max_nc_ratio": 0.647,
+        "min_solidity": 0.569,
+        "max_od_rel": 1.305
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "HSIL"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "ASC-H"
+          ]
+        ],
+        "clinical_rationale": "12 células com N/C > 0.50 (10 bem preservadas, ex.: C17=0.625, C36=0.647, C44=0.641). Notar que a célula N1 tem Ac=0 (núcleo desnudo) e Sol=0.569, AR=2.75; na versão original sem o filtro de núcleo desnudo ou por pleomorfismo, verificar se dispara CEC indevidamente. O quadro das 10 células íntegras é de HSIL/ASC-H."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "HSIL"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "CEC"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 34,
+      "slide_id": "5223912945e356e1d6de561ad62a946f",
+      "file_path": "data/5223912945e356e1d6de561ad62a946f.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E4_ALTO_GRAU_ALTA_CONTAGEM_GE10",
+      "morphometry_summary": {
+        "total_cells": 23,
+        "total_clusters": 2,
+        "high_nc_cells_total": 14,
+        "high_nc_cells_well_preserved": 6,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.533,
+        "max_nc_ratio": 0.708,
+        "min_solidity": 0.9,
+        "max_od_rel": 1.8
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "HSIL"
+          ]
+        ],
+        "clinical_rationale": "14 células com N/C > 0.50, porém 8 delas estão mal preservadas (is_well_preserved=False), restando apenas 6 células bem preservadas com N/C > 0.50. Pela Regra R5 (Seção 6.2 do PDF), menos de 10 células bem preservadas e má preservação geral determinam rebaixamento para ASC-H."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-H"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 35,
+      "slide_id": "c7d215de538362b06b7ae3a0d70eb0e4",
+      "file_path": "data/c7d215de538362b06b7ae3a0d70eb0e4.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E4_ALTO_GRAU_ALTA_CONTAGEM_GE10",
+      "morphometry_summary": {
+        "total_cells": 36,
+        "total_clusters": 7,
+        "high_nc_cells_total": 28,
+        "high_nc_cells_well_preserved": 24,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.819,
+        "max_nc_ratio": 0.793,
+        "min_solidity": 0.755,
+        "max_od_rel": 1.555
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "CEC"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "HSIL"
+          ]
+        ],
+        "clinical_rationale": "28 células (24 bem preservadas) com N/C até 0.793, associadas a intenso pleomorfismo bizarro em células fusiformes/girino (múltiplas células com aspect_ratio entre 2.6 e 3.55, Sol < 0.88 e Circ ~0.35-0.45, além de hipercromasia OD_rel até 1.55). Quadro compatível com Carcinoma de Células Escamosas (CEC) queratinizante ou HSIL pleomórfico."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "CEC"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "CEC"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 36,
+      "slide_id": "28508d4d8bb189cedd8d6c79b8d529c9",
+      "file_path": "data/28508d4d8bb189cedd8d6c79b8d529c9.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E5_CLUSTERS_E_MISTOS",
+      "morphometry_summary": {
+        "total_cells": 47,
+        "total_clusters": 7,
+        "high_nc_cells_total": 18,
+        "high_nc_cells_well_preserved": 16,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 2.638,
+        "max_nc_ratio": 0.697,
+        "min_solidity": 0.815,
+        "max_od_rel": 1.703
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "HSIL",
+          "AIS"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "CEC",
+            "AIS"
+          ],
+          [
+            "HSIL",
+            "AGC favorecendo neoplasia"
+          ]
+        ],
+        "clinical_rationale": "Coexistência entre linhagens (Regra R4): (1) Linhagem escamosa com 18 células de N/C > 0.50 (16 bem preservadas, N/C até 0.697, OD_rel até 1.70, AR até 2.71 -> HSIL ou CEC); (2) Linhagem glandular com 7 clusters exibindo paliçada, HCG (K2) e alongamento nuclear acentuado (elong=1.84 a 3.89 >= 1.80 -> AIS)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "HSIL",
+          "AIS"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "CEC",
+          "AIS"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": false
+      }
+    },
+    {
+      "sample_index": 37,
+      "slide_id": "4e36cfad62c065237107d1a0fe1abd9b",
+      "file_path": "data/4e36cfad62c065237107d1a0fe1abd9b.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E5_CLUSTERS_E_MISTOS",
+      "morphometry_summary": {
+        "total_cells": 63,
+        "total_clusters": 13,
+        "high_nc_cells_total": 61,
+        "high_nc_cells_well_preserved": 43,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 2.026,
+        "max_nc_ratio": 0.839,
+        "min_solidity": 0.63,
+        "max_od_rel": 1.835
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "CEC",
+          "AIS"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "HSIL",
+            "AIS"
+          ]
+        ],
+        "clinical_rationale": "Coexistência entre linhagens (Regra R4): (1) 61 células escamosas de alto grau (43 bem preservadas, N/C até 0.839, OD_rel até 1.83) com extremo pleomorfismo em fibra/girino (AR até 6.01, Sol até 0.630 -> CEC); (2) 13 clusters com HCG (K6, K7), paliçada e alongamento nuclear até 3.08 (>= 1.80 -> AIS)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "CEC",
+          "AIS"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "CEC",
+          "AIS"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 38,
+      "slide_id": "6904abb84d55c002c01e119d241b18d9",
+      "file_path": "data/6904abb84d55c002c01e119d241b18d9.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E5_CLUSTERS_E_MISTOS",
+      "morphometry_summary": {
+        "total_cells": 18,
+        "total_clusters": 4,
+        "high_nc_cells_total": 9,
+        "high_nc_cells_well_preserved": 8,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 2.157,
+        "max_nc_ratio": 0.662,
+        "min_solidity": 0.898,
+        "max_od_rel": 1.533
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-H",
+          "AIS"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [
+          [
+            "ASC-H",
+            "AGC favorecendo neoplasia"
+          ]
+        ],
+        "clinical_rationale": "Coexistência entre linhagens (Regra R4): (1) 9 células escamosas (8 bem preservadas, < 10) com N/C > 0.50 e OD_rel até 1.53 -> ASC-H pela Regra R5; (2) Cluster K4 com grupo hipercromático aglomerado (HCG=True), paliçada e alongamento nuclear 2.18 (>= 1.80) -> AIS."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-H",
+          "AIS"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-H",
+          "AIS"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 39,
+      "slide_id": "ce433f891aafce35a31e058364a98194",
+      "file_path": "data/ce433f891aafce35a31e058364a98194.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E5_CLUSTERS_E_MISTOS",
+      "morphometry_summary": {
+        "total_cells": 27,
+        "total_clusters": 4,
+        "high_nc_cells_total": 7,
+        "high_nc_cells_well_preserved": 6,
+        "epidermic_enlarged_cells": 0,
+        "max_area_rel": 1.498,
+        "max_nc_ratio": 0.708,
+        "min_solidity": 0.925,
+        "max_od_rel": 2.023
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "ASC-H",
+          "AGC (sem outra especificação / NOS)"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "Coexistência entre linhagens (Regra R4): (1) 7 células escamosas (6 bem preservadas, < 10) com N/C > 0.50 (C8=0.692, C20=0.708 com OD_rel=1.34) -> ASC-H (Regra R5); (2) Cluster K1 com HCG=True e alongamento 1.28 (< 1.80, sem mitoses/macronucléolos) -> AGC (NOS)."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "ASC-H",
+          "AGC (sem outra especificação / NOS)"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "ASC-H",
+          "AGC (sem outra especificação / NOS)"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    },
+    {
+      "sample_index": 40,
+      "slide_id": "ec342d2fc5da33cd79e9c1e3c507778e",
+      "file_path": "data/ec342d2fc5da33cd79e9c1e3c507778e.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E5_CLUSTERS_E_MISTOS",
+      "morphometry_summary": {
+        "total_cells": 7,
+        "total_clusters": 0,
+        "high_nc_cells_total": 2,
+        "high_nc_cells_well_preserved": 2,
+        "epidermic_enlarged_cells": 1,
+        "max_area_rel": 3.608,
+        "max_nc_ratio": 0.661,
+        "min_solidity": 0.947,
+        "max_od_rel": 1.751
+      },
+      "llm_judge_ground_truth": {
+        "bethesda_categories": [
+          "LSIL",
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "borderline_acceptable_alternatives": [],
+        "clinical_rationale": "Caso exemplar da Regra R3 (Exceção legítima à exclusão intra-linhagem R2): coexistência na mesma lâmina de população clássica de baixo grau (C1 com A_rel=3.61x, N/C=0.428, OD_rel=1.36 -> LSIL) e subpopulação minoritária (< 10 células) suspeita de alto grau (C6 com N/C=0.661 e C7 com N/C=0.535 -> ASC-H). Ambas devem ser emitidas simultaneamente: ['LSIL', 'ASC-H']."
+      },
+      "human_expert_review": {
+        "agreed_with_llm_judge": null,
+        "human_bethesda_categories": [
+          "LSIL",
+          "ASC-H"
+        ],
+        "human_notes": ""
+      },
+      "current_engine_baseline": {
+        "bethesda_categories": [
+          "LSIL",
+          "ASC-H"
+        ],
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "exact_match_with_llm_judge": true
+      }
+    }
+  ]
+}

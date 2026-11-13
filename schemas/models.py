@@ -530,6 +530,11 @@ class SlideInputData(BaseModel):
         default=None,
         description="Tipo de preparo: 'CONVENTIONAL' (CPS) ou 'LIQUID_BASED' (CML). Aceita aliases."
     )
+    microns_per_pixel: Optional[float] = Field(
+        default=None,
+        gt=0,
+        description="Fator opcional de escala espacial (µm/pixel) para converter áreas em px² para µm²"
+    )
     is_rejected: bool = Field(default=False, description="Amostra rejeitada no recebimento")
     rejection_reason: Optional[str] = Field(default=None, description="Motivo declarado da rejeição")
     is_broken: bool = Field(default=False, description="Lâmina quebrada/danificada de forma irreparável")
@@ -648,10 +653,21 @@ class ActivatedRuleTrace(BaseModel):
 class InternalCalibrationSummary(BaseModel):  # noqa: D101
     """Sumário da calibração intra-lâmina realizada no Estágio 1."""
     reference_cells_count: int = Field(..., description="Quantidade de células intermediárias normais utilizadas")
-    median_nuclear_area_um2: float = Field(..., description="Mediana da área nuclear de referência (A_ref)")
+    median_nuclear_area_um2: float = Field(
+        ...,
+        description="Mediana da área nuclear de referência (A_ref) na unidade indicada por calibration_unit"
+    )
     median_optical_density: float = Field(..., description="Mediana da densidade óptica de referência (OD_ref)")
     median_chromatin_entropy: float = Field(..., description="Mediana da entropia de referência da cromatina (E_ref)")
-    is_fallback_used: bool = Field(default=False, description="Se utilizou valores de reserva didáticos")
+    is_fallback_used: bool = Field(default=False, description="Se utilizou valores de reserva ou calibração parcial (< min_reference_cells_count)")
+    calibration_unit: str = Field(
+        default="um2",
+        description="Unidade espacial efetiva da calibração ('um2' ou 'px2' quando dados legados sem mpp)"
+    )
+    calibration_method: str = Field(
+        default="strict_internal_intermediate_reference",
+        description="Método adotado no Estágio 1 (referência estrita, reduzida, fallback µm² ou fallback legado px²)"
+    )
 
 
 # ==============================================================================

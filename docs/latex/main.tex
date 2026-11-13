@@ -310,7 +310,7 @@ Para agrupamentos e lesões glandulares, avaliam-se: densidade celular de patch 
 \draw[dashed, color=gray] (2.5,0) -- (2.5,5.0) node[below, at start] {2.5x};
 \draw[dashed, color=gray] (3.0,0) -- (3.0,5.0) node[below, at start] {3.0x};
 \draw[dashed, color=gray] (0,2.5) -- (7.0,2.5) node[left, at start] {0.50};
-\draw[dashed, color=gray] (0,3.5) -- (7.0,3.5) node[left, at start] {0.70};
+\draw[dashed, color=gray] (0,3.25) -- (7.0,3.25) node[left, at start] {0.65};
 
 % Regiões
 \fill[blue!10, opacity=0.7] (0.8,0.3) rectangle (1.2,0.8);
@@ -323,10 +323,10 @@ Para agrupamentos e lesões glandulares, avaliam-se: densidade celular de patch 
 \node[align=center, color=accentamber] at (4.9, 1.35) {\textbf{LSIL}\\\textbf{(Eixo Epidérmico)}\\Citopl. maduro amplo\\Núcleo $>3\times A_{\text{ref}}$};
 
 \fill[red!20, opacity=0.7] (1.2,2.5) rectangle (3.5,5.2);
-\node[align=center, color=accentred] at (2.35, 3.85) {\textbf{ASC-H / HSIL}\\\textbf{(Eixo Basal)}\\Núcleo pequeno/mod.\\$N/C \ge 0.50 \text{ e } 0.70$};
+\node[align=center, color=accentred] at (2.35, 3.85) {\textbf{ASC-H / HSIL}\\\textbf{(Eixo Basal)}\\Núcleo pequeno/mod.\\$N/C \ge 0.50 \text{ e } 0.65$};
 
-\fill[red!40, opacity=0.7] (3.5,3.5) rectangle (7.0,5.2);
-\node[align=center, color=accentred] at (5.25, 4.35) {\textbf{HSIL / CEC}\\\textit{Pleomórfico}\\Diátese tumoral};
+\fill[red!40, opacity=0.7] (3.5,3.25) rectangle (7.0,5.2);
+\node[align=center, color=accentred] at (5.25, 4.225) {\textbf{HSIL / CEC}\\\textit{Pleomórfico}\\Diátese tumoral};
 
 % Trajetória conceitual
 \draw[thick, primary, ->, line width=1.2pt] (1.2, 0.6) .. controls (2.0, 0.7) and (2.5, 0.9) .. (4.5, 1.1) node[midway, below=2pt, font=\tiny\bfseries] {Diferenciação Epidérmica (HPV / LSIL)};
@@ -334,7 +334,7 @@ Para agrupamentos e lesões glandulares, avaliam-se: densidade celular de patch 
 
 \end{tikzpicture}
 \vspace{-0.2cm}
-\caption{Espaço de fases morfométrico discriminante: a evolução para LSIL segue o vetor de maturação citoplasmática com cariomegalia marcante ($A_{\text{rel}} > 3.0$ e baixa $N/C$), ao passo que HSIL segue o vetor basal/metaplásico indiferenciado ($N/C > 0.50$ e $\ge 0.70$), invalidando classificadores que se apoiam unicamente na área nuclear absoluta.}
+\caption{Espaço de fases morfométrico discriminante: a evolução para LSIL segue o vetor de maturação citoplasmática com cariomegalia marcante ($A_{\text{rel}} > 3.0$ e baixa $N/C$), ao passo que HSIL segue o vetor basal/metaplásico indiferenciado ($N/C \ge 0.50$ e $\ge 0.65$), invalidando classificadores que se apoiam unicamente na área nuclear absoluta.}
 \label{fig:phase_space}
 \end{figure}
 
@@ -412,10 +412,10 @@ As linhagens escamosa e glandular originam-se em nichos teciduais independentes 
 
 \subsection{Estágio 5: Adequabilidade Revogável e Qualificadores}
 Aplica a Regra de Precedência Crítica descrita na Subseção 2.3. Se o Estágio 4 emitiu qualquer diagnóstico lesivo superior a NILM, a amostra é consagrada como \textbf{SATISFATÓRIA PARA AVALIAÇÃO}, revogando parâmetros técnicos de celularidade escamosa.
-Caso a lâmina permaneça estritamente NILM, acionam-se os limiares numéricos:
+Caso a lâmina permaneça estritamente NILM, acionam-se os limiares numéricos dinâmicos por tipo de preparo ($N_{\min} = 8.000$ em CPS; $N_{\min} = 5.000$ em LBC ou fallback):
 \begin{equation}
     \text{Adequabilidade} = \begin{cases}
-        \text{INSATISFATÓRIA}, & \text{se } N_{\text{esc}} < 5.000 \lor \text{Obsc} > 75\% \\
+        \text{INSATISFATÓRIA}, & \text{se } N_{\text{esc}} < N_{\min} \lor \text{Obsc} > 75\% \\
         \text{SATISFATÓRIA}, & \text{caso contrário}
     \end{cases}
 \end{equation}
@@ -435,16 +435,16 @@ O motor sintetiza os seis blocos formais exigidos pelo TBS 2014, mapeia o vetor 
 \textbf{Categoria Bethesda 2014} & \textbf{Terminologia Oficial INCA (2012/2016)} \\
 \midrule
 NILM & Negativo para lesão intraepitelial ou malignidade \\
-ASC-US & Células escamosas atípicas de significado indeterminado, possivelmente não neoplásicas \\
-LSIL & Lesão intraepitelial escamosa de baixo grau (compreendendo efeito citopático pelo HPV e neoplasia intraepitelial cervical grau I - NIC I) \\
-ASC-H & Células escamosas atípicas de significado indeterminado, não sendo possível afastar lesão de alto grau \\
-HSIL & Lesão intraepitelial escamosa de alto grau (compreendendo neoplasias intraepiteliais cervicais graus II e III - NIC II e NIC III, e carcinoma in situ) \\
-HSIL c/ susp. invasão & Lesão intraepitelial de alto grau, com características suspeitas de microinvasão \\
+ASC-US & Células escamosas atípicas de significado indeterminado, possivelmente não neoplásicas (ASC-US) \\
+LSIL & Lesão intraepitelial escamosa de baixo grau (LSIL / NIC 1) \\
+ASC-H & Células escamosas atípicas de significado indeterminado, não se podendo excluir lesão de alto grau (ASC-H) \\
+HSIL & Lesão intraepitelial escamosa de alto grau (HSIL / NIC 2 e NIC 3) \\
+HSIL c/ susp. invasão & Lesão intraepitelial escamosa de alto grau com características suspeitas de microinvasão \\
 CEC & Carcinoma epidermoide invasor \\
-AGC (NOS / Endocervical) & Células glandulares atípicas de significado indeterminado, escamadas do colo uterino ou endocervicais \\
+AGC (NOS / Endocervical) & Células glandulares atípicas de significado indeterminado, sem outra especificação ou de origem endocervical \\
 AGC favorece neoplasia & Células glandulares atípicas de significado indeterminado, favorecendo neoplasia \\
-AIS & Adenocarcinoma \textit{in situ} endocervical \\
-Adenocarcinoma & Adenocarcinoma invasor (endocervical, endometrial ou sem outra especificação) \\
+AIS & Adenocarcinoma \textit{in situ} \\
+Adenocarcinoma & Adenocarcinoma invasor (endocervical, endometrial, extrauterino ou sem outra especificação) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -463,9 +463,9 @@ onde:
     \item $s \in \{0, 1, 2, 3, 4, 5, 6\}$ define o estágio de execução;
     \item $\mathcal{V}$ indica a variável morfométrica avaliada (ex.: `nc_ratio`, `ratio_area_normalized`);
     \item $v_{\text{obs}} \in \mathbb{R}^k \cup \{\text{True}, \text{False}\}$ expressa o valor computado;
-    \item $\odot \in \{<, \le, >, \ge, =, \in, \text{FUZZY}\}$ denota o operador relacional;
+    \item $\odot \in \{<, \le, >, \ge, ==, \text{BETWEEN}, \text{FUZZY}\}$ denota o operador relacional;
     \item $\theta$ representa o limiar configurado no arquivo versionado `thresholds.yaml`;
-    \item $\tau \in \{\text{SLIDE}, \text{CELL}, \text{CLUSTER}\}$ identifica o nível hierárquico;
+    \item $\tau \in \{\text{SLIDE}, \text{INSTANCE}, \text{CLUSTER}\}$ identifica o nível hierárquico;
     \item $\mathbf{b} = (y_{\min}, x_{\min}, y_{\max}, x_{\max})$ são as coordenadas da caixa delimitadora (\textit{bounding box}) no referencial espacial da lâmina;
     \item $\mathcal{D}$ constitui a justificativa clínica em linguagem natural canônica.
 \end{itemize}

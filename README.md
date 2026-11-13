@@ -2,7 +2,7 @@
 
 Módulo determinístico, auditável e formalmente tipado do **Sistema Bethesda para Citopatologia Cervical (TBS 2014 / Nayar & Wilbur 2015)**, desenvolvido para integração no pipeline multiagente de Inteligência Artificial Explicável (XAI) do Grupo 1 e conexão com os classificadores e redator de laudos do Grupo 2.
 
-Nesta versão, a ingestão é **estritamente focada na morfometria computacional da imagem**, integrando o **Subconjunto Mínimo de Parâmetros Morfométricos para Citopatologia Cervical (Papanicolau)** e desacoplando metadados clínicos externos e do exame.
+Nesta versão (`thresholds.yaml` v2.2.0), a ingestão é **centrada na morfometria computacional da imagem**, integrando o **Subconjunto Mínimo de Parâmetros Morfométricos para Citopatologia Cervical (Papanicolau)** juntamente com o conjunto mínimo de metadados pré-analíticos e clínicos exigidos pelas regras numéricas do Bethesda (tipo de preparo, integridade/identificação, idade $\ge 45$ anos para células endometriais, fase menstrual, histórico de pós-histerectomia e testes auxiliares opcionais), mantendo a **conduta clínica (Camada E)** estritamente desacoplada.
 
 ---
 
@@ -61,33 +61,52 @@ O motor opera em total conformidade com a especificação neurossimbólica revis
 ```text
 motor_xai/
 ├── config/
-│   └── thresholds.yaml         # Metadados de versão, constantes universais e limiares neurossimbólicos calibrados
+│   └── thresholds.yaml                 # Metadados de versão (2.2.0), perfis CPS/CML, calibração CRIC e limiares
 ├── schemas/
 │   ├── __init__.py
-│   └── models.py               # Modelos Pydantic (v1/v2) estritamente tipados com M1–M8, D1–D10 e P1–P10
+│   └── models.py                       # Modelos Pydantic (v1/v2) estritamente tipados com M1–M8, D1–D10 e P1–P10
 ├── engine/
 │   ├── __init__.py
-│   └── rules_engine.py         # BethesdaDeterministicRuleEngine (Pipeline sequencial em 6 estágios)
+│   └── rules_engine.py                 # BethesdaDeterministicRuleEngine (Pipeline sequencial em 6 estágios)
 ├── mappings/
 │   ├── __init__.py
-│   └── inca_mapping.py         # Dicionário determinístico de tradução Bethesda -> Nomenclatura INCA (Tabela 10)
+│   └── inca_mapping.py                 # Dicionário determinístico de tradução Bethesda -> Nomenclatura INCA (Tabela 10)
 ├── guidelines/
 │   ├── __init__.py
-│   └── clinical_management.py  # Camada E: Conduta Clínica (ASCCP/INCA) desacoplada
+│   └── clinical_management.py          # Camada E: Conduta Clínica (ASCCP/INCA) desacoplada
 ├── data/
-│   ├── mocked_jsons/           # 35 JSONs estratificados (MOCK_SLIDE_01 a MOCK_SLIDE_35) cobrindo 100% do Bethesda
+│   ├── mocked_jsons/                   # 35 JSONs estratificados (MOCK_SLIDE_01 a MOCK_SLIDE_35) cobrindo 100% do Bethesda
+│   ├── cric_morfometry/                # 400 JSONs de morfometria extraídos da base real CRIC Cervix
+│   ├── cric_original_files/            # Anotações originais CRIC (classifications.csv, classifications.json)
 │   └── mock_morfometria_input.json
+├── output/
+│   └── laudo_canonico_output.json      # Saída JSON gerada pelo script run_mock_pipeline.py
+├── web_gui/                            # Interface web interativa (HTML/CSS/JS) para inspeção dos laudos e rastro XAI
+│   ├── index.html
+│   ├── app.js
+│   └── style.css
 ├── tests/
 │   ├── __init__.py
-│   ├── test_rules_engine.py    # Testes unitários automatizados cobrindo morfometria e regras
-│   └── validation/             # Suíte de validação científica e completude taxonômica (18/18 classes e 45/45 regras)
-│       ├── generate_stratified_mock_dataset.py
-│       ├── mocked_30_ground_truth.json
-│       └── evaluate_groundtruth.py
+│   ├── test_rules_engine.py            # 38 testes unitários automatizados cobrindo morfometria e regras
+│   ├── test_scientific_validation_cric.py # Validação formal/metamórfica (400 lâminas CRIC) e empírica estratificada (40 lâminas)
+│   ├── validation/                     # Suíte de validação científica e completude taxonômica (18/18 classes e 45/45 regras)
+│   │   ├── generate_stratified_mock_dataset.py
+│   │   ├── mocked_30_ground_truth.json
+│   │   ├── validation_30_evaluation_report.json
+│   │   ├── cric_stratified_40_ground_truth.json
+│   │   └── evaluate_groundtruth.py
+│   └── cric_csv_evaluation/            # Benchmark estatístico contra o CSV original do CRIC (400 JSONs / 3.224 células)
+│       ├── evaluate_cric_csv_benchmark.py
+│       ├── generate_and_run_notebook.py
+│       ├── cric_evaluation_notebook.ipynb
+│       └── results/
 ├── docs/
-│   ├── motor_regras.drawio.xml # Diagrama arquitetural atualizado (sem metadados clínicos externos)
-│   └── relatorio_avaliacao_critica_motor_bethesda.md
-├── main.py                     # Script de demonstração executando os Casos Clínicos 1 e 2
+│   ├── motor_regras.drawio.xml         # Diagrama arquitetural do motor de regras
+│   └── latex/                          # Artigo científico em LaTeX (main.tex, referencias.bib, README.md)
+├── parte_anterior_pipeline/            # Pipeline anterior de extração morfométrica/fotométrica (extract.py)
+├── gui_server.py                       # Servidor HTTP local da Web GUI (porta 8080 padrão)
+├── main.py                             # Script de demonstração executando os Casos Clínicos 1 e 2
+├── run_mock_pipeline.py                # Executa o motor sobre data/mock_morfometria_input.json e salva em output/
 └── README.md
 ```
 
@@ -98,12 +117,12 @@ motor_xai/
 - **Estágio 0 (Portão de Ingestão Morfométrica):** valida o pacote estruturado de células e aglomerados.
 - **Estágio 1 (Calibração Intra-Lâmina):** filtra células intermediárias normais, calcula $A_{\text{ref}}$, $OD_{\text{ref}}$ e $E_{\text{ref}}$, e normaliza as medidas de todas as instâncias em $A_{\text{rel}}$, $H_{\text{rel}}$, $E_{\text{rel}}$ e graus fuzzy $\mu_k$.
 - **Estágio 2 (Morfometria Operacionalizável - Camada C):**
-  - *Ramo 2A (Células Isoladas - Escamosa):* avalia eixo epidérmico/baixo grau ($A_{\text{rel}}$ 2.5-3x para ASC-US; > 3x para LSIL com multinucleação/halo) vs. eixo basal/alto grau ($N/C > 0{,}5 / \ge 0{,}7$ + contorno irregular $I_c$ para HSIL/ASC-H; macronucléolo/pleomorfismo para CEC).
+  - *Ramo 2A (Células Isoladas - Escamosa):* avalia eixo epidérmico/baixo grau ($A_{\text{rel}}$ 2.5-3x para ASC-US; > 3x para LSIL com multinucleação/halo) vs. eixo basal/alto grau ($N/C \ge 0{,}50 / \ge 0{,}65$ + contorno irregular $I_c$ para HSIL/ASC-H; macronucléolo/pleomorfismo para CEC).
   - *Ramo 2B (Aglomerados - Glandular):* avalia critérios arquiteturais em clusters 3D (sobreposição P6, perda de favo de mel, *feathering*, rosetas, paliçada para AGC/AIS).
 - **Estágio 3 (Incerteza, Contagem Celular e Abstenção - Regra R5):** avalia se candidatas a alto grau somam $\ge 10$ células (confirma `HSIL`) ou entre 1 e 9 células (rebaixa deterministicamente para `ASC-H`).
 - **Estágio 4 (Agregação de Lâmina e Hierarquia de Gravidade - Camada B):** executa as regras R1 (máximo), R2 (exclusão intra-linhagem), R3 (exceção legítima de coexistência `LSIL + ASC-H`) e R4 (independência escamosa e glandular).
 - **Estágio 5 (Qualificadores - Camada D e Adequação Revogável - Camada A):**
-  - *Camada A:* se houver atipia epitelial, define status como `SATISFATÓRIA` (revoga baixa celularidade). Se NILM, aplica limiares numéricos de celularidade mínima (5.000 células) e obscurecimento (> 75%).
+  - *Camada A:* se houver atipia epitelial, define status como `SATISFATÓRIA` (revoga baixa celularidade). Se NILM, aplica limiares numéricos dinâmicos de celularidade mínima (`8.000` células para Citologia Convencional/CPS; `5.000` células para Citologia em Meio Líquido/CML ou fallback) e obscurecimento (`> 75%`).
   - *Camada D:* anexa organismos microbiológicos e alterações celulares reativas.
 - **Estágio 6 (Formatação Canônica, Mapeamento INCA e Desacoplamento):** formata o laudo nos blocos canônicos do Bethesda, traduz para a Nomenclatura Brasileira do INCA e mantém a conduta clínica (Camada E) desacoplada.
 
@@ -135,14 +154,20 @@ Em seguida, abra o navegador em `http://localhost:8080`.
 python3 run_mock_pipeline.py
 ```
 
-### Executando a Bateria de Testes Unitários e a Validação Científica (100% Cobertura Bethesda)
+### Executando a Bateria de Testes Unitários e a Validação Científica (100% Cobertura Bethesda + Base CRIC)
 ```bash
-# Testes unitários formais
+# Testes unitários formais (38/38 testes)
 python3 tests/test_rules_engine.py
 
 # Regenera (se necessário) e executa o benchmark estratificado de 35 JSONs (287 células, 13 clusters)
 python3 tests/validation/generate_stratified_mock_dataset.py
 python3 tests/validation/evaluate_groundtruth.py
+
+# Validação formal/metamórfica (400 lâminas CRIC) e empírica estratificada (40 lâminas CRIC)
+python3 tests/test_scientific_validation_cric.py
+
+# Benchmark estatístico contra o CSV original do CRIC (400 JSONs / 3.224 células)
+python3 tests/cric_csv_evaluation/evaluate_cric_csv_benchmark.py
 ```
 
 ---
@@ -157,6 +182,6 @@ O diretório `data/mocked_jsons/` e a suíte `tests/validation/` contêm **35 l�
   - **45/45 (100,0%)** das Regras Formais (`rule_id`) do motor;
   - **100,00%** de Acurácia, Sensibilidade, Especificidade, F1-Score, `MCC = 1.0000` e `QWK = 1.0000` tanto por célula (`287/287`) quanto por cluster (`13/13`) e por lâmina (`35/35`).
 
-A tabela detalhada dos 35 casos encontra-se documentada na Seção 6 de [`docs/relatorio_avaliacao_critica_motor_bethesda.md`](file:///home/hugosantos/VsCode/motor_xai/docs/relatorio_avaliacao_critica_motor_bethesda.md).
+Os dados de referência e resultados completos deste benchmark encontram-se em [`tests/validation/mocked_30_ground_truth.json`](tests/validation/mocked_30_ground_truth.json) e [`tests/validation/validation_30_evaluation_report.json`](tests/validation/validation_30_evaluation_report.json). Para a avaliação em dados reais da base CRIC Cervix (`400` lâminas em `data/cric_morfometry/`, `3.224` células pareadas ao CSV original), consulte [`tests/cric_csv_evaluation/results/cric_csv_evaluation_report.md`](tests/cric_csv_evaluation/results/cric_csv_evaluation_report.md).
 
 

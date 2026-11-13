@@ -50,7 +50,9 @@
       "median_nuclear_area_um2": 35.69,
       "median_optical_density": 1.01,
       "median_chromatin_entropy": 2.43,
-      "is_fallback_used": false
+      "is_fallback_used": false,
+      "calibration_unit": "um2",
+      "calibration_method": "strict_internal_intermediate_reference"
     },
     "rules_fired_count": 13,
     "rules_fired": [
@@ -83,17 +85,20 @@
           "median_nuclear_area_A_ref": 35.69,
           "median_optical_density_OD_ref": 1.01,
           "median_chromatin_entropy_E_ref": 2.43,
-          "fallback_applied": false
+          "fallback_applied": false,
+          "calibration_unit": "um2",
+          "calibration_method": "strict_internal_intermediate_reference"
         },
         "operator": "MEDIAN",
         "threshold_value": {
-          "expected_area_um2": 34.0
+          "expected_area_um2": 34.0,
+          "min_reference_cells_count": 5
         },
         "target_level": "SLIDE",
         "target_id": "MOCK_SLIDE_15",
         "patch_id": null,
         "bbox": null,
-        "description": "Calibração interna realizada com 5 células escamosas intermediárias normais. A_ref=35.69 µm², OD_ref=1.01, E_ref=2.43. Todas as métricas primitivas M1–M8 e derivadas D1–D10 foram calculadas e normalizadas."
+        "description": "Calibração interna realizada com 5 células escamosas intermediárias normais (método=strict_internal_intermediate_reference, fallback=False). A_ref=35.69 µm², OD_ref=1.01, E_ref=2.43. Todas as métricas primitivas M1–M8 e derivadas D1–D10 foram calculadas e normalizadas."
       },
       {
         "rule_id": "R2A_EPID_LSIL",
@@ -362,7 +367,7 @@
         "description": "Categorias e qualificadores traduzidos para o padrão brasileiro: ['Lesão intraepitelial escamosa de baixo grau (LSIL / NIC 1)', 'Células escamosas atípicas de significado indeterminado, não se podendo excluir lesão de alto grau (ASC-H)']."
       }
     ],
-    "execution_timestamp": "2026-11-11T21:49:11.287109",
+    "execution_timestamp": "2026-11-13T11:13:26.661168",
     "engine_version": "2.2.0"
   }
 }

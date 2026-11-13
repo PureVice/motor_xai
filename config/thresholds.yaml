@@ -31,8 +31,8 @@ bethesda_universal_constants:
 
   specimen_policy:
     allow_unspecified_fallback: true
-    default_fallback_specimen: "LIQUID_BASED"
-    unspecified_warning_note: "Tipo de preparo não informado na requisição; avaliado sob política padrão de segurança (limiar de 5.000 células CML) com recomendação de confirmação de cadastro."
+    default_fallback_specimen: "CONVENTIONAL"
+    unspecified_warning_note: "Tipo de preparo não informado na requisição; adotado perfil morfométrico Convencional (CPS) e limiar conservador de celularidade (5.000 células) com recomendação de confirmação cadastral."
 
   endometrial:
     reporting_age_min: 45                 # Regra numérica estrita: células endometriais em mulheres >= 45 anos
@@ -76,6 +76,9 @@ specimen_profiles:
       min_reference_cells_count: 5
       min_intermediate_nuclear_area_um2: 15.0
       max_intermediate_nuclear_area_um2: 65.0
+      max_reference_nc_ratio: 0.14
+      mature_cytoplasm_relative_area_min: 7.0
+      superficial_relative_area_min: 11.4
     squamous_isolated:
       ratio_area_ascus_min: 2.5
       ratio_area_ascus_max: 3.0
@@ -101,6 +104,9 @@ specimen_profiles:
       min_reference_cells_count: 5
       min_intermediate_nuclear_area_um2: 15.0
       max_intermediate_nuclear_area_um2: 65.0
+      max_reference_nc_ratio: 0.14
+      mature_cytoplasm_relative_area_min: 7.0
+      superficial_relative_area_min: 11.4
     squamous_isolated:
       ratio_area_ascus_min: 2.5
       ratio_area_ascus_max: 3.0
@@ -128,6 +134,84 @@ calibrated_thresholds:
     min_reference_cells_count: 5                 # Quantidade mínima de células intermediárias normais para calibração intra-lâmina
     min_intermediate_nuclear_area_um2: 15.0      # Limite inferior configurável para células sem anotação de tipo
     max_intermediate_nuclear_area_um2: 65.0      # Limite superior configurável para células sem anotação de tipo
+    max_reference_nc_ratio: 0.14                 # Teto N/C estrito (< nc_ratio_ascus_min) para referência intermediária normal
+    mature_cytoplasm_relative_area_min: 7.0      # Razão mínima invariante Ac / A_ref (~245 µm² / 35 µm²) para citoplasma maduro
+    superficial_relative_area_min: 11.4          # Razão mínima invariante Ac / A_ref (~400 µm² / 35 µm²) para maturidade superficial
+    pixel_scale_detection_min_nuclear_area: 150.0 # Limiar para detectar entrada em px² da parte anterior do pipeline quando mpp=None
+    legacy_pixel_fallback:
+      cric_official_mpp: 0.228                     # Resolução espacial oficial CRIC (0.228 µm/px; mpp² = 0.051984 µm²/px²)
+      typical_intermediate_nucleus_area_px2: 750.0 # Área nuclear mediana típica da célula intermediária CRIC em px² (~38.99 µm² em mpp=0.228)
+      typical_intermediate_nucleus_area_um2_cric: 38.99
+      typical_intermediate_od: 0.49                # Densidade óptica mediana típica CRIC (OD_ref ~ 0.484-0.488)
+      typical_intermediate_entropy: 3.35           # Entropia de cromatina mediana típica CRIC (E_ref ~ 3.35)
+      min_intermediate_nuclear_area_px2: 300.0     # Equivalente a ~15.60 µm² em mpp=0.228
+      max_intermediate_nuclear_area_px2: 1150.0    # Equivalente a ~59.78 µm² em mpp=0.228
+      min_intermediate_nuclear_area_um2_cric: 15.60
+      max_intermediate_nuclear_area_um2_cric: 59.78
+      max_reference_nc_ratio_px: 0.08
+      min_reference_solidity_px: 0.92
+      cohort_anchor_weight_full: 0.50
+      cohort_anchor_weight_partial: 0.70
+
+  # Calibração Empírica Específica para a Parte Anterior do Pipeline (extract.py / CRIC em px² ou µm² com mpp=0.228)
+  # Baseada nas distribuições morfométricas extraídas pelo pipeline upstream (resumo.json / 400 patches, 3.224-3.233 núcleos)
+  upstream_pipeline_pixel_calibration:
+    min_orphan_nucleus_solidity_asch: 0.75         # Solidez mínima para núcleo órfão (_ORPHAN_N) ser retido como candidato a ASC-H (evita artefato degenerado)
+    min_upstream_cluster_cells: 4                  # Mínimo de células em cluster HCG upstream para acionar avaliação glandular no Ramo 2B
+    cec:
+      tadpole_min_obscuration_pct: 30.0
+      tadpole_min_irregularity_cell: 0.20
+      tadpole_max_rel_cell_area: 30.0
+      tadpole_max_ratio_area: 3.80
+      tadpole_min_nc_ratio: 0.04
+      tadpole_min_irregularity_nucleus: 0.050
+      tadpole_max_circularity: 0.68
+      tadpole_min_ratio_od: 1.05
+      bizarre_min_obscuration_pct: 35.0
+      bizarre_min_irregularity_nucleus: 0.11
+      bizarre_max_circularity: 0.55
+      bizarre_min_aspect_ratio: 2.00
+      bizarre_max_rel_cell_area: 9.0
+      bizarre_min_nc_ratio: 0.09
+      bizarre_min_ratio_od: 1.30
+      spindle_min_irregularity_nucleus: 0.16
+      spindle_min_aspect_ratio: 3.50
+      spindle_min_nc_ratio: 0.50
+      basaloid_min_obscuration_pct: 38.0
+      basaloid_min_nc_ratio: 0.13
+      basaloid_max_nc_ratio: 0.29
+      basaloid_max_rel_cell_area: 7.5
+      basaloid_max_ratio_area: 1.85
+      basaloid_min_ratio_od: 1.35
+      basaloid_min_irregularity_nucleus: 0.065
+      basaloid_max_circularity: 0.60
+    high_grade:
+      nc_ratio_direct_min: 0.48
+      nc_ratio_small_cell_min: 0.35
+      small_cell_max_rel_area: 7.5
+      nc_ratio_very_small_cell_min: 0.30
+      very_small_cell_max_rel_area: 5.0
+      very_small_cell_min_ratio_area: 1.15
+      unequivocal_nc_min_primary: 0.68
+      unequivocal_od_min_primary: 1.40
+      unequivocal_nc_min_secondary: 0.62
+      unequivocal_od_min_secondary: 1.60
+      hsil_nc_min_primary: 0.56
+      hsil_od_min_primary: 1.20
+      hsil_nc_min_secondary: 0.64
+      hsil_od_min_secondary: 1.00
+      hsil_nc_min_tertiary: 0.50
+      hsil_od_min_tertiary: 1.45
+    low_grade:
+      ratio_area_ascus_min: 1.65
+      nc_ratio_ascus_min: 0.06
+      hpv_cytopathy_min_ratio_od: 0.60
+      hpv_cytopathy_min_ratio_area: 2.60
+      ratio_area_lsil_min: 2.00
+      lsil_min_ratio_od: 0.74
+      lsil_min_ratio_entropy: 1.08
+      lsil_min_irregularity_nucleus: 0.050
+      lsil_strong_ratio_od: 0.86
 
   squamous_isolated:
     ratio_area_ascus_min: 2.5

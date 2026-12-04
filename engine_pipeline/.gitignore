@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/cric_morfometry
+data/cric_original_files
+engine/__pycache__
+parte_anterior_pipeline

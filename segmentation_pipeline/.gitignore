@@ -1,0 +1,25 @@
+# Ambientes virtuais e editores
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Repositório externo do motor de regras (gerenciado separadamente)
+motor_xai/
+
+# Datasets pesados (imagens e contornos)
+cric-export/
+*.zip
+
+# Artefatos volumosos gerados por execuções
+resultados_testes/**/jsons/
+resultados_testes/**/*.pkl
+export_jsons/
+jsons_exportados/
+data/visualizacoes/
+*.html

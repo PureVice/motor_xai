@@ -1,4 +1,10 @@
-data/cric_morfometry
-data/cric_original_files
-engine/__pycache__
-parte_anterior_pipeline
+# Ambientes virtuais e caches
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

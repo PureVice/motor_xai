@@ -1,0 +1,46 @@
+-> Carregando polígonos de cytoplasm-segmentations.csv e nucleus-segmentations.csv...
+mpp=0.228 µm/px; raios do halo (µm -> px): {1: 4, 2: 9, 3: 13, 4: 18, 5: 22}
+
+Total de núcleos avaliados: 1136
+
+=== 1. COMPARAÇÃO DE CANAIS: Densidade Óptica (OD) ===
+        kw_H  spearman_rho  auc_HG_vs_Normal  auc_LSIL_vs_Normal  med_Normal  med_LSIL  med_HSIL
+red    386.9         0.563             0.812               0.590      0.4191    0.4603    0.7576
+green  224.2         0.421             0.725               0.600      0.6189    0.6748    0.8515
+blue   192.3         0.320             0.732               0.546      0.4418    0.4538    0.6496
+gray   306.8         0.496             0.780               0.595      0.5244    0.5654    0.7868
+
+=== 2. COMPARAÇÃO DE CANAIS: Massa Óptica Integrada (IOD) ===
+        kw_H  spearman_rho  auc_HG_vs_Normal  auc_LSIL_vs_Normal  med_Normal  med_LSIL  med_HSIL
+red    407.0         0.445             0.922               0.970     15.0469   47.6407   44.6621
+green  367.1         0.306             0.892               0.969     20.5919   72.2101   48.7179
+blue   330.5         0.273             0.888               0.930     15.7775   52.9088   34.7869
+gray   387.8         0.354             0.914               0.972     17.8620   61.4204   45.1236
+
+=== 3. COMPARAÇÃO DE CANAIS E MÉTODOS: Entropia da Cromatina (M4) ===
+                 kw_H  spearman_rho  auc_HG_vs_Normal  auc_LSIL_vs_Normal  med_Normal  med_LSIL  med_HSIL
+ent_hist_red    143.5        -0.311             0.297               0.583      3.4753    3.6504    3.0452
+ent_hist_green   87.2        -0.259             0.308               0.404      3.3070    3.1741    2.8068
+ent_hist_blue    40.8        -0.015             0.423               0.501      3.0707    3.1099    2.9378
+ent_hist_gray    97.2        -0.266             0.302               0.475      3.2760    3.3337    2.8635
+ent_glcm_red    202.6        -0.371             0.238               0.498      5.6856    5.7174    4.7814
+ent_glcm_gray   141.0        -0.311             0.248               0.405      5.3178    5.1356    4.3682
+
+=== 4. RAIO DO HALO PERINUCLEAR (D7): 1..5 µm (canal red e gray) ===
+                kw_H  spearman_rho  auc_HG_vs_Normal  auc_LSIL_vs_Normal  med_Normal  med_LSIL  med_HSIL
+halo_r1um       25.7        -0.054             0.413               0.412      1.4043    1.2064    1.2464
+halo_r2um        7.8         0.026             0.513               0.498      1.1722    1.1383    1.1800
+halo_r3um        9.1         0.084             0.564               0.539      1.0846    1.1035    1.1702
+halo_r4um       20.4         0.172             0.630               0.578      1.0376    1.1173    1.2303
+halo_r5um       16.5         0.176             0.620               0.603      1.0046    1.1077    1.2044
+halo_gray_r1um  41.7        -0.078             0.386               0.429      1.3561    1.2307    1.2380
+halo_gray_r3um   4.9        -0.007             0.499               0.522      1.1297    1.1694    1.2284
+
+=== 5. % DE CÉLULAS COM HALO < 0.90 (limiar de coilocitose) POR RAIO ===
+                    halo_r1um  halo_r2um  halo_r3um  halo_r4um  halo_r5um  halo_gray_r1um  halo_gray_r3um
+Normal                   17.8       28.9       31.0       30.5       32.0            10.7            18.3
+ASC-US                    9.1        9.1        9.1        9.1       10.9             1.8             5.5
+LSIL                     16.7       23.8       27.0       22.2       22.2             7.1            14.3
+ASC-H                     5.5       11.3        9.2        4.1        4.1             5.1             7.8
+HSIL                      7.8        9.0        2.1        0.2        0.0             6.1             1.7
+Invasive Carcinoma        7.3       19.5       14.6        9.8        4.9            14.6            17.1

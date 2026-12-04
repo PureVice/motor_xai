@@ -1,0 +1,527 @@
+=====================================================================================
+ VALIDAÇÃO DO EXTRACT.PY NO DATASET CRIC (TODAS AS IMAGENS ESTRATIFICADAS)
+=====================================================================================
+Data/hora: 2026-11-11 11:56:13  |  mpp: 0.228 µm/px (µm²)  |  Saída: resultados_testes\completo_mpp0228
+-> Carregando polígonos de cytoplasm-segmentations.csv e nucleus-segmentations.csv...
+-> 400 imagens selecionadas.
+   [  1/400] 008df697b9283d9ad4774096584d2efb  cito=  5  nuc=  5    5.2s
+   [  2/400] 00b1e59ebc3e7be500ef7548207d44e2  cito=  8  nuc=  8    2.9s
+   [  3/400] 011fda505d7e4af4b8cc57545343624d  cito=  3  nuc=  3    1.6s
+   [  4/400] 023fcddb41b212f8ac3edde190d4ae5c  cito= 14  nuc= 14    6.9s
+   [  5/400] 02c6113a42960d9617990a3b291cf65d  cito=  4  nuc=  4    2.3s
+   [  6/400] 02c7fb946ad5c5e5f9c1e1178c21fc92  cito=  4  nuc=  4    2.4s
+   [  7/400] 03f5d5ec88161b9365bea549d7ce92cd  cito= 11  nuc= 11    4.1s
+   [  8/400] 04010e1dae8de0da7f038efd3a0a204a  cito=  4  nuc=  4    1.9s
+   [  9/400] 040722a73af21747a3b66a8d69a235d0  cito=  3  nuc=  3    3.9s
+   [ 10/400] 0489736e8d880b5188b04d11c3131cd3  cito=  3  nuc=  3    3.7s
+   [ 11/400] 05332b67f94b5d1adbd8177bd8e1ff0b  cito= 13  nuc= 13    9.9s
+   [ 12/400] 05481195119c8cfb884bf1462b53b004  cito= 40  nuc= 40    6.2s
+   [ 13/400] 055cde67bf7565df83f914b053ab86eb  cito=  7  nuc=  7    4.4s
+   [ 14/400] 060d7d018977ad7cca7643f2deb6f3e8  cito=  3  nuc=  3    2.0s
+   [ 15/400] 07872ee58dea1007dd5d4afa5fb2556d  cito=  7  nuc=  7    5.5s
+   [ 16/400] 094367d4b4e508075c004d2e2f08c7ef  cito=  2  nuc=  2    5.5s
+   [ 17/400] 09ddefdfc9ca8df4da326825425336d3  cito=  7  nuc=  7    4.4s
+   [ 18/400] 0a2a5a681410054941cc56f51eb8fbda  cito=  5  nuc=  5    4.7s
+   [ 19/400] 0b1732c713ea3f212e602c004fedeb65  cito=  4  nuc=  4    2.8s
+   [ 20/400] 0c2a10baed0650fa1f7bb87e5d83a545  cito=  4  nuc=  4    2.4s
+   [ 21/400] 0c52e27c5383dd946fffdf0253f96067  cito=  4  nuc=  4    2.1s
+   [ 22/400] 0cc6e576dac3046d279bba515e10a7a9  cito=  5  nuc=  5    1.7s
+   [ 23/400] 0d07c6d5b42ace6162cff25fc06b21b9  cito=  4  nuc=  4    2.4s
+   [ 24/400] 0d2057f820c3b157fd030fe3308f60dc  cito=  1  nuc=  1    1.2s
+   [ 25/400] 0f023f6ad3d33b33334016798995fe53  cito=  7  nuc=  7    1.9s
+   [ 26/400] 1208a64963167c6b7d56a072f8b8ee1a  cito= 11  nuc= 11    2.2s
+   [ 27/400] 12c15166cc92ff5c3ef75f735704365e  cito=  3  nuc=  3    1.7s
+   [ 28/400] 14ea41d8e885c165390da7e03f594d9d  cito=  3  nuc=  3    2.0s
+   [ 29/400] 151e9e19a4a8a347e2eeb00ad52a210f  cito=  2  nuc=  2    2.1s
+   [ 30/400] 16032768fe56bbb933730762d726d263  cito=  2  nuc=  2    1.3s
+   [ 31/400] 17192f69185395519f65be5358d32c3f  cito=  4  nuc=  4    2.1s
+   [ 32/400] 1766e5c4a2a6034960b40bdd3c47c297  cito=  3  nuc=  3    2.1s
+   [ 33/400] 18379ef3f64b0efa33ee42877fdd6947  cito=  3  nuc=  3    3.2s
+   [ 34/400] 18f547031e43fa4fa11c2ceb03d1aaaa  cito= 11  nuc= 11    2.1s
+   [ 35/400] 199ea9d75d6266bcc1be87995de6a70a  cito=  4  nuc=  4    3.5s
+   [ 36/400] 19b7ae0c1983488b205056be14cb8d3f  cito=  4  nuc=  4    2.3s
+   [ 37/400] 19bdf3c429c892641865a1bd2b143fea  cito= 78  nuc= 78   11.0s
+   [ 38/400] 19c7c2f6bb8dfb3143ab9f9be7dd3e9d  cito=  2  nuc=  2    1.8s
+   [ 39/400] 1a1319ef78624dc20d4a43cadde1da01  cito=  4  nuc=  4    1.5s
+   [ 40/400] 1a57775542328ddeda39a1aaacebfef0  cito=  6  nuc=  6    4.1s
+   [ 41/400] 1a7a2ec67cefb1f11748edd2573291a8  cito= 22  nuc= 22    3.8s
+   [ 42/400] 1c900ddde4d55e63c0d06c4854b29f89  cito=  8  nuc=  8    8.3s
+   [ 43/400] 1e4460705ccdffafa78ceef35bf11ad2  cito=  5  nuc=  5    2.4s
+   [ 44/400] 1ee9fd65fccbf776a6170b4e4d034335  cito=  2  nuc=  2    2.5s
+   [ 45/400] 1f8274db391ed2747c0c3a8560bf6d3a  cito= 24  nuc= 24   15.8s
+   [ 46/400] 21b10fc9c3e06aaea9b934a68b29d832  cito=  5  nuc=  5    3.5s
+   [ 47/400] 21b6561df430853f3831fd83389c109f  cito=  4  nuc=  4    2.8s
+   [ 48/400] 221e5472253d8a712be2eb84079a6a72  cito=  4  nuc=  4    1.7s
+   [ 49/400] 239fed60a9c2ffa1abce3e958b69f317  cito=  4  nuc=  4    2.0s
+   [ 50/400] 272c49a7303c02c8c000fe0bc3a6dbbe  cito=  2  nuc=  2    1.7s
+   [ 51/400] 27ce7facb22d6ed75c146a43d23e7dde  cito= 15  nuc= 15    2.8s
+   [ 52/400] 2810965a78043a20fc999bfddec80b90  cito=  7  nuc=  7    2.9s
+   [ 53/400] 28508d4d8bb189cedd8d6c79b8d529c9  cito= 47  nuc= 47    6.4s
+   [ 54/400] 28d57ea979962b5e05639ed582021cdd  cito= 32  nuc= 32    5.7s
+   [ 55/400] 299abd9ed2593fa2a0bcd9ba0c73a576  cito=  9  nuc=  9    2.1s
+   [ 56/400] 29bb0d0010f481423a9d4293ad1e67b2  cito=  2  nuc=  2    2.4s
+   [ 57/400] 29f484bfc17af22288d78f7187777fc6  cito=  3  nuc=  3    4.4s
+   [ 58/400] 2abb345da4a749001db486464032e6ab  cito=  6  nuc=  6    3.3s
+   [ 59/400] 2c0c4f9db92dc5b996c4e1b90aa2a0ec  cito= 16  nuc= 16    4.0s
+   [ 60/400] 2cefdbf695da71852337ae3557ccdd38  cito=  5  nuc=  5    2.6s
+   [ 61/400] 2fcce94875a4487c35970f75ad569640  cito=  7  nuc=  7    4.8s
+   [ 62/400] 2fd118764c0afa9a4e1ccbe9bd8210a5  cito=  2  nuc=  2    1.5s
+   [ 63/400] 303399e0cd747a0646339f4e1f6c91a9  cito=  2  nuc=  2    2.6s
+   [ 64/400] 30c400872fcaf018f0605eeff12d0f51  cito=  4  nuc=  4    4.2s
+   [ 65/400] 30cef53c58d14524f9d49e24af9887fa  cito=  4  nuc=  4    2.9s
+   [ 66/400] 31a989e43eb0a9645509eb60e068aefc  cito=  3  nuc=  3    2.7s
+   [ 67/400] 3265df8f2ecb21f1688c33025e540df8  cito=  2  nuc=  2    2.6s
+   [ 68/400] 326be63a57e19af9bff9a7df786b9987  cito=  2  nuc=  2    2.1s
+   [ 69/400] 33708abb81e40ff45d1510c44546e82f  cito=  6  nuc=  6    3.8s
+   [ 70/400] 33915ae53ce2cffb30485ad683a8c64e  cito=  3  nuc=  3    3.0s
+   [ 71/400] 35323790c9bcae22c96ab32a2fc165b9  cito=  3  nuc=  3    2.9s
+   [ 72/400] 363b6b00d925e5c52694b8f7b678c53b  cito=  3  nuc=  3    2.9s
+   [ 73/400] 3659bf68aeea760b319cd0710e3651fb  cito=  3  nuc=  3    2.2s
+   [ 74/400] 36a2bc6bae69351df86a4a2fe4d49c2a  cito=  1  nuc=  1    1.6s
+   [ 75/400] 36ec7e0332c9ab3aa1edb53fe8f6cba8  cito= 10  nuc= 10    4.0s
+   [ 76/400] 37264b18b1096a6515b8ce006c6568ee  cito=  5  nuc=  5    4.7s
+   [ 77/400] 3731e3064f5b3dfaf2df337f4b481c78  cito= 10  nuc= 10    5.2s
+   [ 78/400] 379c7ce231b0c43a3d9a964680573dce  cito=  3  nuc=  3    1.8s
+   [ 79/400] 3831ee45ac7b7283b9becaa7116d8f33  cito= 32  nuc= 32    5.0s
+   [ 80/400] 38b630ac8a1f02f6a466824f6babaf0e  cito=  1  nuc=  1    1.7s
+   [ 81/400] 39f65c61194a94113080add1c7d5a198  cito=  8  nuc=  8    3.7s
+   [ 82/400] 3ae2fc6e5e6530f3291e21a8937c71b3  cito= 20  nuc= 20   11.8s
+   [ 83/400] 3b536324e212ad03ae37afcf97d0c760  cito=  3  nuc=  3    2.5s
+   [ 84/400] 3b73689cbb3b2a04a1a713230459f7e5  cito=  3  nuc=  3    2.0s
+   [ 85/400] 3c6531547003951472ce20fa1de720fc  cito=  2  nuc=  2    2.0s
+   [ 86/400] 3f273237f9068624e14886afde134e09  cito=  2  nuc=  2    1.8s
+   [ 87/400] 3f30a996dcac3c4845ba2e650fe874b5  cito=  1  nuc=  1    1.7s
+   [ 88/400] 40387ef8bd22eb5167427ca9a25bc65a  cito=  2  nuc=  2    2.4s
+   [ 89/400] 408929e7f250196167bf4418c08fd999  cito= 34  nuc= 34    4.4s
+   [ 90/400] 41766de1e13ae83bdad1f7b71a606340  cito=  6  nuc=  6    3.0s
+   [ 91/400] 424a7ee29385c53e950de973f411a30c  cito= 19  nuc= 19    3.4s
+   [ 92/400] 425f92ac0896cfea0e4e674cd449ce23  cito=  2  nuc=  2    2.0s
+   [ 93/400] 42e7a4f3bd69279d8b1bc4ea8e248f08  cito=  5  nuc=  5    2.8s
+   [ 94/400] 430addb0dc6daf0e6271fb6efe1a9777  cito=  9  nuc=  9    2.3s
+   [ 95/400] 431ffd642258bfa70558eb03afa9bc83  cito=  7  nuc=  7    2.8s
+   [ 96/400] 4372f7114534a5e0b688673c15a43fa9  cito=  7  nuc=  7    4.4s
+   [ 97/400] 449a3b9bd9ad2cc080d8960bb3834968  cito=  2  nuc=  2    2.4s
+   [ 98/400] 458d0586e1dc5d723b54924fa1a75ab1  cito= 37  nuc= 37    6.1s
+   [ 99/400] 45c237e071148a104c2770fbca5e67a8  cito=  6  nuc=  6    6.2s
+   [100/400] 466a61aa31579a2ffb3c561f5a5d37d0  cito= 10  nuc= 10    4.5s
+   [101/400] 477a31e5481902c6624a3d0407be13bf  cito=  3  nuc=  3    1.8s
+   [102/400] 491840cea6a38ba8af9779a0ec319f4e  cito=  6  nuc=  6    3.4s
+   [103/400] 4929d79aaa3dcea4133f2a17cb7e10e0  cito=  3  nuc=  3    1.9s
+   [104/400] 49c8feec9afcd85f1f9b16908c34bdca  cito=  4  nuc=  4    3.3s
+   [105/400] 4a34b60331799fdc99ccce2ac9531a9d  cito=  4  nuc=  4    2.9s
+   [106/400] 4b474d44ad6dd5b66d25d339db5fe138  cito= 23  nuc= 23    6.5s
+   [107/400] 4bae321eaa4fedb2a75bf5c53b14b4f4  cito= 30  nuc= 30   11.5s
+   [108/400] 4bdf1fe55c86e3fd82c022a744de5958  cito=  7  nuc=  7    1.6s
+   [109/400] 4dbb52e87bc98d0d5a10cc0dc05fdc3f  cito=  4  nuc=  4    3.7s
+   [110/400] 4e36cfad62c065237107d1a0fe1abd9b  cito= 63  nuc= 63    7.8s
+   [111/400] 4f8e654e9c41b941ef6ced7a6b833917  cito=  3  nuc=  3    2.6s
+   [112/400] 4fb1ebbd1adb2da024ffe2394c1712c9  cito= 14  nuc= 14    7.4s
+   [113/400] 502a16718f0316c85196c0e491f37fd3  cito=  6  nuc=  6    2.7s
+   [114/400] 51219b4ad46ba947174b808fcee65478  cito=  2  nuc=  2    1.7s
+   [115/400] 515abacf9c89f439f90e7d34b406f581  cito=  3  nuc=  3    1.5s
+   [116/400] 519384b776f2f4e5d18fae3e8c66d0ff  cito=  1  nuc=  1    1.3s
+   [117/400] 519e7eefd219097919196d38beb06136  cito=  6  nuc=  6    3.9s
+   [118/400] 5223912945e356e1d6de561ad62a946f  cito= 23  nuc= 23    4.0s
+   [119/400] 532d83297919d817648393a46f6835db  cito=  5  nuc=  5    3.9s
+   [120/400] 539a88e6ce009eee5398bdbada60ff23  cito=  6  nuc=  6    5.1s
+   [121/400] 544a28aab9a8a0b827a18423e82280b1  cito= 11  nuc= 11    8.8s
+   [122/400] 54562f3bda233bc849ce844c2d6d0809  cito= 12  nuc= 12    4.3s
+   [123/400] 550a723278b6eb460f4cf76bd5dbaff0  cito=  2  nuc=  2    2.0s
+   [124/400] 555c3bddd4513160fb3681c88f4bcc87  cito=  7  nuc=  7    5.1s
+   [125/400] 5613e617f960b8414dbec5aa38647f96  cito= 17  nuc= 17    9.5s
+   [126/400] 5633910bdb41ea5626f7b60a8ef80af0  cito=  3  nuc=  3    3.5s
+   [127/400] 584d79af21c45131e9af9d54d2c2b8e4  cito=  6  nuc=  6    3.0s
+   [128/400] 5901e3526774e5847970bb8203c7c711  cito=  2  nuc=  2    1.9s
+   [129/400] 5921d98f5baacc86b3a1445540c858ee  cito=  2  nuc=  2    1.3s
+   [130/400] 5966509346d31911ac8644a23e128f56  cito=  3  nuc=  3    1.6s
+   [131/400] 5a65081dd9202379699a7518fd51a9a5  cito=  3  nuc=  3    1.7s
+   [132/400] 5b3e7408f7ab2a8bce36cfda5a1e121b  cito=  4  nuc=  4    2.2s
+   [133/400] 5b7cc4b7d0373fab44cc5686ba477e0c  cito= 22  nuc= 22   10.2s
+   [134/400] 5b9327cfecd550d543d371d0c94b2bad  cito=  2  nuc=  2    2.0s
+   [135/400] 5c64597b1e31000275d0d6d97f935d58  cito=  4  nuc=  4    2.5s
+   [136/400] 5c7feaaf66d0981fe28378fbab186509  cito= 12  nuc= 12    7.5s
+   [137/400] 5d8297d46d5babc9aaba0652a2a5051f  cito=  2  nuc=  2    5.1s
+   [138/400] 5dccd5619d4469ed4516cbbcb4c29944  cito=  4  nuc=  4    2.2s
+   [139/400] 5ddea605aee431bb47d9580882733a87  cito= 13  nuc= 13    6.3s
+   [140/400] 5e0c3876e86a354de6847e17b71133a4  cito= 58  nuc= 58   10.5s
+   [141/400] 5e5f9e511001c3ead65b7dc51897a1ba  cito= 48  nuc= 48    8.0s
+   [142/400] 5ebaeeae59a5bc5ca0d79d99cb4dcac1  cito=  4  nuc=  4    3.1s
+   [143/400] 5f5ca39f3cb7338eeaec5f00faa11447  cito=  4  nuc=  4    3.3s
+   [144/400] 602e28f6537d6638bc4ccbe4cde5fab1  cito=  3  nuc=  3    2.8s
+   [145/400] 610487e58f3868cabe7aac6b0d327a39  cito= 28  nuc= 28    3.6s
+   [146/400] 61b751b4e6c2a79d0369b24683339be1  cito= 63  nuc= 63    8.6s
+   [147/400] 624930d9bfc4219ba1bdd73ea3fed13b  cito=  4  nuc=  4    4.2s
+   [148/400] 6276a59c41a41f34b59a647c412a9ab6  cito=  2  nuc=  2    1.8s
+   [149/400] 62b10ef656ce919574d9479871af5aee  cito= 47  nuc= 47    6.4s
+   [150/400] 6335a5572eb69c87a905e2086964b929  cito=  7  nuc=  7    1.6s
+   [151/400] 651555a374eacf3de392c98dbd85d44d  cito=  2  nuc=  2    1.7s
+   [152/400] 66ac6258c1215e76435accb18ec68f08  cito= 11  nuc= 11    1.9s
+   [153/400] 66c20a252497fd16ec17a40b5dbc05f6  cito= 11  nuc= 11    7.4s
+   [154/400] 674fd708f0a5faed1e7057724ef43fb4  cito=  2  nuc=  2    1.4s
+   [155/400] 67f61d22243d7d51469eee3071e688cb  cito=  4  nuc=  4    1.7s
+   [156/400] 688bb88091ed6d58563888211455a559  cito=  6  nuc=  6    1.8s
+   [157/400] 6904abb84d55c002c01e119d241b18d9  cito= 18  nuc= 18    2.9s
+   [158/400] 69a7526d382f793aaccd7dfe79dd2901  cito= 32  nuc= 32    4.9s
+   [159/400] 6a2ed524278daea0ddd2f37a47ca2b69  cito=  3  nuc=  3    2.9s
+   [160/400] 6a642a0409ea6f1ffd234d666d6c9319  cito=  4  nuc=  4    1.3s
+   [161/400] 6a8631b14ebfd221bad8b5238cf7dd03  cito=  2  nuc=  2    1.3s
+   [162/400] 6bb20c67c4013e8805d0f64315b9bcb1  cito= 30  nuc= 30    3.9s
+   [163/400] 6bcb86179547a5f44a5622293f15d283  cito=  4  nuc=  4    2.9s
+   [164/400] 6bf1d6248d10a7f358f28d39245bb8fe  cito=  5  nuc=  5    2.9s
+   [165/400] 6cdee50089fd0f8937732789776cd025  cito=  2  nuc=  2    1.5s
+   [166/400] 6df65e12916327e0c88c75191451a3f7  cito=  4  nuc=  4    2.9s
+   [167/400] 6e20d6ec569513933f5768d5424b7e86  cito=  2  nuc=  2    1.5s
+   [168/400] 71abd3d9c8d0e5738c1db3328645fde8  cito=  7  nuc=  7    6.9s
+   [169/400] 7275dd2f91a0dbb6e49b28da3f456c57  cito=  4  nuc=  4    2.6s
+   [170/400] 746c084dbe0b987385df13ddbf4dd635  cito=  4  nuc=  4    2.0s
+   [171/400] 75ae516a4fba3943054907d8f738aa73  cito= 10  nuc= 10    4.5s
+   [172/400] 75d04c5e7ddcdf002714f7ef57d4e418  cito=  1  nuc=  1    1.0s
+   [173/400] 763240077e66777b2a196a6af78c9716  cito=  3  nuc=  3    2.1s
+   [174/400] 7756dcc0d11e89797a0a2f25e99d3b07  cito=  2  nuc=  2    1.5s
+   [175/400] 77acea6065f24cef2351ef3bc2af43a1  cito=  5  nuc=  5    2.8s
+   [176/400] 78d680144e599148615a263fb6048f66  cito=  3  nuc=  3    1.8s
+   [177/400] 79bd0d0b44949450452bd745fd795a9a  cito=  4  nuc=  4    3.2s
+   [178/400] 7a43cea47c58c87e989e37ba67714b53  cito=  4  nuc=  4    2.9s
+   [179/400] 7b04019e566ede8ebbbce0ffd3a7601e  cito=  2  nuc=  2    2.6s
+   [180/400] 7ba4a45ed026e5a7c8571c46b53a81bb  cito=  4  nuc=  4    2.2s
+   [181/400] 7c09a4a52e0cb6ffc6a10044dd321123  cito=  7  nuc=  7    7.0s
+   [182/400] 7c38ddce962298663b96ec38a7561b56  cito=  2  nuc=  2    1.7s
+   [183/400] 7cadcc842e5559cd14a3cd1143dd8db0  cito=  4  nuc=  4    2.6s
+   [184/400] 7d96810eb097fe737df7fc9eb0a8b3ed  cito=  4  nuc=  4    2.8s
+   [185/400] 7d9c47264d5ffa28fdb561d0be14bb90  cito=  4  nuc=  4    3.5s
+   [186/400] 7da6d1898a00a92ef361c07b5a304ac2  cito=  5  nuc=  5    3.1s
+   [187/400] 7f725f332e420bc3c96533e342802d4c  cito=  5  nuc=  5    8.3s
+   [188/400] 8042f9c026bca2cf1761489102ea284f  cito=  4  nuc=  4    3.5s
+   [189/400] 80f0bb35228273e50637a673be666337  cito= 19  nuc= 19    3.5s
+   [190/400] 81508bd550a84bbe5731b93048e54270  cito=  8  nuc=  8    4.5s
+   [191/400] 81c4574751d0daa8c717d37e047ec234  cito=  2  nuc=  2    3.7s
+   [192/400] 83685961615806fbb89a8788aa117f05  cito= 32  nuc= 32    4.6s
+   [193/400] 8457af003b1ad48e907156b5e6e53bea  cito=  5  nuc=  5    2.0s
+   [194/400] 84c4b1e0a44ff6f6ce78e04f751518ed  cito=  3  nuc=  3    2.1s
+   [195/400] 855dda15d3be4156803b1fa32ed2a19b  cito=  3  nuc=  3    2.1s
+   [196/400] 855ef72948b5ef0f051083d1cceca3f9  cito=  4  nuc=  4    1.3s
+   [197/400] 85a21c60c167f742b313ae379ef31fb2  cito=  6  nuc=  6    2.7s
+   [198/400] 85b6a7b08f5f5820a20b582046a7d7a9  cito=  2  nuc=  2    1.8s
+   [199/400] 862dd6f5e10f4b0622898c8c5ba7f3a3  cito=  3  nuc=  3    1.8s
+   [200/400] 8725a834d8421b4f506987ce6402613a  cito=  2  nuc=  2    1.7s
+   [201/400] 886b686fa3d22bb870a6ba41e5d1b82d  cito=  4  nuc=  4    2.7s
+   [202/400] 88e5e1814b1a2c4d30e28f8b98ba157c  cito=  3  nuc=  3    1.5s
+   [203/400] 8932ac9bf855b72eef7390e7e486133e  cito=  4  nuc=  4    1.9s
+   [204/400] 8b312497db839bbe14c41fb18badbc23  cito= 12  nuc= 12    6.3s
+   [205/400] 8c202a2617293100cafc0ee30c52bd7e  cito=  3  nuc=  3    1.6s
+   [206/400] 8c21e0dc6b8fbeddfd6f9923b4b1054c  cito=  4  nuc=  4    3.0s
+   [207/400] 8c6d9eb30595ab305050c80d21aab128  cito=  2  nuc=  2    2.0s
+   [208/400] 8cfdeaf76c0a48043406626f1a0b90a7  cito=  4  nuc=  4    3.3s
+   [209/400] 8d62bc0267b58954ef9fa8e355d6ec22  cito= 13  nuc= 13    8.0s
+   [210/400] 8dc7e2c87515b5dd4261c2ef24e86b59  cito=  5  nuc=  5    4.3s
+   [211/400] 8e39307fc74e68a5f4a6ae66764331b4  cito=  1  nuc=  1    1.7s
+   [212/400] 8f4f6c8c7589b41794bb248571026f1f  cito=  8  nuc=  8    3.5s
+   [213/400] 8f99ed3b3a6ef71e354c099db23e7498  cito=  4  nuc=  4    4.2s
+   [214/400] 8fd47c55033c1488a851a6660cc24f3a  cito=  5  nuc=  5    1.7s
+   [215/400] 9073bf65a95626d36c392876535fbd34  cito= 19  nuc= 19    3.7s
+   [216/400] 90d08f57cdeb58238879b4af949d4f50  cito=  2  nuc=  2    1.6s
+   [217/400] 92eb1f2563016d967eb885ee1a5fd2dd  cito=  2  nuc=  2    1.8s
+   [218/400] 92f442dda43d7250c63ba2823c96be42  cito=  3  nuc=  3    2.3s
+   [219/400] 941ca821697b81353df26f6e422cbfdd  cito=  4  nuc=  4    4.1s
+   [220/400] 94510a321f43fadd424e96343d6cab76  cito=  4  nuc=  4    2.8s
+   [221/400] 96d54337d5489e81ce6ad5508d7a5434  cito=  7  nuc=  7    2.7s
+   [222/400] 987a233d03cd94cd14e42ac9a2a5ab62  cito= 12  nuc= 12    2.7s
+   [223/400] 9a847d90855db08e9dbd0b040689c3cb  cito=  3  nuc=  3    2.5s
+   [224/400] 9ae8a4edde40219bad6303cebc672ee4  cito=  3  nuc=  3    3.3s
+   [225/400] 9b712bff27856e5b7a14e4bbf67a4abc  cito=  9  nuc=  9    2.7s
+   [226/400] 9b77f6a1b82859bc68b26fae965564fa  cito=  8  nuc=  8    1.7s
+   [227/400] 9c42ed347e00dc159b9fb767b52de139  cito=  3  nuc=  3    2.8s
+   [228/400] 9cb5c0144965b0274edc70210f100940  cito=  2  nuc=  2    5.0s
+   [229/400] 9d0f43b29d78f673e9caf77928b4af3c  cito= 16  nuc= 16   12.8s
+   [230/400] 9dc92f731aa43451aaccdaabbca220fa  cito=  3  nuc=  3    2.3s
+   [231/400] 9e3b55d7afdc1573cc15b347d053ec07  cito=  4  nuc=  4    2.8s
+   [232/400] 9fc84cd39cefe6f1a7b54e92cd971210  cito=  2  nuc=  2    1.8s
+   [233/400] a0e4c7e0f677cfcdb5614940266d221e  cito=  3  nuc=  3    2.5s
+   [234/400] a10c2955a9d8654bec42a0d21c8acb6c  cito=  5  nuc=  5    3.1s
+   [235/400] a110c8eecfe599a9120a3aec324f0da8  cito=  3  nuc=  3    2.2s
+   [236/400] a26e4ca310cc5150b95c849657f6d0d9  cito=  3  nuc=  3    2.7s
+   [237/400] a30fcaf343b17a21a7018e1ed1ec907e  cito=  4  nuc=  4    3.2s
+   [238/400] a3cd8fc514a7a507198e186b5c58f9d2  cito=  2  nuc=  2    1.3s
+   [239/400] a42845987c650d7243ad0c08e97debf5  cito=  4  nuc=  4    3.3s
+   [240/400] a478295afdbbbc6ca8d08b3a435a4528  cito=  2  nuc=  2    1.4s
+   [241/400] a57e3c97ad51375f4656963d6bd88f8d  cito=  6  nuc=  6    2.0s
+   [242/400] a5ce47f6a10f543bf7fdac28b709d30d  cito=  4  nuc=  4    2.1s
+   [243/400] a7b7d4eb6367ad432a806b5662ff44e0  cito=  4  nuc=  4    2.3s
+   [244/400] a83df706a2f6abcc60ee209fc3cb9b64  cito=  4  nuc=  4    3.6s
+   [245/400] a88f00847363c89e1960ade289b38612  cito=  3  nuc=  3    2.6s
+   [246/400] a9a16f442db25098459cc72d4e816c2d  cito=  5  nuc=  5    2.3s
+   [247/400] a9ceb5e547fed2f7d052cdc794cb1330  cito=  6  nuc=  6    4.2s
+   [248/400] aa57acbb927273704ae48cf748a79351  cito=  3  nuc=  3    1.3s
+   [249/400] aab4785d3320a7fd40e5ec45caf36b72  cito= 16  nuc= 16    2.8s
+   [250/400] ab81d6ae2c9e6ba88aa8d094019358cb  cito=  4  nuc=  4    2.7s
+   [251/400] abaafc46c2b0cecef1ddb0ba3202ae74  cito=  6  nuc=  6    3.0s
+   [252/400] ac1ed15ddc7fb3d7e6a9c7521eeebe78  cito= 10  nuc= 10    4.2s
+   [253/400] ac20a24b37b7e87dcc375e6b7420d40e  cito=  4  nuc=  4    2.2s
+   [254/400] ac988fe10c5e2b605b2c7e48f2af8701  cito=  3  nuc=  3    1.9s
+   [255/400] acd5b382631b7f7b22d5be5b42ebac05  cito=  6  nuc=  6    3.7s
+   [256/400] ad4c619f92f722c47fed0bed95045fcd  cito=  6  nuc=  6    3.8s
+   [257/400] ae9ad0a0e62cb046468591ce92237bfc  cito=  4  nuc=  4    2.8s
+   [258/400] aee74e3c1bcd82561303ee974d31c08f  cito=  5  nuc=  5    2.7s
+   [259/400] afc49f54ae8294f041c7998bd02d5a8f  cito=  3  nuc=  3    2.1s
+   [260/400] aff2bee962c634294622f44a16b4f968  cito=  4  nuc=  4    2.2s
+   [261/400] b0fddd5dbd774fcc23ddf897ee7bf26c  cito=  2  nuc=  2    1.5s
+   [262/400] b1f43c3a74ea03d4df18696b710a3fc4  cito=  5  nuc=  5    2.2s
+   [263/400] b31ae3b8ec79bc3999e4165ca22ad373  cito=  4  nuc=  4    1.7s
+   [264/400] b3b5a33dee9c880c1abb235a50a5cd81  cito=  4  nuc=  4    2.0s
+   [265/400] b4240350cfa007681725731c5eed73ac  cito=  2  nuc=  2    2.5s
+   [266/400] b5236e7b9f5dc7783cce4dbb5fb1a082  cito=  2  nuc=  2    1.4s
+   [267/400] b5bc96650b0315465891547e78e4490c  cito=  8  nuc=  8    2.0s
+   [268/400] b5cde4d2a21fb2e2d70db49b1db1df50  cito= 12  nuc= 12    7.5s
+   [269/400] b6bf215df9cc83413a7c5a61c64361da  cito=  3  nuc=  3    2.4s
+   [270/400] b73f6ce80af2295f03792c3c2bdc338b  cito=  2  nuc=  2    2.0s
+   [271/400] b75d053b22d2ed9d019608c8508676b6  cito=  5  nuc=  5    2.7s
+   [272/400] b7c9bdb02733f1e3d77ac191115c15f7  cito=  2  nuc=  2    2.2s
+   [273/400] b8491225e9d46d5f48c33c310b7d2755  cito=  4  nuc=  4    2.8s
+   [274/400] b849f2f30721992da28419731f8c4d21  cito=  2  nuc=  2    1.6s
+   [275/400] b885f6b8c2023a5b25c95fd0381f9892  cito=  4  nuc=  4    3.0s
+   [276/400] b8df9a1c242fc6f825df3d16a1de8588  cito=  6  nuc=  6    2.1s
+   [277/400] b8f6374bc7c780a8b4fd99498b05afbb  cito=  4  nuc=  4    2.7s
+   [278/400] ba49ee2fe18405a74c4daaef256365cc  cito=  4  nuc=  4    3.1s
+   [279/400] ba64e833160b9da794e7aeb64207ba69  cito=  3  nuc=  3    1.7s
+   [280/400] ba9d94a8fdbaba01220db89cde170b24  cito= 11  nuc= 11    1.8s
+   [281/400] bcebe0cdee9c892e34e20a5bf3e96a20  cito=  4  nuc=  4    2.5s
+   [282/400] bd7e1530680d11547db567150fa7c403  cito=  6  nuc=  6    2.3s
+   [283/400] bdb0651112686ecfdb9db5b4d2e1d0e7  cito=  9  nuc=  9    3.1s
+   [284/400] be340ee72689dfe3f8dc9c24de6127f4  cito= 32  nuc= 32   10.3s
+   [285/400] bef90ce102d8ea3841e78ed81d2d03ea  cito=  8  nuc=  8    1.5s
+   [286/400] bf7767fb55e9b4e77ea458f825f06e65  cito=  5  nuc=  5    2.6s
+   [287/400] c01b36e0a384197ca9a2e6bcd2c552e1  cito= 15  nuc= 15    7.7s
+   [288/400] c02a44c85b736dce9991d38c3f5fdd14  cito=  2  nuc=  2    2.7s
+   [289/400] c02c490c04b16068d3d7b0fad37c12e6  cito= 51  nuc= 51    6.0s
+   [290/400] c0d57801655afd0ab48ad3f1e4b43603  cito=  4  nuc=  4    2.7s
+   [291/400] c0dad84e596a1fd11720827eda489983  cito= 14  nuc= 14    4.2s
+   [292/400] c1647f9466f402dee1065a2466c11047  cito=  2  nuc=  2    1.1s
+   [293/400] c1d551f467cac1389043740557caae1f  cito=  4  nuc=  4    4.0s
+   [294/400] c22f24fa5dc7c8d99c2d2ba5e293960c  cito=  4  nuc=  4    2.3s
+   [295/400] c3342e85b3c771fadb1e7365b6eff252  cito=  7  nuc=  7    3.3s
+   [296/400] c41261e68aabdf7ff5d4bc90c2efd8f3  cito=  4  nuc=  4    2.3s
+   [297/400] c489085d5447252cf12c696ae302af23  cito=  4  nuc=  4    1.9s
+   [298/400] c4f51dd4f48d013f69b4c5e2adced54d  cito= 10  nuc= 10    3.3s
+   [299/400] c505515711e6d4153bd59214d979c041  cito=  8  nuc=  8    1.5s
+   [300/400] c5304cb4ceea0d7c9c64e26b6b3e804e  cito=  3  nuc=  3    2.7s
+   [301/400] c5a3e789e449a8123509be5fd671b6b2  cito=  3  nuc=  3    1.5s
+   [302/400] c5a677e9d495b6c0419df420f65c5a26  cito=  2  nuc=  2    1.3s
+   [303/400] c63289c59bca91f80b2dde9ac013cc57  cito=  5  nuc=  5    3.9s
+   [304/400] c642b1c083b38d9b56724bc76867459e  cito=  6  nuc=  6    3.0s
+   [305/400] c7adf1972424f069b6355c500962722f  cito= 23  nuc= 23    2.9s
+   [306/400] c7c3f56a4d110b49099830b0f65251a3  cito= 29  nuc= 29    3.4s
+   [307/400] c7d215de538362b06b7ae3a0d70eb0e4  cito= 36  nuc= 36    4.5s
+   [308/400] c7f09970db9f10dbaf7e567234d1371a  cito=  3  nuc=  3    3.7s
+   [309/400] c899c91db0a340602f35d125ec47fb74  cito= 18  nuc= 18    8.3s
+   [310/400] c99bb99a4e4ab6bbabceeea1bd229447  cito= 23  nuc= 23    6.6s
+   [311/400] c9b3f954a9d1e35591818b6c493facb9  cito= 12  nuc= 12    3.4s
+   [312/400] cafba392717cd7b7077f8aec6d99296c  cito=  3  nuc=  3    1.7s
+   [313/400] cb206130cf379df998fa4fd995411ea7  cito=  8  nuc=  8    2.9s
+   [314/400] ccfee7ab69cc4221156c47426b0e8ec8  cito=  4  nuc=  4    2.5s
+   [315/400] ce433f891aafce35a31e058364a98194  cito= 27  nuc= 27    3.8s
+   [316/400] ce95aaf77e8e7bcd44e4d1f731dea349  cito=  3  nuc=  3    1.6s
+   [317/400] cef1983c1bb8c0d9eb60efe03cfb3582  cito= 15  nuc= 15    8.8s
+   [318/400] ceff389b4171940ab84ba46c42fbeb72  cito=  2  nuc=  2    1.1s
+   [319/400] d1139b2167d9254c2e29edb485c1bda8  cito=  9  nuc=  9    4.9s
+   [320/400] d15e51987c8439946557b0f0829ad5a1  cito=  5  nuc=  5    1.4s
+   [321/400] d40792e661b40a04ccf56f5e992c5d0c  cito=  5  nuc=  5    2.8s
+   [322/400] d44546808b8c6976fbc7946f370562c4  cito=  9  nuc=  9    3.5s
+   [323/400] d67cd01defdc182ca48cee14e776f22c  cito=  8  nuc=  8    2.2s
+   [324/400] d6e125d4b1ff838100937af08b912f0b  cito= 22  nuc= 22    3.2s
+   [325/400] d718a645caa4281cefd7d6dc8f54e36b  cito=  7  nuc=  7    1.8s
+   [326/400] d72288404d45ed33074fcfb77d099f2f  cito=  3  nuc=  3    1.9s
+   [327/400] d87688d665139adb1d9dec9f902fa4a9  cito=  4  nuc=  4    3.0s
+   [328/400] d8e4b84f30c820328c07765d8f1f4c73  cito=  2  nuc=  2    1.2s
+   [329/400] da21a895881b3ba7d6108dba4a4ce17a  cito=  4  nuc=  4    5.2s
+   [330/400] da51093be0db6b3ccd477a6aeddc2261  cito=  8  nuc=  8    3.5s
+   [331/400] dada70571c7ddf32b8bbbf448a6880a4  cito=  4  nuc=  4    3.4s
+   [332/400] dbb1bf3a7bced124e9f9012a950eb06b  cito=  3  nuc=  3    1.8s
+   [333/400] dbf4ff8985d6e352b46cd8f42add72e8  cito=  5  nuc=  5    1.3s
+   [334/400] dc2df7c3f88649ded343b13b9486cddf  cito=  3  nuc=  3    2.1s
+   [335/400] dd245e5ad1da4d1d4b86786d2470d145  cito=  2  nuc=  2    1.3s
+   [336/400] dd569f426f91cc5d6a20804c800d6eb3  cito= 11  nuc= 11    5.9s
+   [337/400] dd61f345bc7cdcbf3bb86d58eb0992b4  cito=  5  nuc=  5    1.6s
+   [338/400] de74adc961e7cfaecd97f7e7e5e9a571  cito=  6  nuc=  6    4.9s
+   [339/400] de81ced6d8b99536da382f09b4290d70  cito=  8  nuc=  8    1.6s
+   [340/400] debaf960d9af83738102e03ce40d4cc3  cito=  9  nuc=  9    4.4s
+   [341/400] df075c7d02cc7729bd04b5996a3e8991  cito= 47  nuc= 47    8.8s
+   [342/400] e0c93ad46ad5dac7832427c1eb191c9e  cito=  3  nuc=  3    2.8s
+   [343/400] e131600fb2e2442a74a46722d621a1ff  cito= 12  nuc= 12    2.5s
+   [344/400] e195831951b7e556d3ca5f497ad4bc9c  cito=  1  nuc=  1    2.0s
+   [345/400] e40cc4bedbe9837b12f9343953b391ef  cito=  8  nuc=  8    4.4s
+   [346/400] e42d8978f7ff44cd74a646b97b1c2c1c  cito=  8  nuc=  8    4.5s
+   [347/400] e457af606b15cffb99021a1018f1424f  cito=  3  nuc=  3    1.9s
+   [348/400] e4910c7beb3eab919a7e93d4bcc04241  cito= 53  nuc= 53    9.0s
+   [349/400] e49e5d68eaf20468db941ac76632674f  cito=  4  nuc=  4    4.6s
+   [350/400] e4c629cd4647aa3e1a5bd66590118b44  cito=  5  nuc=  5    3.2s
+   [351/400] e501b86a4eb392736b083deb8c4537f8  cito=  5  nuc=  5    2.5s
+   [352/400] e57d535d86c5898be4e897eaed05c8c6  cito=  4  nuc=  4    2.5s
+   [353/400] e5ea9cccfefaf9d788e1447821752285  cito= 32  nuc= 32    5.0s
+   [354/400] e6b13ffc7b9ba7170133da814ce6aa51  cito=  7  nuc=  7    2.8s
+   [355/400] e8795423a9b8dadabdfaac3547c17abe  cito=  7  nuc=  7    4.4s
+   [356/400] e9743b8e738f3f0bd2a084cbf8dc1cab  cito= 22  nuc= 22   11.0s
+   [357/400] ea0a94ccb2d1cee563d9d1f88309967e  cito=  3  nuc=  3    2.1s
+   [358/400] eb3f9b657f847098a227d3c826c6d19c  cito=  3  nuc=  3    8.2s
+   [359/400] eb47620da7f5e3594085fb3279b1904a  cito= 10  nuc= 10    2.2s
+   [360/400] eb88a78cefd39ef4f57be86f7d6c55b6  cito=  6  nuc=  6    2.4s
+   [361/400] ebdd17c9dd496a1231cc29c081e78e80  cito=  2  nuc=  2    1.6s
+   [362/400] ec14a8dad00ce2aa24bae8dd2683077b  cito=  3  nuc=  3    2.5s
+   [363/400] ec342d2fc5da33cd79e9c1e3c507778e  cito=  7  nuc=  7    2.1s
+   [364/400] ed10d2a300c0f99915a467afc514c5cf  cito=  3  nuc=  3    2.1s
+   [365/400] ed6b37f3f850247337f16501fe5fa7fd  cito= 18  nuc= 18    3.4s
+   [366/400] edc3ac951f31fca241b7f04d2c5daac5  cito=  4  nuc=  4    4.3s
+   [367/400] edc748c10f4cd73535452d54b0d7a1a6  cito=  3  nuc=  3    1.4s
+   [368/400] eddca08930f139f44c5d22a48d9f2909  cito=  2  nuc=  2    2.0s
+   [369/400] ee5338ab73b4db0c88f9e9dc98aca68e  cito= 10  nuc= 10    2.7s
+   [370/400] ee78da0c06d978fec8d86a8d97182445  cito=  8  nuc=  8    4.2s
+   [371/400] eeabc7b91c5ab80afd2907f4111c6376  cito=  2  nuc=  2    1.8s
+   [372/400] efb31641309ac289f6c7d7259fe95ecb  cito=  3  nuc=  3    1.8s
+   [373/400] f015142693fefeb45ad5202b66404293  cito=  4  nuc=  4    2.5s
+   [374/400] f0f7dd54c926f100051df6361d0fbeac  cito=  6  nuc=  6    3.1s
+   [375/400] f12544c3bfc1959d2010d7ec4f41cc56  cito=  4  nuc=  4    5.3s
+   [376/400] f1662645f23a20ea9806ca8c6d655fba  cito= 10  nuc= 10    1.8s
+   [377/400] f195a1576fa4437e8f31f35959554eda  cito=  3  nuc=  3    2.8s
+   [378/400] f1e600e1264144f6c44514f8abf0191a  cito=  5  nuc=  5    2.2s
+   [379/400] f24560268564c05b0f400bed26cc74f6  cito=  3  nuc=  3    3.6s
+   [380/400] f261e4379ef4e11a13db19e54b698395  cito=  6  nuc=  6    3.4s
+   [381/400] f29860b096765cfacea56a44c4fd805d  cito= 75  nuc= 75   10.4s
+   [382/400] f4062608fdab5e483be224b0b807bfbb  cito=  1  nuc=  1    1.6s
+   [383/400] f503e5ca8eb5564129dcf3b1b78d8f6f  cito=  5  nuc=  5    2.9s
+   [384/400] f5bd2f7c1dea1ebb6ab3aeb72834b282  cito= 10  nuc= 10    6.1s
+   [385/400] f5cad8f1a038b616cb2ce4ca46183262  cito=  2  nuc=  2    1.6s
+   [386/400] f6ed8a6797cceb43ed891679cd4434de  cito=  5  nuc=  5    1.7s
+   [387/400] f7b28bd33b541782b308e1a3ef84995a  cito=  2  nuc=  2    1.9s
+   [388/400] f7f0f05e4ea3c356b520371057e646b9  cito=  6  nuc=  6    2.1s
+   [389/400] f981c4aac622d7cce71a81305dd38ade  cito=  3  nuc=  3    2.2s
+   [390/400] f996f3195bdb1c5ed08d97272ae16e62  cito=  4  nuc=  4    3.6s
+   [391/400] f9df91b71002aad46ba2415744b0816c  cito=  3  nuc=  3    2.7s
+   [392/400] faf0a263bf469832c7569a5ccbaa48c3  cito=  4  nuc=  4    2.2s
+   [393/400] fb100898ae793bb2475fd6d3ee92ef31  cito=  9  nuc=  9    4.1s
+   [394/400] fb5e83755f682922aee859fd52013c36  cito=  2  nuc=  2    1.5s
+   [395/400] fb8f92d163cb0370fa7fa8e7bbaa4edc  cito=  6  nuc=  6    2.5s
+   [396/400] fbb86fcc0948f02be36a1348d1046688  cito= 11  nuc= 11    7.1s
+   [397/400] fc7e39dda329976b5095eef082d6e998  cito=  4  nuc=  4    3.1s
+   [398/400] fcc9c7e2fc1a0f4d30fa745308d15194  cito=  6  nuc=  6    2.8s
+   [399/400] fdcdaeed25a84e2966eda7ba86bdbcf6  cito=  4  nuc=  4    2.3s
+   [400/400] fe7dccb72ee17d6776970bdb5e5ba3ba  cito=  4  nuc=  4    1.8s
+
+Tempo total: 1341.1s (3.35s/imagem; mediana por imagem 2.73s)
+
+=====================================================================================
+ T1/T2/T4. INVARIANTES, CONSERVAÇÃO DE CONTAGEM E CONTRATO JSON
+=====================================================================================
+Imagens processadas                : 400
+Citoplasmas no CRIC / extraídos     : 3233 / 3233
+Núcleos no CRIC / extraídos         : 3233 / 3233
+Núcleos atribuídos a um citoplasma  : 3226
+Núcleos órfãos ('-')                : 7
+Células no JSON / clusters no JSON  : 3224 / 384
+  - nan_or_inf_unexpected           : 0 [OK]
+  - invalid_area_or_perim           : 0 [OK]
+  - invalid_solidity                : 0 [OK]
+  - nc_ratio_gt_1                   : 3 [ATENÇÃO]
+  - negative_od_or_cv               : 0 [OK]
+  - cyto_count_mismatch             : 0 [OK]
+  - nuc_count_mismatch              : 0 [OK]
+  - pydantic_validation_errors      : 0 [OK]
+  - motor_xai_errors                : 0 [OK]
+
+Ocorrências registradas:
+  * [19bdf3c429c892641865a1bd2b143fea] C11 com nc_ratio=1.355 (> 1.0)
+  * [610487e58f3868cabe7aac6b0d327a39] C16 com nc_ratio=1.389 (> 1.0)
+  * [61b751b4e6c2a79d0369b24683339be1] C48 com nc_ratio=1.153 (> 1.0)
+
+=====================================================================================
+ T3. PAREAMENTO NÚCLEO <-> CITOPLASMA (cell_id do CRIC)
+=====================================================================================
+Núcleos casados com o CRIC (<= 5 px): 3233 / 3233 (100.00%)
+Pareamento correto: 3211 / 3233 (99.32%)
+  * [055cde67bf7565df83f914b053ab86eb] N6 (GT cell_id=12771) -> C6 (cell_id=12770.0)
+  * [055cde67bf7565df83f914b053ab86eb] N7 (GT cell_id=12770) -> C7 (cell_id=12771.0)
+  * [19bdf3c429c892641865a1bd2b143fea] N12 (GT cell_id=13492) -> C11 (cell_id=13491.0)
+  * [1f8274db391ed2747c0c3a8560bf6d3a] N19 (GT cell_id=14670) -> C19 (cell_id=14665.0)
+  * [1f8274db391ed2747c0c3a8560bf6d3a] N23 (GT cell_id=14665) -> C23 (cell_id=14670.0)
+  * [27ce7facb22d6ed75c146a43d23e7dde] N15 (GT cell_id=13235) -> órfão
+  * [431ffd642258bfa70558eb03afa9bc83] N5 (GT cell_id=12181) -> C6 (cell_id=12182.0)
+  * [610487e58f3868cabe7aac6b0d327a39] N17 (GT cell_id=13988) -> C16 (cell_id=13987.0)
+  * [61b751b4e6c2a79d0369b24683339be1] N49 (GT cell_id=14267) -> C48 (cell_id=14266.0)
+  * [6bcb86179547a5f44a5622293f15d283] N1 (GT cell_id=12968) -> C1 (cell_id=12967.0)
+  * [6bcb86179547a5f44a5622293f15d283] N2 (GT cell_id=12967) -> C2 (cell_id=12968.0)
+  * [be340ee72689dfe3f8dc9c24de6127f4] N29 (GT cell_id=14826) -> C28 (cell_id=14825.0)
+  * [c5304cb4ceea0d7c9c64e26b6b3e804e] N1 (GT cell_id=11965) -> C2 (cell_id=11966.0)
+  * [c7adf1972424f069b6355c500962722f] N7 (GT cell_id=13179) -> C6 (cell_id=13178.0)
+  * [c7d215de538362b06b7ae3a0d70eb0e4] N35 (GT cell_id=14074) -> órfão
+  * [c7d215de538362b06b7ae3a0d70eb0e4] N36 (GT cell_id=14078) -> órfão
+  * [d44546808b8c6976fbc7946f370562c4] N1 (GT cell_id=12452) -> C2 (cell_id=12453.0)
+  * [d67cd01defdc182ca48cee14e776f22c] N8 (GT cell_id=14573) -> órfão
+  * [de81ced6d8b99536da382f09b4290d70] N3 (GT cell_id=13167) -> C2 (cell_id=13166.0)
+  * [df075c7d02cc7729bd04b5996a3e8991] N47 (GT cell_id=14724) -> órfão
+  * [e5ea9cccfefaf9d788e1447821752285] N32 (GT cell_id=14132) -> órfão
+  * [ed6b37f3f850247337f16501fe5fa7fd] N18 (GT cell_id=14288) -> órfão
+
+=====================================================================================
+ T5. COERÊNCIA BIOLÓGICA DAS FEATURES POR CLASSE BETHESDA
+=====================================================================================
+Núcleos por classe:
+bethesda_class
+Normal                862
+ASC-US                286
+LSIL                  598
+ASC-H                 536
+HSIL                  874
+Invasive Carcinoma     77
+
+--- MEDIANAS POR CLASSE ---
+                    nc_ratio  nuc_area   cel_area      od      iod   cv_od  entropy  nuc_irregularity  nuc_circularity    halo
+bethesda_class                                                                                                                
+Normal                0.0259   38.9620  1407.5708  0.4880  16.4372  0.2717   3.3493            0.0447           0.7180  1.0432
+ASC-US                0.1295  123.5400   969.8135  0.3056  39.2514  0.2792   3.4530            0.0404           0.7180  1.0769
+LSIL                  0.1402  123.7219   933.3727  0.4207  50.4021  0.2954   3.6577            0.0507           0.6935  1.0400
+ASC-H                 0.5303   76.7804   140.5128  0.5389  36.3310  0.2192   3.1621            0.0494           0.6678  1.1153
+HSIL                  0.6460   71.3740   110.8039  0.7679  52.2955  0.2266   2.9719            0.0455           0.6698  1.1994
+Invasive Carcinoma    0.3407   45.7459   170.2996  0.7573  37.0631  0.2327   2.9738            0.0794           0.5941  1.0522
+
+--- MÉDIAS POR CLASSE ---
+                    nc_ratio  nuc_area   cel_area      od      iod   cv_od  entropy  nuc_irregularity  nuc_circularity    halo
+bethesda_class                                                                                                                
+Normal                0.0543   39.6288  1462.4355  0.5101  18.2945  0.2833   3.2978            0.0484           0.7071  1.1213
+ASC-US                0.1456  140.7792  1169.6564  0.3574  45.7102  0.2877   3.4141            0.0512           0.6985  1.0979
+LSIL                  0.1542  148.3263  1140.0006  0.4351  62.6822  0.3038   3.6071            0.0631           0.6713  1.1134
+ASC-H                 0.5368   82.3539   159.5084  0.5766  47.6555  0.2335   3.1139            0.0596           0.6495  1.3120
+HSIL                  0.6380   79.9225   129.5432  0.7754  59.7944  0.2358   2.9067            0.0549           0.6493  1.3089
+Invasive Carcinoma    0.3630   54.1228   226.3674  0.7697  42.0790  0.2441   3.0044            0.1023           0.5872  1.1057
+
+--- TESTES ESTATÍSTICOS (Kruskal-Wallis, Spearman vs gravidade, AUC Normal vs alto grau) ---
+         feature    n  kruskal_H  kruskal_p  spearman_rho  spearman_p  auc_normal_vs_alto_grau sentido_esperado     hipotese
+        nc_ratio 3226   2.63e+03          0         0.863           0                     0.99          aumenta     confirma
+        nuc_area 3233   1.61e+03          0         0.255    3.28e-49                    0.839          aumenta     confirma
+        cel_area 3226    2.3e+03          0        -0.786           0                   0.0259          diminui     confirma
+              od 3233   1.07e+03  9.33e-229         0.448    3.6e-159                    0.729          aumenta     confirma
+             iod 3233   1.48e+03          0         0.549   7.33e-254                    0.923          aumenta     confirma
+           cv_od 3233        354   2.29e-74        -0.247    3.39e-46                    0.345                - sem hipótese
+         entropy 3233        573  1.59e-121         -0.27    2.99e-55                    0.352                - sem hipótese
+nuc_irregularity 3233        127   1.08e-25        0.0947    6.92e-08                    0.567          aumenta     confirma
+ nuc_circularity 3233        243   1.67e-50        -0.264    1.59e-52                    0.319          diminui     confirma
+            halo 2410       74.7   1.09e-14         0.135    3.03e-11                    0.607                - sem hipótese
+
+--- MATURIDADE FUNCIONAL (D6) POR CLASSE ---
+maturity            basal  indefinido  intermediaria  parabasal  superficial
+bethesda_class                                                              
+Normal                 46           2            320         62          432
+ASC-US                 25           0             50        211            0
+LSIL                   70           0             80        446            2
+ASC-H                 529           5              0          2            0
+HSIL                  874           0              0          0            0
+Invasive Carcinoma     49           0              3         25            0
+
+--- MOTOR_XAI (por imagem) vs PIOR CLASSE ANOTADA NO CRIC ---
+motor_xai_categorias  AGC (sem outra especificação / NOS)  ASC-H  ASC-H;AIS  ASC-US  ASC-US;AGC (sem outra especificação / NOS)  CEC  LSIL  NILM
+pior_classe_gt                                                                                                                                  
+Normal                                                  2      0          0       1                                           0    1     0    56
+ASC-US                                                  0      0          0       9                                           0    0    18    74
+LSIL                                                    1      0          0      35                                           1    1    55    71
+ASC-H                                                   1     12          1       0                                           0   10     0     6
+HSIL                                                    0      8          0       0                                           0   14     0     2
+Invasive Carcinoma                                      0     11          0       1                                           0    3     0     6
+
+Arquivos salvos em: C:\Users\gabri\OneDrive\Área de Trabalho\estudos\lab\projeto\resultados_testes\completo_mpp0228

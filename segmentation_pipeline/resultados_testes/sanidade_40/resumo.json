@@ -1,0 +1,233 @@
+{
+  "data_hora": "2026-11-03 21:59:35",
+  "n_imagens": 40,
+  "tempo_total_s": 150.54325032234192,
+  "tempo_medio_por_imagem_s": 3.763581258058548,
+  "citoplasmas_gt": 1136,
+  "citoplasmas_extraidos": 1136,
+  "nucleos_gt": 1136,
+  "nucleos_extraidos": 1136,
+  "nucleos_orfaos": 4,
+  "invariantes": {
+    "nan_or_inf_unexpected": 0,
+    "invalid_area_or_perim": 0,
+    "invalid_solidity": 0,
+    "nc_ratio_gt_1": 2,
+    "negative_od_or_cv": 0,
+    "cyto_count_mismatch": 0,
+    "nuc_count_mismatch": 0,
+    "pydantic_validation_errors": 0,
+    "motor_xai_errors": 0
+  },
+  "ocorrencias": [
+    "[61b751b4e6c2a79d0369b24683339be1] C48 com nc_ratio=1.153 (> 1.0)",
+    "[19bdf3c429c892641865a1bd2b143fea] C11 com nc_ratio=1.355 (> 1.0)"
+  ],
+  "nucleos_casados_gt": 1136,
+  "pareamento_correto": 1125,
+  "pareamento_acuracia": 0.9903169014084507,
+  "nucleos_por_classe": {
+    "HSIL": 424,
+    "ASC-H": 293,
+    "Normal": 197,
+    "LSIL": 126,
+    "ASC-US": 55,
+    "Invasive Carcinoma": 41
+  },
+  "medianas_por_classe": {
+    "Normal": {
+      "nc_ratio": 0.02813935001812172,
+      "nuc_area": 777.0,
+      "cel_area": 23450.0,
+      "od": 0.41905957731918514,
+      "iod": 289.4517378871997,
+      "cv_od": 0.2869881094347639,
+      "entropy": 3.475321411518298,
+      "nuc_irregularity": 0.046979865771812124,
+      "nuc_circularity": 0.6981526023873884,
+      "halo": 1.3042872460025072
+    },
+    "ASC-US": {
+      "nc_ratio": 0.15596931751130924,
+      "nuc_area": 1943.0,
+      "cel_area": 13013.0,
+      "od": 0.24288883823334362,
+      "iod": 530.9204108598718,
+      "cv_od": 0.27390475480272697,
+      "entropy": 3.33667036863688,
+      "nuc_irregularity": 0.04664914586070956,
+      "nuc_circularity": 0.7029682041008207,
+      "halo": 1.2633291140391372
+    },
+    "LSIL": {
+      "nc_ratio": 0.14090156744939836,
+      "nuc_area": 2091.5,
+      "cel_area": 14799.0,
+      "od": 0.46025119696500666,
+      "iod": 916.4486768155525,
+      "cv_od": 0.2929516965026735,
+      "entropy": 3.6504491109457167,
+      "nuc_irregularity": 0.05234771515703451,
+      "nuc_circularity": 0.6739889431517474,
+      "halo": 1.171176433707986
+    },
+    "ASC-H": {
+      "nc_ratio": 0.5257188837670446,
+      "nuc_area": 1295.0,
+      "cel_area": 2371.5,
+      "od": 0.5939189150221978,
+      "iod": 663.3323546149753,
+      "cv_od": 0.21939643901885214,
+      "entropy": 3.106368054812724,
+      "nuc_irregularity": 0.05526161081716641,
+      "nuc_circularity": 0.6397806390428478,
+      "halo": 1.1362818274712971
+    },
+    "HSIL": {
+      "nc_ratio": 0.6702041393265783,
+      "nuc_area": 1212.5,
+      "cel_area": 1779.0,
+      "od": 0.7575722520972273,
+      "iod": 859.1508235965553,
+      "cv_od": 0.23654481695168486,
+      "entropy": 3.0452349207193397,
+      "nuc_irregularity": 0.05013464437936738,
+      "nuc_circularity": 0.6395146382878351,
+      "halo": 1.2485471433365078
+    },
+    "Invasive Carcinoma": {
+      "nc_ratio": 0.4107088530574992,
+      "nuc_area": 855.0,
+      "cel_area": 3086.0,
+      "od": 0.757302130384807,
+      "iod": 656.1342530401016,
+      "cv_od": 0.23265320910154796,
+      "entropy": 2.9887658151845238,
+      "nuc_irregularity": 0.07853403141361259,
+      "nuc_circularity": 0.5882574758965742,
+      "halo": 1.1157284388527375
+    }
+  },
+  "estatisticas": [
+    {
+      "feature": "nc_ratio",
+      "descricao": "Razão N/C (D2)",
+      "n": 1132,
+      "kruskal_H": 805.7725053698776,
+      "kruskal_p": 6.52344535383564e-172,
+      "spearman_rho": 0.7579764468656727,
+      "spearman_p": 6.416559481888419e-212,
+      "auc_normal_vs_alto_grau": 0.9645965671036627,
+      "sentido_esperado": "aumenta",
+      "hipotese": "confirma"
+    },
+    {
+      "feature": "nuc_area",
+      "descricao": "Área nuclear (px²)",
+      "n": 1136,
+      "kruskal_H": 334.29651392428144,
+      "kruskal_p": 4.2009009838126944e-70,
+      "spearman_rho": 0.052013331854257966,
+      "spearman_p": 0.07971455038599745,
+      "auc_normal_vs_alto_grau": 0.7773964346463442,
+      "sentido_esperado": "aumenta",
+      "hipotese": "NÃO confirma"
+    },
+    {
+      "feature": "cel_area",
+      "descricao": "Área celular (px²)",
+      "n": 1132,
+      "kruskal_H": 659.6918382048032,
+      "kruskal_p": 2.5441423967744114e-140,
+      "spearman_rho": -0.6855449722398782,
+      "spearman_p": 5.857450226926011e-158,
+      "auc_normal_vs_alto_grau": 0.0815549398567374,
+      "sentido_esperado": "diminui",
+      "hipotese": "confirma"
+    },
+    {
+      "feature": "od",
+      "descricao": "Densidade óptica média (hipercromasia)",
+      "n": 1136,
+      "kruskal_H": 386.89189492121704,
+      "kruskal_p": 1.9817958563085273e-81,
+      "spearman_rho": 0.5627636001755798,
+      "spearman_p": 7.031244780608775e-96,
+      "auc_normal_vs_alto_grau": 0.812397037354513,
+      "sentido_esperado": "aumenta",
+      "hipotese": "confirma"
+    },
+    {
+      "feature": "iod",
+      "descricao": "Massa óptica integrada (D8)",
+      "n": 1136,
+      "kruskal_H": 407.0206237414259,
+      "kruskal_p": 9.099867075441371e-86,
+      "spearman_rho": 0.4453585935404737,
+      "spearman_p": 1.9294525771153503e-56,
+      "auc_normal_vs_alto_grau": 0.9218421440338588,
+      "sentido_esperado": "aumenta",
+      "hipotese": "confirma"
+    },
+    {
+      "feature": "cv_od",
+      "descricao": "CV da densidade óptica",
+      "n": 1136,
+      "kruskal_H": 90.41790617856805,
+      "kruskal_p": 5.489463083669138e-18,
+      "spearman_rho": -0.2138218495148763,
+      "spearman_p": 3.259038829813869e-13,
+      "auc_normal_vs_alto_grau": 0.31885271151708344,
+      "sentido_esperado": "-",
+      "hipotese": "sem hipótese"
+    },
+    {
+      "feature": "entropy",
+      "descricao": "Entropia da cromatina (M4)",
+      "n": 1136,
+      "kruskal_H": 143.48858942203515,
+      "kruskal_p": 3.242959634606802e-29,
+      "spearman_rho": -0.31111395492526417,
+      "spearman_p": 6.453854195286086e-27,
+      "auc_normal_vs_alto_grau": 0.2973762104389055,
+      "sentido_esperado": "-",
+      "hipotese": "sem hipótese"
+    },
+    {
+      "feature": "nuc_irregularity",
+      "descricao": "Irregularidade nuclear (D4)",
+      "n": 1136,
+      "kruskal_H": 57.33178209895622,
+      "kruskal_p": 4.320108371257676e-11,
+      "spearman_rho": 0.12078797761789588,
+      "spearman_p": 4.473044447935896e-05,
+      "auc_normal_vs_alto_grau": 0.6194801976882793,
+      "sentido_esperado": "aumenta",
+      "hipotese": "confirma"
+    },
+    {
+      "feature": "nuc_circularity",
+      "descricao": "Circularidade nuclear",
+      "n": 1136,
+      "kruskal_H": 88.2627092378234,
+      "kruskal_p": 1.5565280252915973e-17,
+      "spearman_rho": -0.26317532531279236,
+      "spearman_p": 1.882167467685847e-19,
+      "auc_normal_vs_alto_grau": 0.31692404537722835,
+      "sentido_esperado": "diminui",
+      "hipotese": "confirma"
+    },
+    {
+      "feature": "halo",
+      "descricao": "Halo perinuclear (D7)",
+      "n": 1111,
+      "kruskal_H": 18.182231856217186,
+      "kruskal_p": 0.0027264783660750787,
+      "spearman_rho": -0.002000097313661096,
+      "spearman_p": 0.9469068353422583,
+      "auc_normal_vs_alto_grau": 0.45820358115998444,
+      "sentido_esperado": "-",
+      "hipotese": "sem hipótese"
+    }
+  ]
+}

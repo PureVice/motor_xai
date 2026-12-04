@@ -1,0 +1,79 @@
+===============================================================================================
+ RELATÓRIO DE AVALIAÇÃO: CALIBRAÇÃO WSI (`calibration.py`) vs. CÓDIGO ATUAL (`extract.py`)
+===============================================================================================
+Dataset: CRIC Cervix (400 imagens, 3233 células pareadas ao GT, mpp=0.228 µm/px)
+Imagens sem nenhuma célula Normal no campo: 86/400 (21.5%)
+Imagens com < 3 células de referência no código atual (fallback P2): 326/400 (81.5%)
+Referência GT (Intermediárias Normais CRIC): A_ref=44.21 µm² | OD_ref=0.4717 | E_ref=3.3563 bits
+Tempo total do benchmark: 1183.8s
+
+--- M4. CALIBRAÇÃO DE INTENSIDADE DE FUNDO (I0) NAS 400 IMAGENS ---
+  * Código atual estimate_i0(p99): mediana = 254.0 | média = 252.29 | p5..p95 = 242.0..254.0 | >=254 em 286/400 (71.5%) imagens!
+  * Novo vidro limpo isolado     : mediana = 246.0 | média = 245.75 | p5..p95 = 232.9..254.0 | viés médio removido = -6.54 níveis de cinza
+  * Dispersão entre campos do CRIC (tau_slide global): 5.93 níveis (confirma auto-exposição variável por campo -> modo 'auto' preserva exposição local nos campos limpos e encolhe os 24 campos densos/encobertos para I0_slide=249.0)
+
+--- M3. PUREZA BIOLÓGICA DAS CÉLULAS SELECIONADAS COMO REFERÊNCIA (CONTRA GT DO CRIC) ---
+  * S0 estimate_reference() (intermediaria+superficial, sem guarda de área): 84.70% Normal (n=621; inclui superficiais picnóticas de 30,2 µm² e 95 lesões!)
+  * S0 to_json() is_reference_candidate                                    : 82.47% Normal (n=445; contaminado por 78 células de lesão!)
+  * Novo SlideCalibrator (intermediaria estrita + guarda + log-MAD)        : 93.50% Normal (n=200)
+  * Novo to_json(..., calibration=cal) is_reference_candidate              : 95.33% Normal (n=150)
+
+--- M1 & M5. COMPARAÇÃO DIRETA ENTRE CENÁRIOS (TODAS AS 3.233 CÉLULAS + CAMPOS DE LESÃO) ---
+                                        cenario  cobertura_a_ref_dados_pct  cobertura_od_ref_dados_pct  od_ref_disponivel_collect_pct  auc_h_rel_json_hg_vs_norm  spearman_h_rel_json  kw_H_h_rel_json  auc_h_rel_collect_hg_vs_norm  n_h_rel_collect_validos  auc_a_rel_json_hg_vs_norm  auc_a_rel_json_lg_vs_norm  auc_e_rel_json_hg_vs_norm  auc_od_hg_vs_norm  auc_iod_hg_vs_norm  auc_halo_lg_vs_norm  med_a_rel_normal  med_a_rel_ascus  med_a_rel_lsil  hsil_h_rel_ge_145_todos_pct  normal_h_rel_ge_145_fp_pct  hsil_med_h_rel_patches_sem_normal  hsil_h_rel_ge_145_patches_sem_normal_pct  hcg_detectados_em_alto_grau  hcg_falsos_em_imagens_normais
+                   S0: Código Atual (por patch)                       18.5                        18.5                           18.5                     0.4918               0.0062            23.99                        0.3066                      687                     0.8469                     0.9436                     0.5520             0.7288              0.9229               0.5141             1.041            3.530           3.221                          3.3                         8.9                              1.000                                       3.8                            2                              2
+           S1a: 1 Campo + LabPrior (10-fold CV)                       40.2                        48.0                          100.0                     0.7442               0.4656          1113.15                        0.7442                     3233                     0.8392                     0.9721                     0.3536             0.7300              0.9230               0.5164             0.820            2.598           2.599                         58.5                        11.6                              1.532                                      58.5                           51                              7
+S2 (k=10): Pseudo-WSI 10 campos (sem prior lab)                       97.5                       100.0                          100.0                     0.6916               0.3842           829.30                        0.6916                     3233                     0.8282                     0.9681                     0.3089             0.7310              0.9230               0.5160             0.848            2.793           2.712                         60.8                        19.7                              1.577                                      59.3                           56                              5
+S2 (k=20): Pseudo-WSI 20 campos (sem prior lab)                      100.0                       100.0                          100.0                     0.7090               0.4105           912.99                        0.7090                     3233                     0.8435                     0.9733                     0.3560             0.7310              0.9230               0.5162             0.804            2.711           2.649                         70.0                        25.6                              1.665                                      67.5                           66                              9
+S1b: WSI Fold Completo (~40 campos, 10-fold CV)                      100.0                       100.0                          100.0                     0.7250               0.4396           991.85                        0.7250                     3233                     0.8434                     0.9737                     0.3553             0.7308              0.9229               0.5161             0.802            2.596           2.581                         56.5                        14.2                              1.495                                      53.4                           51                              5
+
+--- M2. CURVA DE CONVERGÊNCIA DE PSEUDO-WSIs (SEM PRIOR DE LABORATÓRIO, 10 SEMENTES) ---
+ k_patches  approx_cells_per_slide  data_driven_a_ref_pct  data_driven_od_ref_pct  esacp_pass_pct  a_ref_median  a_ref_iqr  a_ref_mape_vs_gt_pct  od_ref_median  od_ref_mape_vs_gt_pct  median_estimator_cv_a_pct  median_estimator_cv_od_pct
+         1                     8.1                  40.25                   21.00             0.0         36.00       2.72                 15.98         0.5599                  30.23                      17.57                       11.35
+         3                    24.2                  79.40                   73.58             0.0         39.35       7.84                 13.25         0.4920                  24.34                      13.67                       14.86
+         5                    40.4                  92.62                   93.38             0.0         41.74       8.68                 12.46         0.4813                  23.88                      12.55                       16.97
+        10                    80.8                  99.75                  100.00             0.0         45.00       8.51                 11.93         0.4550                  21.15                      11.01                       18.44
+        20                   161.7                 100.00                  100.00             0.0         45.90       6.53                  9.50         0.4481                  16.53                       8.43                       16.71
+        40                   323.3                 100.00                  100.00             0.0         46.87       4.84                  8.44         0.4554                  11.96                       6.93                       12.99
+
+--- M6. INVARIÂNCIA SOB PERTURBAÇÃO DE DOMÍNIO S3 (ILUMINAÇÃO α + CORANTE γ + GLARE 255) ---
+                                    metodo_feature  mape_deriva_pct  med_ape_deriva_pct  lins_ccc  pearson_r  spearman_r  auc_hg_antes  auc_hg_depois_perturbacao  delta_auc
+                    OD bruta (sem normalizar) — S0            24.57               24.37    0.8311     0.8453      0.8440        0.8123                     0.7211    -0.0911
+     H_rel (ratio_od_normalized) — S0 Código Atual             2.24                1.37    0.9903     0.9924      0.9958        0.5541                     0.5499    -0.0042
+      H_rel (ratio_od_normalized) — Calibração WSI             2.95                2.33    0.9955     0.9978      0.9985        0.7959                     0.7955    -0.0004
+   A_rel (ratio_area_normalized) — S0 Código Atual             0.00                0.00    1.0000     1.0000      1.0000        0.8514                     0.8514     0.0000
+    A_rel (ratio_area_normalized) — Calibração WSI             0.00                0.00    1.0000     1.0000      1.0000        0.7711                     0.7711     0.0000
+E_rel (ratio_entropy_normalized) — S0 Código Atual             4.55                3.00    0.9427     0.9494      0.9716        0.5717                     0.5632    -0.0085
+ E_rel (ratio_entropy_normalized) — Calibração WSI             8.83                6.46    0.9168     0.9233      0.9311        0.3387                     0.3188    -0.0199
+
+--- M8. INTEGRIDADE DE CONTRATO (T1-T4) E IMPACTO NO MOTOR_XAI (40 IMAGENS S3) ---
+  * pydantic_errors         : 0 [OK]
+  * motor_xai_errors        : 0 [OK]
+  * negative_od             : 0 [OK]
+  * nan_unexpected          : 0 [OK]
+  * count_mismatch          : 0 [OK]
+  * Mudanças de categoria no motor_xai (patch individual, 40 imgs): 24/40
+      - 5b7cc4b7d037: S0='LSIL' -> Calibrado='ASC-US'
+      - be340ee72689: S0='ASC-US' -> Calibrado='LSIL'
+      - f29860b09676: S0='CEC' -> Calibrado='CEC;AGC (sem outra especificação / NOS)'
+      - c7adf1972424: S0='ASC-H' -> Calibrado='ASC-H;AGC (sem outra especificação / NOS)'
+      - 4bae321eaa4f: S0='ASC-US' -> Calibrado='ASC-US;AIS'
+      - e4910c7beb3e: S0='CEC' -> Calibrado='CEC;AGC (sem outra especificação / NOS)'
+      - 18f547031e43: S0='CEC' -> Calibrado='CEC;AIS'
+      - e9743b8e738f: S0='' -> Calibrado='AGC (sem outra especificação / NOS)'
+      - 19bdf3c429c8: S0='CEC' -> Calibrado='CEC;AIS'
+      - 5e5f9e511001: S0='CEC' -> Calibrado='CEC;AGC (sem outra especificação / NOS)'
+      - 1f8274db391e: S0='AGC (sem outra especificação / NOS)' -> Calibrado=''
+      - c0dad84e596a: S0='LSIL' -> Calibrado='LSIL;AGC (sem outra especificação / NOS)'
+      - c02c490c04b1: S0='CEC' -> Calibrado='CEC;AIS'
+      - 544a28aab9a8: S0='LSIL' -> Calibrado='LSIL;AGC (sem outra especificação / NOS)'
+      - 9d0f43b29d78: S0='' -> Calibrado='ASC-US'
+      - e5ea9cccfefa: S0='CEC' -> Calibrado='CEC;AGC (sem outra especificação / NOS)'
+      - c7d215de5383: S0='CEC' -> Calibrado='CEC;AIS'
+      - ee5338ab73b4: S0='ASC-H' -> Calibrado='ASC-H;AGC (sem outra especificação / NOS)'
+      - 9b712bff2785: S0='ASC-H' -> Calibrado='ASC-H;AGC (sem outra especificação / NOS)'
+      - 28508d4d8bb1: S0='CEC' -> Calibrado='CEC;AIS'
+      - 5e0c3876e86a: S0='CEC' -> Calibrado='CEC;AIS'
+      - c899c91db0a3: S0='AGC (sem outra especificação / NOS)' -> Calibrado=''
+      - 4b474d44ad6d: S0='' -> Calibrado='LSIL'
+      - 69a7526d382f: S0='ASC-H' -> Calibrado='ASC-H;AGC (sem outra especificação / NOS)'
+  * WSI combinada (5 pseudo-lâminas de 8 campos): S0=['CEC', 'CEC', 'CEC;AGC (sem outra especificação / NOS)', 'CEC', 'CEC;AGC (sem outra especificação / NOS)'] | Calibrado=['CEC;AGC (sem outra especificação / NOS)', 'CEC;AIS', 'CEC;AIS', 'CEC;AIS', 'CEC;AIS']

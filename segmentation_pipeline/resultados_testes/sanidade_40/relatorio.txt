@@ -1,0 +1,155 @@
+=====================================================================================
+ VALIDAÇÃO DO EXTRACT.PY NO DATASET CRIC (40 IMAGENS ESTRATIFICADAS)
+=====================================================================================
+Data/hora: 2026-11-03 21:57:04  |  Saída: resultados_testes\sanidade_40
+-> Carregando polígonos de cytoplasm-segmentations.csv e nucleus-segmentations.csv...
+-> 40 imagens selecionadas.
+   [  1/40] de81ced6d8b99536da382f09b4290d70  cito=  8  nuc=  8    2.6s
+   [  2/40] 9d0f43b29d78f673e9caf77928b4af3c  cito= 16  nuc= 16    6.5s
+   [  3/40] 61b751b4e6c2a79d0369b24683339be1  cito= 63  nuc= 63    4.9s
+   [  4/40] 4bae321eaa4fedb2a75bf5c53b14b4f4  cito= 30  nuc= 30    6.9s
+   [  5/40] df075c7d02cc7729bd04b5996a3e8991  cito= 47  nuc= 47    5.0s
+   [  6/40] 19bdf3c429c892641865a1bd2b143fea  cito= 78  nuc= 78    5.3s
+   [  7/40] 18f547031e43fa4fa11c2ceb03d1aaaa  cito= 11  nuc= 11    1.2s
+   [  8/40] 00b1e59ebc3e7be500ef7548207d44e2  cito=  8  nuc=  8    1.5s
+   [  9/40] e4910c7beb3eab919a7e93d4bcc04241  cito= 53  nuc= 53    3.8s
+   [ 10/40] be340ee72689dfe3f8dc9c24de6127f4  cito= 32  nuc= 32    6.9s
+   [ 11/40] 1f8274db391ed2747c0c3a8560bf6d3a  cito= 24  nuc= 24    9.1s
+   [ 12/40] f29860b096765cfacea56a44c4fd805d  cito= 75  nuc= 75    5.1s
+   [ 13/40] 6bb20c67c4013e8805d0f64315b9bcb1  cito= 30  nuc= 30    2.2s
+   [ 14/40] 75ae516a4fba3943054907d8f738aa73  cito= 10  nuc= 10    2.6s
+   [ 15/40] 28508d4d8bb189cedd8d6c79b8d529c9  cito= 47  nuc= 47    3.1s
+   [ 16/40] c99bb99a4e4ab6bbabceeea1bd229447  cito= 23  nuc= 23    4.1s
+   [ 17/40] e9743b8e738f3f0bd2a084cbf8dc1cab  cito= 22  nuc= 22    6.3s
+   [ 18/40] 4e36cfad62c065237107d1a0fe1abd9b  cito= 63  nuc= 63    4.2s
+   [ 19/40] 9b712bff27856e5b7a14e4bbf67a4abc  cito=  9  nuc=  9    1.3s
+   [ 20/40] 39f65c61194a94113080add1c7d5a198  cito=  8  nuc=  8    1.8s
+   [ 21/40] c7d215de538362b06b7ae3a0d70eb0e4  cito= 36  nuc= 36    2.7s
+   [ 22/40] 5613e617f960b8414dbec5aa38647f96  cito= 17  nuc= 17    4.0s
+   [ 23/40] 3ae2fc6e5e6530f3291e21a8937c71b3  cito= 20  nuc= 20    6.7s
+   [ 24/40] 5e0c3876e86a354de6847e17b71133a4  cito= 58  nuc= 58    4.5s
+   [ 25/40] c7adf1972424f069b6355c500962722f  cito= 23  nuc= 23    1.7s
+   [ 26/40] 5b7cc4b7d0373fab44cc5686ba477e0c  cito= 22  nuc= 22    6.1s
+   [ 27/40] 69a7526d382f793aaccd7dfe79dd2901  cito= 32  nuc= 32    2.4s
+   [ 28/40] 5ddea605aee431bb47d9580882733a87  cito= 13  nuc= 13    3.1s
+   [ 29/40] 4b474d44ad6dd5b66d25d339db5fe138  cito= 23  nuc= 23    3.5s
+   [ 30/40] c02c490c04b16068d3d7b0fad37c12e6  cito= 51  nuc= 51    3.5s
+   [ 31/40] 0cc6e576dac3046d279bba515e10a7a9  cito=  5  nuc=  5    1.0s
+   [ 32/40] 1e4460705ccdffafa78ceef35bf11ad2  cito=  5  nuc=  5    1.3s
+   [ 33/40] e5ea9cccfefaf9d788e1447821752285  cito= 32  nuc= 32    2.8s
+   [ 34/40] c0dad84e596a1fd11720827eda489983  cito= 14  nuc= 14    2.5s
+   [ 35/40] c899c91db0a340602f35d125ec47fb74  cito= 18  nuc= 18    5.4s
+   [ 36/40] 5e5f9e511001c3ead65b7dc51897a1ba  cito= 48  nuc= 48    3.7s
+   [ 37/40] ee5338ab73b4db0c88f9e9dc98aca68e  cito= 10  nuc= 10    1.6s
+   [ 38/40] 5c7feaaf66d0981fe28378fbab186509  cito= 12  nuc= 12    3.0s
+   [ 39/40] c7c3f56a4d110b49099830b0f65251a3  cito= 29  nuc= 29    2.3s
+   [ 40/40] 544a28aab9a8a0b827a18423e82280b1  cito= 11  nuc= 11    3.0s
+
+Tempo total: 150.5s (3.76s/imagem; mediana por imagem 3.27s)
+
+=====================================================================================
+ T1/T2/T4. INVARIANTES, CONSERVAÇÃO DE CONTAGEM E CONTRATO JSON
+=====================================================================================
+Imagens processadas                : 40
+Citoplasmas no CRIC / extraídos     : 1136 / 1136
+Núcleos no CRIC / extraídos         : 1136 / 1136
+Núcleos atribuídos a um citoplasma  : 1132
+Núcleos órfãos ('-')                : 4
+Células no JSON / clusters no JSON  : 1131 / 134
+  - nan_or_inf_unexpected           : 0 [OK]
+  - invalid_area_or_perim           : 0 [OK]
+  - invalid_solidity                : 0 [OK]
+  - nc_ratio_gt_1                   : 2 [ATENÇÃO]
+  - negative_od_or_cv               : 0 [OK]
+  - cyto_count_mismatch             : 0 [OK]
+  - nuc_count_mismatch              : 0 [OK]
+  - pydantic_validation_errors      : 0 [OK]
+  - motor_xai_errors                : 0 [OK]
+
+Ocorrências registradas:
+  * [61b751b4e6c2a79d0369b24683339be1] C48 com nc_ratio=1.153 (> 1.0)
+  * [19bdf3c429c892641865a1bd2b143fea] C11 com nc_ratio=1.355 (> 1.0)
+
+=====================================================================================
+ T3. PAREAMENTO NÚCLEO <-> CITOPLASMA (cell_id do CRIC)
+=====================================================================================
+Núcleos casados com o CRIC (<= 5 px): 1136 / 1136 (100.00%)
+Pareamento correto: 1125 / 1136 (99.03%)
+  * [de81ced6d8b99536da382f09b4290d70] N3 (GT cell_id=13167) -> C2 (cell_id=13166.0)
+  * [61b751b4e6c2a79d0369b24683339be1] N49 (GT cell_id=14267) -> C48 (cell_id=14266.0)
+  * [df075c7d02cc7729bd04b5996a3e8991] N47 (GT cell_id=14724) -> órfão
+  * [19bdf3c429c892641865a1bd2b143fea] N12 (GT cell_id=13492) -> C11 (cell_id=13491.0)
+  * [be340ee72689dfe3f8dc9c24de6127f4] N29 (GT cell_id=14826) -> C28 (cell_id=14825.0)
+  * [1f8274db391ed2747c0c3a8560bf6d3a] N19 (GT cell_id=14670) -> C19 (cell_id=14665.0)
+  * [1f8274db391ed2747c0c3a8560bf6d3a] N23 (GT cell_id=14665) -> C23 (cell_id=14670.0)
+  * [c7d215de538362b06b7ae3a0d70eb0e4] N35 (GT cell_id=14074) -> órfão
+  * [c7d215de538362b06b7ae3a0d70eb0e4] N36 (GT cell_id=14078) -> órfão
+  * [c7adf1972424f069b6355c500962722f] N7 (GT cell_id=13179) -> C6 (cell_id=13178.0)
+  * [e5ea9cccfefaf9d788e1447821752285] N32 (GT cell_id=14132) -> órfão
+
+=====================================================================================
+ T5. COERÊNCIA BIOLÓGICA DAS FEATURES POR CLASSE BETHESDA
+=====================================================================================
+Núcleos por classe:
+bethesda_class
+Normal                197
+ASC-US                 55
+LSIL                  126
+ASC-H                 293
+HSIL                  424
+Invasive Carcinoma     41
+
+--- MEDIANAS POR CLASSE ---
+                    nc_ratio  nuc_area  cel_area      od       iod   cv_od  entropy  nuc_irregularity  nuc_circularity    halo
+bethesda_class                                                                                                                
+Normal                0.0281     777.0   23450.0  0.4191  289.4517  0.2870   3.4753            0.0470           0.6982  1.3043
+ASC-US                0.1560    1943.0   13013.0  0.2429  530.9204  0.2739   3.3367            0.0466           0.7030  1.2633
+LSIL                  0.1409    2091.5   14799.0  0.4603  916.4487  0.2930   3.6504            0.0523           0.6740  1.1712
+ASC-H                 0.5257    1295.0    2371.5  0.5939  663.3324  0.2194   3.1064            0.0553           0.6398  1.1363
+HSIL                  0.6702    1212.5    1779.0  0.7576  859.1508  0.2365   3.0452            0.0501           0.6395  1.2485
+Invasive Carcinoma    0.4107     855.0    3086.0  0.7573  656.1343  0.2327   2.9888            0.0785           0.5883  1.1157
+
+--- MÉDIAS POR CLASSE ---
+                    nc_ratio   nuc_area    cel_area      od        iod   cv_od  entropy  nuc_irregularity  nuc_circularity    halo
+bethesda_class                                                                                                                    
+Normal                0.1168   808.6193  24658.3163  0.4425   320.6677  0.3090   3.4425            0.0501           0.6905  1.4994
+ASC-US                0.1655  2070.6727  14462.1455  0.3145   583.4158  0.2995   3.3055            0.0510           0.6981  1.3420
+LSIL                  0.1581  2218.9524  16376.9603  0.4793  1054.1999  0.2922   3.5440            0.0603           0.6672  1.3204
+ASC-H                 0.5354  1398.8123   2721.7345  0.6135   900.7248  0.2368   3.0937            0.0674           0.6273  1.2587
+HSIL                  0.6668  1320.8090   1999.5802  0.7700  1002.3028  0.2456   2.9524            0.0596           0.6221  1.5169
+Invasive Carcinoma    0.3857   991.3902   3611.7317  0.7938   794.5030  0.2479   2.9966            0.1074           0.5893  1.2414
+
+--- TESTES ESTATÍSTICOS (Kruskal-Wallis, Spearman vs gravidade, AUC Normal vs alto grau) ---
+         feature    n  kruskal_H  kruskal_p  spearman_rho  spearman_p  auc_normal_vs_alto_grau sentido_esperado     hipotese
+        nc_ratio 1132        806  6.52e-172         0.758   6.42e-212                    0.965          aumenta     confirma
+        nuc_area 1136        334    4.2e-70         0.052      0.0797                    0.777          aumenta NÃO confirma
+        cel_area 1132        660  2.54e-140        -0.686   5.86e-158                   0.0816          diminui     confirma
+              od 1136        387   1.98e-81         0.563    7.03e-96                    0.812          aumenta     confirma
+             iod 1136        407    9.1e-86         0.445    1.93e-56                    0.922          aumenta     confirma
+           cv_od 1136       90.4   5.49e-18        -0.214    3.26e-13                    0.319                - sem hipótese
+         entropy 1136        143   3.24e-29        -0.311    6.45e-27                    0.297                - sem hipótese
+nuc_irregularity 1136       57.3   4.32e-11         0.121    4.47e-05                    0.619          aumenta     confirma
+ nuc_circularity 1136       88.3   1.56e-17        -0.263    1.88e-19                    0.317          diminui     confirma
+            halo 1111       18.2    0.00273        -0.002       0.947                    0.458                - sem hipótese
+
+--- MATURIDADE FUNCIONAL (D6) POR CLASSE ---
+maturity            basal  indefinido  intermediaria  parabasal  superficial
+bethesda_class                                                              
+Normal                 39           1             38         18          101
+ASC-US                  6           0              6         43            0
+LSIL                   18           0             14         94            0
+ASC-H                 289           3              0          1            0
+HSIL                  424           0              0          0            0
+Invasive Carcinoma     26           0              0         15            0
+
+--- MOTOR_XAI (por imagem) vs PIOR CLASSE ANOTADA NO CRIC ---
+motor_xai_categorias  ASC-H  ASC-US  CEC  CEC;AIS  LSIL  LSIL;ASC-H  NILM
+pior_classe_gt                                                           
+Normal                    0       0    0        0     0           0     3
+ASC-US                    0       2    0        0     1           0     2
+LSIL                      0       2    1        0     9           0     0
+ASC-H                     0       0    5        1     0           1     0
+HSIL                      0       0    5        1     0           0     0
+Invasive Carcinoma        3       0    3        0     0           0     1
+
+Arquivos salvos em: C:\Users\gabri\OneDrive\Área de Trabalho\estudos\lab\projeto\resultados_testes\sanidade_40

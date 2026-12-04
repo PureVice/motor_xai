@@ -1,0 +1,10 @@
+# Dependências do Motor de Regras Determinístico Bethesda (engine_pipeline)
+pydantic>=1.10.0
+pyyaml>=6.0.0
+
+# Dependências opcionais apenas para geração/execução do notebook CRIC
+# (tests/cric_csv_evaluation/cric_evaluation_notebook.ipynb):
+# pandas>=2.0.0
+# numpy>=1.24.0
+# scikit-learn>=1.3.0
+# nbformat>=5.9.0

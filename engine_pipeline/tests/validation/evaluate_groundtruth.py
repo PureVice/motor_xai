@@ -1,20 +1,20 @@
 """
 Script de Validação Científica e Estatística do Motor de Regras Determinístico Bethesda
-sobre a Amostra Estratificada de 30 JSONs Mockados e seu Ground Truth Normativo.
+sobre a Amostra Estratificada de 35 JSONs Mockados e seu Ground Truth Normativo.
 Localização: tests/validation/evaluate_groundtruth.py
 
 Executa e avalia rigorosamente:
-  1. NÍVEL CELULAR (N = 261 células hipotéticas nos 30 JSONs):
+  1. NÍVEL CELULAR (N = 287 células hipotéticas nos 35 JSONs):
      - Comparação célula a célula entre o gabarito Bethesda esperado e a saída do motor
        no Estágio 2 (Morfometria Pura) e no Estágio 3 (Pós-Regra R5 Populacional/Incerteza).
      - Matriz de Confusão 6x6, Acurácia Global (IC 95% de Wilson), Acurácia Balanceada,
        Macro F1-Score, Matthews Correlation Coefficient (MCC) e Quadratic Weighted Kappa (QWK).
   2. NÍVEL DE CLUSTERS GLANDULARES 3D (Ramo 2B):
      - Verificação de concordância nas categorias glandulares (AGC, AGC favor neoplasia, AIS, Adenocarcinoma).
-  3. NÍVEL DE LÂMINA INTEIRA (N = 30 lâminas estratificadas em 6 estratos clínicos):
+  3. NÍVEL DE LÂMINA INTEIRA (N = 35 lâminas estratificadas em 7 estratos clínicos):
      - Concordância Exata de Categorias Bethesda (incluindo coexistência R3 LSIL+ASC-H e R4 Escamoso+Glandular).
      - Concordância do Portão Pré-Analítico (Estágio 0) e Adequabilidade c/ Revogação (Camada A).
-     - Métricas estratificadas por partição (DEV_CALIBRATION vs. TEST_HOLDOUT) e pelos 6 estratos.
+     - Métricas estratificadas por partição (DEV_CALIBRATION vs. TEST_HOLDOUT) e pelos 7 estratos.
      - Sensibilidade, Especificidade, VPP, VPN e F1-Score nos 4 Cortes Clínicos do Bethesda (TBS 2014).
 """
 
@@ -62,6 +62,7 @@ SLIDE_ORDINAL_SEVERITY: Dict[str, int] = {
     "Adenocarcinoma endometrial": 5,
     "Adenocarcinoma extrauterino": 5,
     "Adenocarcinoma (sem outra especificação / NOS)": 5,
+    "Outras neoplasias malignas": 5,
 }
 
 
@@ -77,7 +78,15 @@ def normalize_cell_category(cat: str) -> str:
 def get_max_slide_severity(categories: List[str]) -> int:
     if not categories:
         return 0
-    return max(SLIDE_ORDINAL_SEVERITY.get(c, 0) for c in categories)
+    severities: List[int] = []
+    for c in categories:
+        if c in SLIDE_ORDINAL_SEVERITY:
+            severities.append(SLIDE_ORDINAL_SEVERITY[c])
+        elif c.startswith("Outras neoplasias malignas"):
+            severities.append(SLIDE_ORDINAL_SEVERITY["Outras neoplasias malignas"])
+        else:
+            severities.append(0)
+    return max(severities)
 
 
 def wilson_ci(successes: int, total: int, z: float = 1.96) -> Tuple[float, float]:
@@ -435,7 +444,7 @@ def run_benchmark(gt_path: Path, config_path: Path) -> Dict[str, Any]:
 
     # Impressão detalhada no terminal
     print("=" * 96)
-    print("RELATÓRIO DE VALIDAÇÃO CIENTÍFICA DO MOTOR DETERMINÍSTICO BETHESDA (30 JSONS ESTRATIFICADOS)")
+    print(f"RELATÓRIO DE VALIDAÇÃO CIENTÍFICA DO MOTOR DETERMINÍSTICO BETHESDA ({len(samples)} JSONS ESTRATIFICADOS)")
     print("=" * 96)
     print(f"• Ground Truth Avaliado: {gt_path}")
     print(f"• Configuração do Motor: {config_path}")
@@ -508,7 +517,7 @@ def run_benchmark(gt_path: Path, config_path: Path) -> Dict[str, Any]:
         print(f"{label:<42} | {c['sensitivity']*100:>7.1f}% | {c['specificity']*100:>7.1f}% | {c['ppv']*100:>7.1f}% | {c['npv']*100:>7.1f}% | {c['f1']*100:>7.1f}%")
     print("-" * 96)
 
-    print("\n[TABELA AUDITÁVEL DAS 30 LÂMINAS ESTRATIFICADAS: GROUND TRUTH vs. MOTOR]")
+    print(f"\n[TABELA AUDITÁVEL DAS {n_sl} LÂMINAS ESTRATIFICADAS: GROUND TRUTH vs. MOTOR]")
     print(f"{'#':<3} | {'Slide ID':<13} | {'Adequabilidade Predita':<28} | {'GT Categorias':<30} | {'Motor Categorias':<30} | {'Status'}")
     print("-" * 120)
     for r in slide_evals:

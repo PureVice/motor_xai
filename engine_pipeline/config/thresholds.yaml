@@ -30,9 +30,9 @@ bethesda_universal_constants:
     min_squamous_cells: 5000              # Valor padrão / fallback de segurança
 
   specimen_policy:
-    allow_unspecified_fallback: true
+    allow_unspecified_fallback: true      # [INFORMATIVO] Política documentada para preparo ausente
     default_fallback_specimen: "CONVENTIONAL"
-    unspecified_warning_note: "Tipo de preparo não informado na requisição; adotado perfil morfométrico Convencional (CPS) e limiar conservador de celularidade (5.000 células) com recomendação de confirmação cadastral."
+    unspecified_warning_note: "Tipo de preparo não informado na requisição; adotado perfil morfométrico Convencional (CPS) e limiar conservador de celularidade (5.000 células) com recomendação de confirmação cadastral." # [INFORMATIVO / NÃO CONSUMIDO PELO MOTOR]
 
   endometrial:
     reporting_age_min: 45                 # Regra numérica estrita: células endometriais em mulheres >= 45 anos
@@ -48,6 +48,7 @@ bethesda_universal_constants:
   # Regra R5 (Contagem Mínima e Incerteza para Alto Grau - Seção 6.2 / Apêndice A.4)
   high_grade_count:
     min_cells_for_hsil: 10                # Contagem populacional suficiente para confirmação de HSIL
+    allow_morphometric_unequivocal_single_cell: false # Se true, permite promoção isolada de HSIL puramente pelos limiares morfométricos abaixo
     unequivocal_single_cell_nc_min: 0.65  # Razão N/C marcadamente alta que sustenta HSIL isoladamente
     unequivocal_single_cell_mu_nc_min: 0.85 # Grau de pertinência fuzzy sigmoide D9 inequívoco
     unequivocal_single_cell_irreg_min: 0.15 # Irregularidade marcante de contorno nuclear Ic = 1 - Sn
@@ -92,6 +93,9 @@ specimen_profiles:
       hyperchromasia_ratio_ascus_min: 1.15
       hyperchromasia_ratio_lsil_min: 1.30
       hyperchromasia_ratio_hsil_min: 1.45
+      # [RESERVADO / NÃO CONSUMIDO PELO MOTOR] Nota empírica (CRIC 400 imagens):
+      # E_rel apresenta direção inversa em HSIL (AUC = 0.348 < 0.50) devido à compressão de
+      # pixels escuros no histograma de transmitância; cv_od é ingerido como descritor complementar.
       chromatin_entropy_ratio_hsil_min: 1.15
       aspect_ratio_pleomorphism_cec_min: 2.2
 
@@ -120,7 +124,7 @@ specimen_profiles:
       hyperchromasia_ratio_ascus_min: 1.20
       hyperchromasia_ratio_lsil_min: 1.35
       hyperchromasia_ratio_hsil_min: 1.50
-      chromatin_entropy_ratio_hsil_min: 1.20
+      chromatin_entropy_ratio_hsil_min: 1.20 # [RESERVADO / NÃO CONSUMIDO PELO MOTOR] Ver nota sobre E_rel (AUC = 0.348 em HSIL)
       aspect_ratio_pleomorphism_cec_min: 2.2
 
 # ------------------------------------------------------------------------------
@@ -141,13 +145,13 @@ calibrated_thresholds:
     legacy_pixel_fallback:
       cric_official_mpp: 0.228                     # Resolução espacial oficial CRIC (0.228 µm/px; mpp² = 0.051984 µm²/px²)
       typical_intermediate_nucleus_area_px2: 750.0 # Área nuclear mediana típica da célula intermediária CRIC em px² (~38.99 µm² em mpp=0.228)
-      typical_intermediate_nucleus_area_um2_cric: 38.99
+      typical_intermediate_nucleus_area_um2_cric: 38.99 # [INFORMATIVO] Equivalente em µm² de 750 px² sob mpp=0.228
       typical_intermediate_od: 0.49                # Densidade óptica mediana típica CRIC (OD_ref ~ 0.484-0.488)
       typical_intermediate_entropy: 3.35           # Entropia de cromatina mediana típica CRIC (E_ref ~ 3.35)
       min_intermediate_nuclear_area_px2: 300.0     # Equivalente a ~15.60 µm² em mpp=0.228
       max_intermediate_nuclear_area_px2: 1150.0    # Equivalente a ~59.78 µm² em mpp=0.228
-      min_intermediate_nuclear_area_um2_cric: 15.60
-      max_intermediate_nuclear_area_um2_cric: 59.78
+      min_intermediate_nuclear_area_um2_cric: 15.60 # [INFORMATIVO] Equivalente em µm² de 300 px² sob mpp=0.228
+      max_intermediate_nuclear_area_um2_cric: 59.78 # [INFORMATIVO] Equivalente em µm² de 1150 px² sob mpp=0.228
       max_reference_nc_ratio_px: 0.08
       min_reference_solidity_px: 0.92
       cohort_anchor_weight_full: 0.50
@@ -165,7 +169,7 @@ calibrated_thresholds:
       tadpole_max_ratio_area: 3.80
       tadpole_min_nc_ratio: 0.04
       tadpole_min_irregularity_nucleus: 0.050
-      tadpole_max_circularity: 0.68
+      tadpole_max_circularity: 0.68                # [RESERVADO / NÃO CONSUMIDO PELO MOTOR]
       tadpole_min_ratio_od: 1.05
       bizarre_min_obscuration_pct: 35.0
       bizarre_min_irregularity_nucleus: 0.11
@@ -174,9 +178,9 @@ calibrated_thresholds:
       bizarre_max_rel_cell_area: 9.0
       bizarre_min_nc_ratio: 0.09
       bizarre_min_ratio_od: 1.30
-      spindle_min_irregularity_nucleus: 0.16
-      spindle_min_aspect_ratio: 3.50
-      spindle_min_nc_ratio: 0.50
+      spindle_min_irregularity_nucleus: 0.16       # [RESERVADO / NÃO CONSUMIDO PELO MOTOR]
+      spindle_min_aspect_ratio: 3.50               # [RESERVADO / NÃO CONSUMIDO PELO MOTOR]
+      spindle_min_nc_ratio: 0.50                   # [RESERVADO / NÃO CONSUMIDO PELO MOTOR]
       basaloid_min_obscuration_pct: 38.0
       basaloid_min_nc_ratio: 0.13
       basaloid_max_nc_ratio: 0.29
@@ -184,7 +188,7 @@ calibrated_thresholds:
       basaloid_max_ratio_area: 1.85
       basaloid_min_ratio_od: 1.35
       basaloid_min_irregularity_nucleus: 0.065
-      basaloid_max_circularity: 0.60
+      basaloid_max_circularity: 0.60               # [RESERVADO / NÃO CONSUMIDO PELO MOTOR]
     high_grade:
       nc_ratio_direct_min: 0.48
       nc_ratio_small_cell_min: 0.35
@@ -209,6 +213,9 @@ calibrated_thresholds:
       hpv_cytopathy_min_ratio_area: 2.60
       ratio_area_lsil_min: 2.00
       lsil_min_ratio_od: 0.74
+      # Nota empírica: E_rel tem AUC = 0.348 em HSIL vs NILM (comportamento inverso por compressão
+      # de bins escuros na transmitância); mantido apenas como critério alternativo no ramo LSIL
+      # legado enquanto cv_od é coletado para calibração futura.
       lsil_min_ratio_entropy: 1.08
       lsil_min_irregularity_nucleus: 0.050
       lsil_strong_ratio_od: 0.86
@@ -223,21 +230,22 @@ calibrated_thresholds:
     nc_ratio_high_grade_marked: 0.65
     solidity_high_grade_max: 0.88
     irregularity_contour_min: 0.12
-    circularity_high_grade_max: 0.82
+    circularity_high_grade_max: 0.82               # [RESERVADO / NÃO CONSUMIDO PELO MOTOR]
     hyperchromasia_ratio_ascus_min: 1.20
     hyperchromasia_ratio_lsil_min: 1.35
     hyperchromasia_ratio_hsil_min: 1.50
-    chromatin_entropy_ratio_hsil_min: 1.20
+    chromatin_entropy_ratio_hsil_min: 1.20         # [RESERVADO / NÃO CONSUMIDO PELO MOTOR] E_rel invertido em HSIL (AUC = 0.348)
     aspect_ratio_pleomorphism_cec_min: 2.2
-    area_nuclear_max_atypical_cec_ratio: 4.5
+    area_nuclear_max_atypical_cec_ratio: 4.5       # [RESERVADO / NÃO CONSUMIDO PELO MOTOR]
 
   glandular:
     overlapping_ratio_min: 0.30                  # P6: Limiar mínimo de sobreposição tridimensional em cluster
     favor_neoplasia_overlapping_min: 0.40        # P6: Sobreposição nuclear acentuada em AGC favor neoplasia
     ais_elongation_min: 1.80                     # P8: Alongamento nuclear acentuado em AIS (pseudoestratificação)
-    hcg_hyperchromasia_ratio_min: 1.40           # P7: Hipercromasia em grupo denso HCG
-    min_cells_for_cluster: 5
+    hcg_hyperchromasia_ratio_min: 1.40           # [RESERVADO / NÃO CONSUMIDO PELO MOTOR; usado no extrator P7]
+    min_cells_for_cluster: 5                     # [RESERVADO / NÃO CONSUMIDO PELO MOTOR; upstream usa min_upstream_cluster_cells]
 
+  # [REFERÊNCIA EXTRATOR P1-P10 / NÃO CONSUMIDO DIRETAMENTE PELO MOTOR]
   patch_and_clusters:
     min_cells_for_cluster: 5
     nuclear_overlapping_ratio_min: 0.30          # P6: Sobreposição nuclear tridimensional

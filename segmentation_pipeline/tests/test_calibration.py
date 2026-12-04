@@ -37,7 +37,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from calibration import LabPrior, SlideCalibration, SlideCalibrator, measure_patch_background
-from extract import Patch, patches_to_json
+from extract import Patch, patches_to_json, validate_slide_input_payload
 
 
 def _write_yolo_polys(lbl_path: Path, cytos, nucs, w: int, h: int) -> None:
@@ -266,7 +266,25 @@ def test_reference_cell_and_hsil_rescue():
         wsi_cal = patches_to_json(patches, slide_id="WSI_1", calibrate=True)
         assert len(wsi_legacy["cells"]) == len(wsi_cal["cells"])
         assert "microns_per_pixel" not in wsi_legacy
+        assert "calibration_source" not in wsi_legacy
         assert abs(wsi_cal["microns_per_pixel"] - mpp) < 1e-9
+        # P0.2: Handshake WSI explícito no JSON combinado e por patch
+        assert wsi_cal["calibration_source"] == "external_wsi"
+        assert wsi_cal["measurement_unit"] == "um2"
+        assert wsi_cal["rule_profile"] == "upstream_calibrated"
+        assert wsi_cal["reference_a_um2"] > 0
+        assert wsi_cal["reference_od"] > 0
+        assert wsi_cal["reference_entropy"] > 0
+        assert wsi_cal["reference_cells_count"] == 12
+        assert isinstance(wsi_cal["calibration_qc_flags"], list)
+        assert validate_slide_input_payload(wsi_cal) == [], validate_slide_input_payload(wsi_cal)
+        assert cal_json["calibration_source"] == "external_wsi"
+        assert cal_json["measurement_unit"] == "um2"
+        assert cal_json["reference_od"] > 0
+        assert validate_slide_input_payload(cal_json) == []
+        # P1.5(5): verifica emissão e validação de cv_od
+        assert all("cv_od" in c and (c["cv_od"] is None or c["cv_od"] >= 0) for c in wsi_cal["cells"])
+        assert any(c["cv_od"] is not None and c["cv_od"] > 0 for c in wsi_cal["cells"])
         # Na versão calibrada, a LSIL gigante de k=0 NÃO é marcada como is_reference_candidate
         lsil_cells_cal = [c for c in wsi_cal["cells"] if c["area_nuclear"] > 100.0]
         assert len(lsil_cells_cal) == 1 and not lsil_cells_cal[0]["is_reference_candidate"]
@@ -493,6 +511,55 @@ def test_flat_field_and_black_level_fase2b():
               f"calibrado=({od_cal_center:.4f}, {od_cal_corner:.4f})")
 
 
+def _ellipse_poly(cx: float, cy: float, rx: float, ry: float, angle_rad: float = 0.0, n_pts: int = 24) -> np.ndarray:
+    ang = np.linspace(0, 2 * np.pi, n_pts, endpoint=False)
+    x0 = rx * np.cos(ang)
+    y0 = ry * np.sin(ang)
+    ca, sa = math.cos(angle_rad), math.sin(angle_rad)
+    return np.column_stack([cx + x0 * ca - y0 * sa, cy + x0 * sa + y0 * ca])
+
+
+def test_palisading_orientation_coherence_and_mpp0_handshake():
+    print("\n== 7. P0.2/P0.3: Handshake WSI mpp=0 e Coerência de Orientação em has_palisading ==")
+    h, w = 320, 320
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_p = Path(tmp)
+
+        # Cluster A: 4 núcleos alongados (rx=20, ry=8 -> aspect >= 2.0) com orientações paralelas (coerência R ~ 1.0 >= 0.65)
+        img_a = np.full((h, w, 3), 240, dtype=np.uint8)
+        cytos_a, nucs_a = [], []
+        for idx, (cx, cy) in enumerate([(100, 120), (145, 120), (190, 120), (235, 120)]):
+            cytos_a.append(_circle_poly(cx, cy, 24))
+            nucs_a.append(_ellipse_poly(cx, cy, rx=20, ry=8, angle_rad=0.2))
+        ip_a, lp_a = tmp_p / "aligned.png", tmp_p / "aligned.txt"
+        Image.fromarray(img_a).save(ip_a)
+        _write_yolo_polys(lp_a, cytos_a, nucs_a, w, h)
+        pt_a = Patch(ip_a, lp_a, (0, 0), mpp=0, warn_no_mpp=False)
+        cal_a = SlideCalibrator().fit([pt_a], slide_id="MPP0_ALIGNED")
+        payload_a = patches_to_json([pt_a], slide_id="MPP0_ALIGNED", calibration=cal_a)
+        assert payload_a["measurement_unit"] == "px2"
+        assert "no_mpp_scale_uncalibrated" in payload_a["calibration_qc_flags"]
+        assert validate_slide_input_payload(payload_a) == []
+        assert len(payload_a["clusters"]) == 1
+        assert payload_a["clusters"][0]["has_palisading"] is True
+
+        # Cluster B: 4 núcleos igualmente alongados (rx=20, ry=8), mas com orientações ortogonais (0, pi/2, 0, pi/2 -> R ~ 0 < 0.65)
+        cytos_b, nucs_b = [], []
+        angles_b = [0.0, math.pi / 2.0, 0.0, math.pi / 2.0]
+        for (cx, cy), ang in zip([(100, 120), (145, 120), (190, 120), (235, 120)], angles_b):
+            cytos_b.append(_circle_poly(cx, cy, 24))
+            nucs_b.append(_ellipse_poly(cx, cy, rx=20, ry=8, angle_rad=ang))
+        ip_b, lp_b = tmp_p / "orthogonal.png", tmp_p / "orthogonal.txt"
+        Image.fromarray(img_a).save(ip_b)
+        _write_yolo_polys(lp_b, cytos_b, nucs_b, w, h)
+        pt_b = Patch(ip_b, lp_b, (0, 0), mpp=0.25)
+        payload_b = pt_b.to_json(slide_id="ORTHOGONAL")
+        assert len(payload_b["clusters"]) == 1
+        assert payload_b["clusters"][0]["nuclear_elongation_ratio"] >= 1.50
+        assert payload_b["clusters"][0]["has_palisading"] is False
+        print("  [OK] has_palisading exige coerência de orientação R >= 0.65 e len >= 3; handshake mpp=0 válido.")
+
+
 if __name__ == "__main__":
     test_clean_glass_background()
     test_hierarchical_i0_regimes()
@@ -500,4 +567,5 @@ if __name__ == "__main__":
     test_entropy_and_od_clamping_fase2a()
     test_mpp0_hardening_and_p9_p10()
     test_flat_field_and_black_level_fase2b()
+    test_palisading_orientation_coherence_and_mpp0_handshake()
     print("\nTodos os testes sintéticos de calibração WSI (Fases 1 e 2) passaram com sucesso!")

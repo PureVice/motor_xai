@@ -5,6 +5,7 @@ from mappings.inca_mapping import (
     REACTIVE_CHANGES_INCA_MAP,
     map_bethesda_category_to_inca,
     map_bethesda_list_to_inca,
+    format_endometrial_cell_note_inca,
 )
 
 __all__ = [
@@ -13,4 +14,5 @@ __all__ = [
     "REACTIVE_CHANGES_INCA_MAP",
     "map_bethesda_category_to_inca",
     "map_bethesda_list_to_inca",
+    "format_endometrial_cell_note_inca",
 ]

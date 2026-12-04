@@ -33,19 +33,23 @@ import statistics
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
 from engine.rules_engine import BethesdaDeterministicRuleEngine
-from schemas.models import SlideInputData
+from schemas.models import GlandularBethesdaCategory, SlideInputData
 
 
 # Ordem canônica de gravidade escamosa no Sistema Bethesda (0 a 5)
 CANONICAL_CLASSES: List[str] = ["NILM", "ASC-US", "LSIL", "ASC-H", "HSIL", "CEC"]
 ORDINAL_MAP: Dict[str, int] = {c: idx for idx, c in enumerate(CANONICAL_CLASSES)}
 ORDINAL_MAP["HSIL com características suspeitas de invasão"] = ORDINAL_MAP["HSIL"]
+
+GLANDULAR_CATEGORIES: Set[str] = {
+    c.value for c in GlandularBethesdaCategory if c != GlandularBethesdaCategory.NILM
+}
 
 CSV_LABEL_TO_CANONICAL: Dict[str, str] = {
     "Negative for intraepithelial lesion": "NILM",
@@ -57,24 +61,54 @@ CSV_LABEL_TO_CANONICAL: Dict[str, str] = {
 }
 
 
-def normalize_engine_category(cat: str) -> str:
-    """Normaliza variantes de subcategoria escamosa para as 6 classes do CRIC."""
+def is_glandular_category(cat: str) -> bool:
+    """Indica se a categoria pertence à linhagem glandular (AGC / AIS / Adenocarcinoma)."""
+    return (cat in GLANDULAR_CATEGORIES) or cat.startswith(("AGC", "AIS", "Adenocarcinoma"))
+
+
+def normalize_squamous_category(cat: str) -> Optional[str]:
+    """Normaliza variantes da linhagem escamosa para as 6 classes do CRIC; retorna None para não-escamosas."""
     if cat == "HSIL com características suspeitas de invasão":
         return "HSIL"
     if cat in ORDINAL_MAP:
         return cat
-    return "NILM"
+    return None
+
+
+def normalize_engine_category(cat: str) -> Optional[str]:
+    """Compatibilidade: delega para `normalize_squamous_category` sem silenciar categorias não-escamosas como NILM."""
+    return normalize_squamous_category(cat)
+
+
+def separate_squamous_and_glandular(
+    categories: List[str]
+) -> Tuple[List[str], List[str], List[str]]:
+    """Separa categorias em (escamosas_normalizadas, glandulares_brutas, outras_nao_escamosas)."""
+    squamous: List[str] = []
+    glandular: List[str] = []
+    other: List[str] = []
+    for cat in categories:
+        sq = normalize_squamous_category(cat)
+        if sq is not None:
+            squamous.append(sq)
+        elif is_glandular_category(cat):
+            glandular.append(cat)
+        else:
+            other.append(cat)
+    return squamous, glandular, other
 
 
 def aggregate_bethesda_slide_categories(cell_categories: List[str]) -> Tuple[str, List[str]]:
     """
-    Aplica as Regras Formais R1, R2 e R3 do Sistema Bethesda às classes das células presentes no JSON:
+    Aplica as Regras Formais R1, R2 e R3 do Sistema Bethesda à projeção escamosa das categorias:
       - Retorna (max_severity_single_class, canonical_bethesda_set_list)
+      - Categorias glandulares/não-escamosas são separadas e não são convertidas em "NILM" na
+        normalização individual; na ausência de achado escamoso anormal, a projeção escamosa é NILM.
     """
     if not cell_categories:
         return "NILM", ["NILM"]
 
-    norm_cats = [normalize_engine_category(c) for c in cell_categories]
+    norm_cats, _, _ = separate_squamous_and_glandular(cell_categories)
     active_set = set(norm_cats) - {"NILM"}
     if not active_set:
         return "NILM", ["NILM"]
@@ -454,7 +488,9 @@ def extract_stage2_cell_predictions(
             mapped_s2 = "LSIL"
             mapped_s3 = "LSIL" if "LSIL" in confirmed_values else "ASC-US"
         else:
-            mapped_s2 = normalize_engine_category(cat_str)
+            mapped_s2 = normalize_squamous_category(cat_str)
+            if mapped_s2 is None:
+                raise ValueError(f"Categoria escamosa inesperada no Estágio 2: '{cat_str}'")
             mapped_s3 = mapped_s2
 
         if ORDINAL_MAP.get(mapped_s2, 0) >= ORDINAL_MAP.get(stage2_preds.get(cid, "NILM"), 0):
@@ -495,6 +531,9 @@ def run_matched_morphometry_evaluation() -> Dict[str, Any]:
     matching_distances: List[float] = []
     filtered_csv_rows: List[Dict[str, Any]] = []
     slide_records: List[Dict[str, Any]] = []
+    glandular_fp_slides: List[Dict[str, Any]] = []
+    glandular_fp_by_category: Dict[str, int] = defaultdict(int)
+    other_non_squamous_slides: List[Dict[str, Any]] = []
 
     morpho_by_true_class: Dict[str, Dict[str, List[float]]] = {
         c: defaultdict(list) for c in CANONICAL_CLASSES
@@ -511,7 +550,8 @@ def run_matched_morphometry_evaluation() -> Dict[str, Any]:
 
         # Executa o motor sobre o JSON da lâmina
         report = engine.evaluate_slide(raw_slide)
-        pred_cats_raw = report.interpretation.bethesda_categories
+        pred_cats_raw = list(report.interpretation.bethesda_categories)
+        _, glandular_cats, other_non_sq_cats = separate_squamous_and_glandular(pred_cats_raw)
         pred_max_cat, pred_canonical_set = aggregate_bethesda_slide_categories(pred_cats_raw)
         pred_ord = ORDINAL_MAP[pred_max_cat]
 
@@ -586,7 +626,27 @@ def run_matched_morphometry_evaluation() -> Dict[str, Any]:
         y_true_slide_ord.append(gt_json_ord)
         y_pred_slide_ord.append(pred_ord)
 
-        if set(pred_canonical_set) == set(gt_json_canonical_set):
+        if glandular_cats:
+            for gcat in glandular_cats:
+                glandular_fp_by_category[gcat] += 1
+            glandular_fp_slides.append({
+                "slide_id": slide_id,
+                "cric_image_id": csv_cells[0]["image_id"],
+                "cric_gt_max_class": gt_json_max_cat,
+                "squamous_projected_class": pred_max_cat,
+                "glandular_predicted_categories": glandular_cats,
+                "engine_predicted_raw_categories": pred_cats_raw,
+            })
+        if other_non_sq_cats:
+            other_non_squamous_slides.append({
+                "slide_id": slide_id,
+                "cric_image_id": csv_cells[0]["image_id"],
+                "cric_gt_max_class": gt_json_max_cat,
+                "other_non_squamous_categories": other_non_sq_cats,
+                "engine_predicted_raw_categories": pred_cats_raw,
+            })
+
+        if set(pred_canonical_set) == set(gt_json_canonical_set) and not glandular_cats and not other_non_sq_cats:
             exact_set_match_count += 1
         if pred_max_cat in set(json_matched_true_cats):
             pred_in_slide_cell_classes_count += 1
@@ -601,9 +661,14 @@ def run_matched_morphometry_evaluation() -> Dict[str, Any]:
             "cric_gt_unique_cell_classes": ";".join(sorted(set(json_matched_true_cats), key=lambda c: ORDINAL_MAP[c])),
             "engine_predicted_class": pred_max_cat,
             "engine_predicted_raw_categories": ";".join(pred_cats_raw),
+            "has_glandular_false_positive": bool(glandular_cats),
+            "glandular_fp_categories": ";".join(glandular_cats),
             "exact_match": (pred_ord == gt_json_ord),
             "pred_class_present_among_json_cells": (pred_max_cat in set(json_matched_true_cats)),
         })
+
+    glandular_fp_count = len(glandular_fp_slides)
+    glandular_fp_rate = round(glandular_fp_count / len(morf_files), 4) if morf_files else 0.0
 
     # Métricas Visão A: Lâmina / JSON (somente células contidas nos 400 JSONs)
     slide_metrics = compute_multiclass_metrics(y_true_slide_ord, y_pred_slide_ord, CANONICAL_CLASSES)
@@ -611,6 +676,9 @@ def run_matched_morphometry_evaluation() -> Dict[str, Any]:
     slide_metrics["exact_bethesda_set_match_rate"] = round(exact_set_match_count / len(morf_files), 4)
     slide_metrics["pred_present_in_json_cells_count"] = pred_in_slide_cell_classes_count
     slide_metrics["pred_present_in_json_cells_rate"] = round(pred_in_slide_cell_classes_count / len(morf_files), 4)
+    slide_metrics["glandular_false_positives_count"] = glandular_fp_count
+    slide_metrics["glandular_false_positives_rate"] = glandular_fp_rate
+    slide_metrics["glandular_false_positive_slides"] = glandular_fp_slides
     slide_metrics["binary_cutoffs"] = [
         compute_binary_cutoff_metrics(y_true_slide_ord, y_pred_slide_ord, 1, "Corte 1: Triagem (>= ASC-US vs. NILM)"),
         compute_binary_cutoff_metrics(y_true_slide_ord, y_pred_slide_ord, 2, "Corte 2: Lesão Intraepitelial (>= LSIL vs. < LSIL)"),
@@ -668,7 +736,15 @@ def run_matched_morphometry_evaluation() -> Dict[str, Any]:
             "strict_inside_bbox_cells_count": len(y_true_cell_strict_ord),
             "strict_inside_bbox_rate": round(len(y_true_cell_strict_ord) / len(filtered_csv_rows), 4),
             "median_centroid_distance_px": round(statistics.median(matching_distances), 2),
+            "glandular_false_positives_count": glandular_fp_count,
+            "glandular_false_positives_rate": glandular_fp_rate,
         },
+        "glandular_false_positives_count": glandular_fp_count,
+        "glandular_false_positives_rate": glandular_fp_rate,
+        "glandular_false_positives_by_category": dict(glandular_fp_by_category),
+        "glandular_false_positive_slides": glandular_fp_slides,
+        "other_non_squamous_categories_count": len(other_non_squamous_slides),
+        "other_non_squamous_category_slides": other_non_squamous_slides,
         "slide_level_matched_json_only": slide_metrics,
         "cell_level_stage2_matched_json_only": cell_s2_metrics,
         "cell_level_stage3_matched_json_only": cell_s3_metrics,
@@ -765,6 +841,10 @@ def generate_markdown_report(results: Dict[str, Any]) -> str:
     cs3 = results["cell_level_stage3_matched_json_only"]
     cstrict = results["cell_level_strict_inside_bbox_only"]
     morph = results["morphometry_distribution_by_true_cric_class"]
+    glandular_fp_count = results.get("glandular_false_positives_count", 0)
+    glandular_fp_rate = results.get("glandular_false_positives_rate", 0.0)
+    glandular_fp_by_cat = results.get("glandular_false_positives_by_category", {})
+    glandular_fp_slides = results.get("glandular_false_positive_slides", [])
 
     lines: List[str] = [
         "# Relatório de Avaliação Estatística Restrita aos 400 JSONs de Morfometria vs. Classes Correspondentes no CSV Original CRIC",
@@ -774,6 +854,7 @@ def generate_markdown_report(results: Dict[str, Any]) -> str:
         f"- **Arquivos Avaliados**: `{meta['total_morphometry_jsons']}` JSONs em `{meta['morphometry_dir']}`",
         f"- **Células Selecionadas no CSV Original (`{meta['csv_ground_truth_path']}`)**: Foram filtradas **somente as `{meta['total_matched_cells_in_jsons']}` células que estão contidas nos 400 JSONs de morfometria** (pareamento injetivo 1-para-1 entre a `BoundingBox` de cada célula do JSON e as coordenadas `nucleus_x, nucleus_y` do CSV original).",
         f"- **Subconjunto Estrito In-BBox**: `{meta['strict_inside_bbox_cells_count']}/{meta['total_matched_cells_in_jsons']}` células (`{meta['strict_inside_bbox_rate']*100:.2f}%`) possuem o ponto nuclear `(nucleus_x, nucleus_y)` estritamente dentro da `BoundingBox` (distância mediana ao centroide = `{meta['median_centroid_distance_px']} px`).",
+        f"- **Falsos Positivos Glandulares (`glandular_false_positives_count`)**: `{glandular_fp_count}/{meta['total_morphometry_jsons']}` lâminas (`{glandular_fp_rate*100:.2f}%`)",
         "- **CSV Filtrado Exportado**: `tests/cric_csv_evaluation/results/cric_filtered_morphometry_cells.csv`",
         "",
         "---",
@@ -867,6 +948,33 @@ def generate_markdown_report(results: Dict[str, Any]) -> str:
             f"`{mc['classic_hpv_cytopathy_rate']*100:.1f}%` |"
         )
 
+    lines.extend([
+        "",
+        "---",
+        "",
+        "## 7. Rastreamento Explícito de Falsos Positivos Glandulares (`glandular_false_positives_count` / `glandular_false_positive_slides`)",
+        "",
+        f"- **Total de lâminas CRIC com emissão glandular (`glandular_false_positives_count`)**: `{glandular_fp_count}/{meta['total_morphometry_jsons']}` (`{glandular_fp_rate*100:.2f}%`)",
+    ])
+    if glandular_fp_by_cat:
+        cat_summary = ", ".join(f"`{k}`: {v}" for k, v in sorted(glandular_fp_by_cat.items()))
+        lines.append(f"- **Distribuição por categoria glandular**: {cat_summary}")
+    if glandular_fp_slides:
+        lines.extend([
+            "",
+            "| Slide ID | CRIC Image ID | GT Escamoso CRIC | Projeção Escamosa Motor | Categorias Glandulares Emitidas | Categorias Brutas do Motor |",
+            "| :--- | :---: | :---: | :---: | :--- | :--- |",
+        ])
+        for item in glandular_fp_slides:
+            g_str = "; ".join(item["glandular_predicted_categories"])
+            raw_str = "; ".join(item["engine_predicted_raw_categories"])
+            lines.append(
+                f"| `{item['slide_id']}` | {item['cric_image_id']} | `{item['cric_gt_max_class']}` | "
+                f"`{item['squamous_projected_class']}` | `{g_str}` | `{raw_str}` |"
+            )
+    else:
+        lines.append("- **Lâminas afetadas (`glandular_false_positive_slides`)**: Nenhuma lâmina apresentou falso-positivo glandular.")
+
     return "\n".join(lines) + "\n"
 
 
@@ -912,6 +1020,7 @@ def main() -> None:
     print(f"  • Total de JSONs de Morfometria Avaliados:      {meta['total_morphometry_jsons']} JSONs ({meta['morphometry_dir']})")
     print(f"  • Células dos JSONs Selecionadas no CSV (1:1):  {meta['total_matched_cells_in_jsons']} células (descartadas as 8.310 células sem morfometria)")
     print(f"  • Células Estritamente Dentro da BBox:          {meta['strict_inside_bbox_cells_count']}/{meta['total_matched_cells_in_jsons']} ({meta['strict_inside_bbox_rate']*100:.2f}%)")
+    print(f"  • Falsos Positivos Glandulares (Lâminas CRIC):  {results['glandular_false_positives_count']}/{meta['total_morphometry_jsons']} ({results['glandular_false_positives_rate']*100:.2f}%)")
 
     _print_level_block(
         "VISÃO A — POR LÂMINA / JSON (N = 400 JSONs | Ground Truth = Apenas Células Contidas no JSON)",

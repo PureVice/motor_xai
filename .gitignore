@@ -8,3 +8,6 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Plugin motor-xai-squad (local, nao versionar; inclui logs dos agentes)
+.agents/plugins/motor-xai-squad/

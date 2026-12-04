@@ -193,7 +193,11 @@ class CellInstance(BaseModel):
     )
     chromatin_entropy: float = Field(
         default=2.5, ge=0.0,
-        description="M4. Entropia da cromatina En (GLCM ou CV_OD = sigma_OD / ODn)"
+        description="M4. Entropia da cromatina En (GLCM ou histograma)"
+    )
+    cv_od: Optional[float] = Field(
+        default=None, ge=0.0,
+        description="M4 (complementar). Coeficiente de variação da densidade óptica nuclear (sigma_OD / ODn)"
     )
     area_cell: Optional[float] = Field(
         default=None, gt=0,
@@ -535,6 +539,42 @@ class SlideInputData(BaseModel):
         gt=0,
         description="Fator opcional de escala espacial (µm/pixel) para converter áreas em px² para µm²"
     )
+    measurement_unit: Optional[str] = Field(
+        default=None,
+        description="Unidade espacial explícita das áreas de entrada: 'um2' ou 'px2'"
+    )
+    rule_profile: Optional[str] = Field(
+        default=None,
+        description="Perfil explícito de regras: 'standard_bethesda' ou 'upstream_calibrated'"
+    )
+    calibration_source: Optional[str] = Field(
+        default=None,
+        description="Origem da calibração externa (ex.: 'external_wsi', 'external_patch', None)"
+    )
+    reference_a_um2: Optional[float] = Field(
+        default=None,
+        gt=0,
+        description="A_ref pré-calibrado (na unidade indicada por measurement_unit)"
+    )
+    reference_od: Optional[float] = Field(
+        default=None,
+        gt=0,
+        description="OD_ref pré-calibrado (canal vermelho)"
+    )
+    reference_entropy: Optional[float] = Field(
+        default=None,
+        gt=0,
+        description="E_ref pré-calibrado"
+    )
+    reference_cells_count: Optional[int] = Field(
+        default=None,
+        ge=0,
+        description="Número de células intermediárias usadas na calibração externa"
+    )
+    calibration_qc_flags: List[str] = Field(
+        default_factory=list,
+        description="Alertas QC de calibração externa (ex.: no_mpp_scale_uncalibrated, low_background)"
+    )
     is_rejected: bool = Field(default=False, description="Amostra rejeitada no recebimento")
     rejection_reason: Optional[str] = Field(default=None, description="Motivo declarado da rejeição")
     is_broken: bool = Field(default=False, description="Lâmina quebrada/danificada de forma irreparável")
@@ -667,6 +707,10 @@ class InternalCalibrationSummary(BaseModel):  # noqa: D101
     calibration_method: str = Field(
         default="strict_internal_intermediate_reference",
         description="Método adotado no Estágio 1 (referência estrita, reduzida, fallback µm² ou fallback legado px²)"
+    )
+    qc_flags: List[str] = Field(
+        default_factory=list,
+        description="Alertas e marcadores QC da calibração (incluindo flags externas WSI quando presentes)"
     )
 
 

@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentInputData = null;
 
   // Elementos do DOM - Cabeçalho e Presets
+  const engineVersionBadge = document.getElementById("engine-version-badge");
   const serverStatusText = document.getElementById("server-status-text");
   const btnQuickEvaluate = document.getElementById("btn-quick-evaluate");
   const presetsContainer = document.getElementById("presets-container");
@@ -317,6 +318,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // RENDERIZAÇÃO DO LAUDO E COMPONENTES VISUAIS
   // ============================================================================
   function renderDiagnosticReport(report, inputData) {
+    // Versão dinâmica do motor
+    if (engineVersionBadge && report.audit_log?.engine_version) {
+      engineVersionBadge.textContent = `v${report.audit_log.engine_version}`;
+    }
+
     // 1. Banner Principal
     reportSlideId.textContent = report.slide_id || "WSI_SEM_ID";
 
@@ -365,20 +371,35 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 2. Dashboard de Calibração e Qualidade da Amostra
+    const hasCalibration = Boolean(report.audit_log?.calibration);
     const calib = report.audit_log?.calibration || {};
-    valAref.innerHTML = `${(calib.median_nuclear_area_um2 || 35.0).toFixed(1)} <span class="metric-unit">µm²</span>`;
-    infoAref.textContent = calib.is_fallback_used ? "Calibração teórica (Fallback)" : `${calib.reference_cells_count || 0} células referência`;
+    const calibUnit = calib.calibration_unit === "px2" ? "px²" : "µm²";
+    if (hasCalibration) {
+      valAref.innerHTML = `${Number(calib.median_nuclear_area_um2 ?? 35.0).toFixed(1)} <span class="metric-unit">${escapeHtml(calibUnit)}</span>`;
+      infoAref.textContent = calib.is_fallback_used
+        ? `Calibração teórica (Fallback ${calibUnit})`
+        : `${calib.reference_cells_count ?? 0} células referência`;
+      valOdref.innerHTML = `${Number(calib.median_optical_density ?? 1.0).toFixed(2)} <span class="metric-unit">OD</span>`;
+      valEref.innerHTML = `${Number(calib.median_chromatin_entropy ?? 2.45).toFixed(2)} <span class="metric-unit">GLCM</span>`;
+    } else {
+      valAref.innerHTML = `— <span class="metric-unit">${escapeHtml(calibUnit)}</span>`;
+      infoAref.textContent = "Calibração não executada (amostra rejeitada)";
+      valOdref.innerHTML = `— <span class="metric-unit">OD</span>`;
+      valEref.innerHTML = `— <span class="metric-unit">GLCM</span>`;
+    }
 
-    valOdref.innerHTML = `${(calib.median_optical_density || 1.0).toFixed(2)} <span class="metric-unit">OD</span>`;
-    valEref.innerHTML = `${(calib.median_chromatin_entropy || 2.45).toFixed(2)} <span class="metric-unit">GLCM</span>`;
-
-    // Celularidade
-    const cellularity = inputData.squamous_cellularity_count || 0;
-    valCellularity.textContent = cellularity.toLocaleString();
-    const cellPercent = Math.min(100, Math.round((cellularity / 5000) * 100));
+    // Celularidade (8.000 para Convencional / CPS; 5.000 para Meio Líquido / fallback)
+    const specimenTypeStr = String(report.specimen_type || "");
+    const minCellularity = specimenTypeStr.toLowerCase().includes("convencional") ? 8000 : 5000;
+    const minCellularityLabel = minCellularity.toLocaleString("pt-BR");
+    const cellularity = Number(inputData.squamous_cellularity_count ?? 0);
+    valCellularity.textContent = cellularity.toLocaleString("pt-BR");
+    const cellPercent = Math.min(100, Math.round((cellularity / minCellularity) * 100));
     cellularityProgressBar.style.width = `${cellPercent}%`;
-    cellularityProgressBar.className = `progress-bar ${cellularity >= 5000 ? "progress-green" : "progress-amber"}`;
-    infoCellularity.textContent = cellularity >= 5000 ? "Adequada (≥ 5.000 células)" : "Abaixo do limiar normativo (< 5.000)";
+    cellularityProgressBar.className = `progress-bar ${cellularity >= minCellularity ? "progress-green" : "progress-amber"}`;
+    infoCellularity.textContent = cellularity >= minCellularity
+      ? `Adequada (≥ ${minCellularityLabel} células)`
+      : `Abaixo do limiar normativo (< ${minCellularityLabel})`;
 
     // Obscurecimento
     const obscuration = inputData.obscuration_percentage || 0;
@@ -435,19 +456,31 @@ document.addEventListener("DOMContentLoaded", () => {
     if (report.interpretation.squamous_findings?.length > 0) {
       const div = document.createElement("div");
       div.className = "lineage-group";
-      div.innerHTML = `<strong>Linhagem Escamosa:</strong> ${report.interpretation.squamous_findings.join(", ")}`;
+      div.innerHTML = `<strong>Linhagem Escamosa:</strong> ${escapeHtml(report.interpretation.squamous_findings.join(", "))}`;
       blockLineageDetails.appendChild(div);
     }
     if (report.interpretation.glandular_findings?.length > 0) {
       const div = document.createElement("div");
       div.className = "lineage-group";
-      div.innerHTML = `<strong>Linhagem Glandular:</strong> ${report.interpretation.glandular_findings.join(", ")}`;
+      div.innerHTML = `<strong>Linhagem Glandular:</strong> ${escapeHtml(report.interpretation.glandular_findings.join(", "))}`;
+      blockLineageDetails.appendChild(div);
+    }
+    if (report.interpretation.other_malignant_findings?.length > 0) {
+      const div = document.createElement("div");
+      div.className = "lineage-group text-rose";
+      div.innerHTML = `<strong>Outras Neoplasias Malignas:</strong> ${escapeHtml(report.interpretation.other_malignant_findings.join(", "))}`;
       blockLineageDetails.appendChild(div);
     }
     if (report.interpretation.endometrial_cells_finding) {
       const div = document.createElement("div");
       div.className = "lineage-group text-amber";
-      div.innerHTML = `<strong>Achado Endometrial (≥ 45 anos):</strong> ${report.interpretation.endometrial_cells_finding}`;
+      div.innerHTML = `<strong>Achado Endometrial (≥ 45 anos):</strong> ${escapeHtml(report.interpretation.endometrial_cells_finding)}`;
+      blockLineageDetails.appendChild(div);
+    }
+    if (report.interpretation.post_hysterectomy_glandular_finding) {
+      const div = document.createElement("div");
+      div.className = "lineage-group";
+      div.innerHTML = `<strong>Células Glandulares Pós-Histerectomia:</strong> ${escapeHtml(report.interpretation.post_hysterectomy_glandular_finding)}`;
       blockLineageDetails.appendChild(div);
     }
 
@@ -465,18 +498,18 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       if (organisms.length > 0) {
         const p = document.createElement("p");
-        p.innerHTML = `<strong>Microrganismos Identificados:</strong> ${organisms.join(", ")}`;
+        p.innerHTML = `<strong>Microrganismos Identificados:</strong> ${escapeHtml(organisms.join(", "))}`;
         blockQualifiersContent.appendChild(p);
       }
       if (reactives.length > 0) {
         const p = document.createElement("p");
-        p.innerHTML = `<strong>Alterações Reativas / Reparativas:</strong> ${reactives.join(", ")}`;
+        p.innerHTML = `<strong>Alterações Reativas / Reparativas:</strong> ${escapeHtml(reactives.join(", "))}`;
         blockQualifiersContent.appendChild(p);
       }
       if (warnings.length > 0) {
         const p = document.createElement("p");
         p.className = "text-rose";
-        p.innerHTML = `<strong>Alertas de Diagnóstico Diferencial:</strong> ${warnings.join("; ")}`;
+        p.innerHTML = `<strong>Alertas de Diagnóstico Diferencial:</strong> ${escapeHtml(warnings.join("; "))}`;
         blockQualifiersContent.appendChild(p);
       }
     }
@@ -510,27 +543,45 @@ document.addEventListener("DOMContentLoaded", () => {
       cells.forEach((cell) => {
         const tr = document.createElement("tr");
 
-        const m1 = cell.area_nuclear ?? 0;
-        const d1 = cell.area_relative ?? (m1 / A_ref);
-        const d2 = cell.nc_ratio ?? (cell.area_cell ? m1 / cell.area_cell : 0);
-        const m2 = cell.solidity ?? 0;
-        const d4 = cell.hyperchromasia_index ?? (cell.optical_density_mean && cell.optical_density_std ? (cell.optical_density_mean * cell.optical_density_std) / OD_ref : 0);
-        const d3 = cell.optical_density_relative ?? ((cell.optical_density_mean ?? 1.0) / OD_ref);
-        const d5 = cell.chromatin_entropy_relative ?? ((cell.chromatin_entropy ?? 2.45) / E_ref);
-        const m6 = cell.num_nuclei ?? 1;
-        const d7 = cell.has_perinuclear_halo ?? false;
+        const m1 = Number(cell.area_nuclear ?? 0);
+        const d1 = Number(cell.ratio_area_normalized ?? (A_ref > 0 ? m1 / A_ref : 0));
+        const m2 = Number(cell.solidity ?? 0.95);
+        const m6 = Number(cell.num_nuclei ?? 1);
+
+        // Núcleos órfãos (nc_ratio === null && !cell.area_cell) não possuem citoplasma
+        let d2 = null;
+        if (cell.nc_ratio !== null && cell.nc_ratio !== undefined) {
+          d2 = Number(cell.nc_ratio);
+        } else if (cell.area_cell) {
+          const ac = Number(cell.area_cell);
+          const rawNc = (m1 * m6) / ac;
+          d2 = rawNc <= 1.0 ? rawNc : (m1 / ac);
+        } else if (cell.area_cytoplasmic !== null && cell.area_cytoplasmic !== undefined) {
+          const ac = m1 + Number(cell.area_cytoplasmic);
+          if (ac > 0) {
+            const rawNc = (m1 * m6) / ac;
+            d2 = rawNc <= 1.0 ? rawNc : (m1 / ac);
+          }
+        }
+
+        const d4 = Number(cell.irregularity_contour ?? Math.max(0, 1 - m2));
+        const d3 = Number(cell.ratio_od_normalized ?? ((cell.optical_density_mean ?? 1.0) / OD_ref));
+        const d5 = Number(cell.ratio_entropy_normalized ?? ((cell.chromatin_entropy ?? 2.45) / E_ref));
+        const d7 = Boolean(cell.has_perinuclear_halo);
 
         // Destaque visual caso apresente critérios de alto grau ou atipia
-        let isAtypical = d1 >= 2.0 || d2 >= 0.5 || d4 >= 0.5;
+        const isAtypical = d1 >= 2.5 || (d2 !== null && d2 >= 0.5) || d4 >= 0.12;
+        const ncText = d2 === null ? "—" : `${(d2 * 100).toFixed(1)}%`;
+        const ncClass = d2 !== null && d2 >= 0.5 ? "text-rose bold-text" : (d2 === null ? "text-muted" : "");
 
         tr.innerHTML = `
           <td class="font-mono ${isAtypical ? 'highlight-cell' : ''}">${escapeHtml(cell.instance_id || "cell")}</td>
           <td class="font-mono text-muted">${escapeHtml(cell.patch_id || "-")}</td>
           <td>${m1.toFixed(1)}</td>
           <td class="${d1 >= 2.5 ? 'text-amber bold-text' : ''}">${d1.toFixed(2)}x</td>
-          <td class="${d2 >= 0.5 ? 'text-rose bold-text' : ''}">${(d2 * 100).toFixed(1)}%</td>
+          <td class="${ncClass}">${ncText}</td>
           <td>${m2.toFixed(3)}</td>
-          <td>${d4.toFixed(2)}</td>
+          <td class="${d4 >= 0.12 ? 'text-amber bold-text' : ''}">${d4.toFixed(3)}</td>
           <td>${d3.toFixed(2)}x</td>
           <td>${d5.toFixed(2)}x</td>
           <td>${m6 > 1 ? `<span class="badge badge-sm badge-amber">${m6}</span>` : m6}</td>
@@ -547,16 +598,18 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       clusters.forEach((cl) => {
         const tr = document.createElement("tr");
+        const numCells = Number(cl.num_cells ?? 0);
+        const overlapRatio = Number(cl.nuclear_overlapping_ratio ?? 0);
         tr.innerHTML = `
           <td class="font-mono">${escapeHtml(cl.cluster_id || "cl")}</td>
           <td class="font-mono text-muted">${escapeHtml(cl.patch_id || "-")}</td>
-          <td>${cl.cell_count || 0}</td>
-          <td>${(cl.overlapping_ratio || 0).toFixed(2)}</td>
+          <td>${numCells}</td>
+          <td>${overlapRatio.toFixed(2)}</td>
           <td>${cl.is_hyperchromatic_crowded_group ? `<span class="badge badge-sm badge-asch">Sim (HCG)</span>` : `<span class="text-muted">Não</span>`}</td>
-          <td>${cl.honeycomb_loss_detected ? `<span class="badge badge-sm badge-glandular">Perda Favo</span>` : `<span class="text-muted">Normal</span>`}</td>
-          <td>${cl.rosettes_detected ? `<span class="badge badge-sm badge-glandular">Sim</span>` : `<span class="text-muted">Não</span>`}</td>
-          <td>${cl.feathering_detected ? `<span class="badge badge-sm badge-glandular">Sim</span>` : `<span class="text-muted">Não</span>`}</td>
-          <td>${cl.palisading_detected ? `<span class="badge badge-sm badge-glandular">Sim</span>` : `<span class="text-muted">Não</span>`}</td>
+          <td>${cl.loss_of_honeycomb ? `<span class="badge badge-sm badge-glandular">Perda Favo</span>` : `<span class="text-muted">Normal</span>`}</td>
+          <td>${cl.has_rosettes ? `<span class="badge badge-sm badge-glandular">Sim</span>` : `<span class="text-muted">Não</span>`}</td>
+          <td>${cl.has_feathering ? `<span class="badge badge-sm badge-glandular">Sim</span>` : `<span class="text-muted">Não</span>`}</td>
+          <td>${cl.has_palisading ? `<span class="badge badge-sm badge-glandular">Sim</span>` : `<span class="text-muted">Não</span>`}</td>
         `;
         clustersTableBody.appendChild(tr);
       });
@@ -580,12 +633,13 @@ document.addEventListener("DOMContentLoaded", () => {
       item.className = "timeline-item";
 
       const stageLabels = {
-        0: "Estágio 0: Ingestão",
-        1: "Estágio 1: Calibração",
-        2: "Estágio 2: Bethesda",
-        3: "Estágio 3: Adequabilidade",
-        4: "Estágio 4: INCA",
-        5: "Estágio 5: Laudo Canônico"
+        0: "Estágio 0: Gate Pré-Analítico",
+        1: "Estágio 1: Calibração Interna",
+        2: "Estágio 2: Morfometria (2A/2B)",
+        3: "Estágio 3: Incerteza (R5) & Diferencial",
+        4: "Estágio 4: Agregação (R1–R4)",
+        5: "Estágio 5: Adequabilidade & Qualificadores",
+        6: "Estágio 6: Laudo Canônico & INCA"
       };
 
       const stageName = stageLabels[rule.stage] || `Estágio ${rule.stage}`;
@@ -594,7 +648,7 @@ document.addEventListener("DOMContentLoaded", () => {
       item.innerHTML = `
         <div class="timeline-header">
           <span class="timeline-rule-id">${escapeHtml(rule.rule_id)}</span>
-          <span class="timeline-stage-tag">${stageName}</span>
+          <span class="timeline-stage-tag">${escapeHtml(stageName)}</span>
           ${targetText ? `<span class="timeline-target">${escapeHtml(targetText)}</span>` : ''}
         </div>
         <div class="timeline-desc">
@@ -627,9 +681,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const summary = `LAUDO CITOPATOLÓGICO CERVICAL (SISTEMA BETHESDA / INCA)
 Lâmina: ${currentReport.slide_id}
 Adequabilidade: ${currentReport.adequacy.status}
-Categorização Geral: ${currentReport.general_categorization}
+Categorização Geral: ${currentReport.general_categorization || "Não aplicável / Não categorizada"}
 Interpretação: ${currentReport.interpretation.summary_narrative}
-Revisão IA: ${currentReport.ancillary_testing_and_automated_review?.automated_review || "Motor Determinístico Bethesda v2.0.0"}
+Revisão IA: ${currentReport.ancillary_testing_and_automated_review?.automated_review || "Motor Determinístico Bethesda v2.2.0"}
 Regras XAI Disparadas: ${currentReport.audit_log?.rules_fired_count || 0}`;
 
     navigator.clipboard.writeText(summary).then(() => {
@@ -653,14 +707,14 @@ Regras XAI Disparadas: ${currentReport.audit_log?.rules_fired_count || 0}`;
     if (c.includes("ASC-H")) return "badge-asch";
     if (c.includes("HSIL")) return "badge-hsil";
     if (c.includes("ASC-US")) return "badge-ascus";
-    if (c.includes("AGC") || c.includes("ADENOCARCINOMA")) return "badge-glandular";
-    if (c.includes("CARCINOMA") || c.includes("CEC")) return "badge-cec";
+    if (c.includes("AGC") || c.includes("ADENOCARCINOMA") || c === "AIS" || c.includes("(AIS)")) return "badge-glandular";
+    if (c.includes("CARCINOMA") || c.includes("CEC") || c.includes("OUTRAS NEOPLASIAS MALIGNAS")) return "badge-cec";
     if (c.includes("NILM") || c.includes("NEGATIVO")) return "badge-nilm";
     return "badge-bethesda";
   }
 
   function escapeHtml(str) {
-    if (!str) return "";
+    if (str === null || str === undefined) return "";
     return String(str)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")

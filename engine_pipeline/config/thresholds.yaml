@@ -150,7 +150,7 @@ calibrated_thresholds:
       max_intermediate_nuclear_area_um2_cric: 59.78
       max_reference_nc_ratio_px: 0.08
       min_reference_solidity_px: 0.92
-      cohort_anchor_weight_full: 0.50
+      cohort_anchor_weight_full: 0.0
       cohort_anchor_weight_partial: 0.70
 
   # Calibração Empírica Específica para a Parte Anterior do Pipeline (extract.py / CRIC em px² ou µm² com mpp=0.228)
@@ -167,6 +167,7 @@ calibrated_thresholds:
       tadpole_min_irregularity_nucleus: 0.050
       tadpole_max_circularity: 0.68
       tadpole_min_ratio_od: 1.05
+      tadpole_bypass_irregularity_cell: 0.22
       bizarre_min_obscuration_pct: 35.0
       bizarre_min_irregularity_nucleus: 0.11
       bizarre_max_circularity: 0.55

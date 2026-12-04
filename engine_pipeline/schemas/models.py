@@ -535,6 +535,30 @@ class SlideInputData(BaseModel):
         gt=0,
         description="Fator opcional de escala espacial (µm/pixel) para converter áreas em px² para µm²"
     )
+    calibration_source: Optional[str] = Field(
+        default=None,
+        description="Origem de calibração externa pré-computada (ex.: 'external_wsi', 'cohort_prior_train')"
+    )
+    reference_nuclear_area: Optional[float] = Field(
+        default=None,
+        gt=0,
+        description="Área nuclear mediana de referência A_ref pré-computada (na mesma unidade de area_nuclear)"
+    )
+    reference_optical_density: Optional[float] = Field(
+        default=None,
+        gt=0,
+        description="Densidade óptica mediana de referência OD_ref pré-computada"
+    )
+    reference_chromatin_entropy: Optional[float] = Field(
+        default=None,
+        gt=0,
+        description="Entropia de cromatina mediana de referência E_ref pré-computada"
+    )
+    reference_cells_count: Optional[int] = Field(
+        default=None,
+        ge=0,
+        description="Número de células intermediárias normais usadas na calibração externa"
+    )
     is_rejected: bool = Field(default=False, description="Amostra rejeitada no recebimento")
     rejection_reason: Optional[str] = Field(default=None, description="Motivo declarado da rejeição")
     is_broken: bool = Field(default=False, description="Lâmina quebrada/danificada de forma irreparável")

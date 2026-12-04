@@ -1579,6 +1579,132 @@ def test_final_5_edge_case_adjustments(engine):
     assert rep_calib.audit_log.calibration.median_nuclear_area_um2 == 35.0
 
 
+def test_external_wsi_calibration_preserves_ratios_and_cross_lab_invariance(engine):
+    """
+    Garante que `calibration_source='external_wsi'` preserva a referência WSI enviada
+    e mantém o diagnóstico estritamente invariante sob deslocamento óptico cross-lab
+    (Lab Claro 0.55x vs. CRIC 1.0x vs. Lab Escuro 1.75x).
+    """
+    base_od_ref = 0.50
+    base_a_ref = 750.0
+    base_e_ref = 3.35
+
+    def _build_slide(od_factor: float) -> SlideInputData:
+        ref_cell = CellInstance(
+            instance_id="P_EXT_C1",
+            patch_id="P_EXT",
+            bbox=BoundingBox(ymin=10, xmin=10, ymax=50, xmax=50),
+            area_nuclear=750.0,
+            area_cell=18000.0,
+            solidity=0.96,
+            optical_density_mean=base_od_ref * od_factor,
+            chromatin_entropy=base_e_ref,
+            iod=750.0 * base_od_ref * od_factor,
+        )
+        hsil_cell = CellInstance(
+            instance_id="P_EXT_C2",
+            patch_id="P_EXT",
+            bbox=BoundingBox(ymin=60, xmin=60, ymax=110, xmax=110),
+            area_nuclear=1100.0,
+            area_cell=1550.0,  # N/C = 0.7097
+            solidity=0.84,
+            optical_density_mean=0.80 * od_factor,  # H_rel = 1.60
+            chromatin_entropy=3.40,
+            iod=1100.0 * 0.80 * od_factor,
+        )
+        return SlideInputData(
+            slide_id=f"TEST-EXT-WSI-{od_factor}",
+            calibration_source="external_wsi",
+            reference_nuclear_area=base_a_ref,
+            reference_optical_density=base_od_ref * od_factor,
+            reference_chromatin_entropy=base_e_ref,
+            reference_cells_count=30,
+            cells=[ref_cell, hsil_cell],
+            squamous_cellularity_count=6000,
+        )
+
+    cats_by_lab = []
+    for factor in (0.55, 1.00, 1.75):
+        rep = engine.evaluate_slide(_build_slide(factor))
+        cal = rep.audit_log.calibration
+        assert cal.calibration_method == "external_wsi_preserved"
+        assert abs(cal.median_optical_density - round(base_od_ref * factor, 2)) <= 0.01
+        cats_by_lab.append(rep.interpretation.bethesda_categories)
+
+    assert cats_by_lab[0] == cats_by_lab[1] == cats_by_lab[2] == ["HSIL"]
+
+
+def test_full_internal_reference_does_not_shrink_to_cric_anchor(engine):
+    """
+    Garante que quando uma lâmina upstream possui >= min_reference_cells_count células
+    intermediárias normais próprias, o Estágio 1 NÃO encolhe OD_ref para a âncora fixa do CRIC (0.49).
+    """
+    light_lab_cells = [
+        CellInstance(
+            instance_id=f"P_LIGHT_C{i}",
+            patch_id="P_LIGHT",
+            bbox=BoundingBox(ymin=10, xmin=10, ymax=80, xmax=80),
+            area_nuclear=720.0,
+            area_cell=20000.0,  # N/C = 0.036 <= 0.08
+            solidity=0.96,
+            optical_density_mean=0.27,
+            chromatin_entropy=3.20,
+            iod=720.0 * 0.27,
+            cellular_maturity="intermediária",
+        )
+        for i in range(6)
+    ]
+    rep = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="TEST-FULL-INTERNAL-NO-SHRINK",
+            cells=light_lab_cells,
+            squamous_cellularity_count=6000,
+        )
+    )
+    cal = rep.audit_log.calibration
+    assert cal.calibration_method == "strict_internal_intermediate_reference"
+    assert abs(cal.median_optical_density - 0.27) <= 0.01
+
+
+def test_cric_cv_split_is_disjoint_stratified_and_unsupervised_anchors_leak_free(_engine):
+    """
+    Verifica que a suíte de validação cruzada CRIC divide estritamente por slide_id (zero overlap),
+    representa todas as classes em todos os 5 folds e estima âncoras sem ler rótulos.
+    """
+    from tests.cric_csv_evaluation.evaluate_cric_csv_benchmark import (
+        CANONICAL_CLASSES,
+        build_stratified_slide_folds,
+        estimate_unsupervised_train_anchors,
+        load_matched_cric_dataset,
+    )
+
+    root = Path(__file__).resolve().parent.parent
+    dataset = load_matched_cric_dataset(
+        root / "data" / "cric_original_files" / "classifications.csv",
+        root / "data" / "cric_morfometry",
+    )
+    folds = build_stratified_slide_folds(dataset, n_folds=5, seed=42)
+    assert len(folds) == 5
+    all_ids = [it["slide_id"] for fl in folds for it in fl]
+    assert len(all_ids) == len(dataset) == 400
+    assert len(set(all_ids)) == 400
+
+    for fl in folds:
+        classes_in_fold = {it["gt_max_cat"] for it in fl}
+        assert classes_in_fold == set(CANONICAL_CLASSES)
+
+    # Garante que estimate_unsupervised_train_anchors ignora completamente rótulos (gt_max_cat/cell_gt)
+    train_subset = folds[0] + folds[1]
+    a1, od1, e1, n1 = estimate_unsupervised_train_anchors(train_subset)
+    corrupted = [
+        {**it, "gt_max_cat": "CEC", "cell_gt": {k: "CEC" for k in it["cell_gt"]}}
+        for it in train_subset
+    ]
+    a2, od2, e2, n2 = estimate_unsupervised_train_anchors(corrupted)
+    assert (a1, od1, e1, n1) == (a2, od2, e2, n2)
+    assert n1 > 0
+
+
 if __name__ == "__main__":
     print("\n" + "=" * 80)
     print("EXECUTANDO BATERIA DE TESTES DO MOTOR DETERMINÍSTICO BETHESDA")
@@ -1627,6 +1753,9 @@ if __name__ == "__main__":
         test_fix_5_endometrial_cells_ge_45_menstrual_and_endocervical_atypia,
         test_fix_6_glandular_artifact_uncertainty_protection_and_other_malignant_details,
         test_final_5_edge_case_adjustments,
+        test_external_wsi_calibration_preserves_ratios_and_cross_lab_invariance,
+        test_full_internal_reference_does_not_shrink_to_cric_anchor,
+        test_cric_cv_split_is_disjoint_stratified_and_unsupervised_anchors_leak_free,
     ]
 
     passed = 0

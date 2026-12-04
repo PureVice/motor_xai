@@ -25,15 +25,20 @@ Fluxo Executado pelo Script:
 
 from __future__ import annotations
 
+import copy
 import csv
 import glob
 import json
 import math
+import random
 import statistics
 import sys
+import time
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+import yaml
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT_DIR))
@@ -769,6 +774,8 @@ def generate_markdown_report(results: Dict[str, Any]) -> str:
     lines: List[str] = [
         "# Relatório de Avaliação Estatística Restrita aos 400 JSONs de Morfometria vs. Classes Correspondentes no CSV Original CRIC",
         "",
+        "> **Aviso Metodológico (Data Leakage):** Este relatório histórico mede desempenho *in-sample* (ressubstituição) com os limiares de `config/thresholds.yaml` avaliados sobre as mesmas 400 imagens usadas para calibrá-los. Para a avaliação principal sem vazamento de dados (5-Fold Out-of-Fold CV + Zero-Shot + Cross-Lab), consulte [`cric_cv_evaluation_report.md`](./cric_cv_evaluation_report.md).",
+        "",
         "## 1. Seleção Estrita das Células Correspondentes nos 400 JSONs de Morfometria",
         f"- **Versão do Motor**: `{meta['engine_version']}` (`{meta['config_path']}`)",
         f"- **Arquivos Avaliados**: `{meta['total_morphometry_jsons']}` JSONs em `{meta['morphometry_dir']}`",
@@ -870,67 +877,999 @@ def generate_markdown_report(results: Dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+# ==============================================================================
+# AVALIAÇÃO SEM DATA LEAKAGE: 5-FOLD CV ESTRATIFICADA POR LÂMINA + ABLAÇÃO + CROSS-LAB
+# ==============================================================================
+
+PARSIMONIOUS_GRID: Dict[str, List[float]] = {
+    "lg_arel_ascus": [1.4, 1.6, 1.8, 2.0, 2.2],
+    "lg_nc_ascus": [0.04, 0.06, 0.08, 0.10],
+    "lg_arel_lsil": [1.8, 2.0, 2.2, 2.5, 2.8],
+    "lg_lsil_od": [0.65, 0.75, 0.85, 0.95, 1.05],
+    "hg_nc_direct": [0.42, 0.46, 0.48, 0.50, 0.54],
+    "hg_nc_small": [0.28, 0.32, 0.35, 0.38, 0.42],
+    "hsil_nc": [0.50, 0.54, 0.58, 0.62, 0.66],
+    "hsil_od": [1.00, 1.10, 1.20, 1.30, 1.40],
+    "cec_obsc_min": [25.0, 30.0, 35.0, 40.0],
+    "cec_ic_cell_min": [0.16, 0.18, 0.20, 0.22, 0.25],
+    "cec_od_min": [0.95, 1.05, 1.15, 1.25],
+}
+
+PARSIMONIOUS_DEFAULT_PARAMS: Dict[str, float] = {
+    "lg_arel_ascus": 1.8,
+    "lg_nc_ascus": 0.06,
+    "lg_arel_lsil": 2.2,
+    "lg_lsil_od": 0.85,
+    "hg_nc_direct": 0.48,
+    "hg_nc_small": 0.35,
+    "hsil_nc": 0.58,
+    "hsil_od": 1.20,
+    "cec_obsc_min": 30.0,
+    "cec_ic_cell_min": 0.20,
+    "cec_od_min": 1.05,
+}
+
+
+def load_matched_cric_dataset(csv_path: Path, morf_dir: Path) -> List[Dict[str, Any]]:
+    """Carrega os 400 JSONs de morfometria pareados 1-para-1 ao CSV original do CRIC."""
+    csv_slides_map = load_cric_csv_annotations(csv_path)
+    morf_files = sorted(glob.glob(str(morf_dir / "*.json")))
+    if not morf_files:
+        raise FileNotFoundError(f"Nenhum JSON encontrado em {morf_dir}")
+
+    dataset: List[Dict[str, Any]] = []
+    for fpath in morf_files:
+        with open(fpath, "r", encoding="utf-8") as fp:
+            raw_slide = json.load(fp)
+        slide_id = raw_slide["slide_id"]
+        csv_cells = csv_slides_map.get(slide_id, [])
+        if not csv_cells:
+            raise KeyError(f"Slide {slide_id} não encontrado em {csv_path}")
+        matched_pairs = match_json_cells_injective_1to1(raw_slide["cells"], csv_cells)
+        cell_gt = {
+            jc["instance_id"]: csv_c["canonical_bethesda"]
+            for jc, csv_c, _, _ in matched_pairs
+        }
+        gt_max_cat, gt_canonical_set = aggregate_bethesda_slide_categories(list(cell_gt.values()))
+        dataset.append({
+            "slide_id": slide_id,
+            "file_name": Path(fpath).name,
+            "raw": raw_slide,
+            "cell_gt": cell_gt,
+            "gt_max_cat": gt_max_cat,
+            "gt_canonical_set": gt_canonical_set,
+            "gt_ord": ORDINAL_MAP[gt_max_cat],
+        })
+    return dataset
+
+
+def build_stratified_slide_folds(
+    dataset: List[Dict[str, Any]],
+    n_folds: int = 5,
+    seed: int = 42,
+) -> List[List[Dict[str, Any]]]:
+    """Divide as lâminas em `n_folds` disjuntos estratificados pela classe máxima Bethesda."""
+    if n_folds < 2:
+        raise ValueError("n_folds deve ser >= 2")
+    rng = random.Random(seed)
+    by_cls: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for item in dataset:
+        by_cls[item["gt_max_cat"]].append(item)
+
+    folds: List[List[Dict[str, Any]]] = [[] for _ in range(n_folds)]
+    for cname in CANONICAL_CLASSES:
+        items_c = sorted(by_cls.get(cname, []), key=lambda it: it["slide_id"])
+        rng.shuffle(items_c)
+        for idx, item in enumerate(items_c):
+            folds[idx % n_folds].append(item)
+
+    for fl in folds:
+        fl.sort(key=lambda it: it["slide_id"])
+
+    seen_ids = [it["slide_id"] for fl in folds for it in fl]
+    assert len(seen_ids) == len(dataset), "Split perdeu ou duplicou lâminas!"
+    assert len(set(seen_ids)) == len(dataset), "Overlap de slide_id detectado entre folds!"
+    return folds
+
+
+def estimate_unsupervised_train_anchors(train_items: List[Dict[str, Any]]) -> Tuple[float, float, float, int]:
+    """
+    Estima âncoras de coorte (A_ref, OD_ref, E_ref) de forma ESTRITAMENTE NÃO-SUPERVISIONADA
+    apenas sobre as lâminas de treino (sem ler `cell_gt` nem `gt_max_cat`).
+    """
+    ans: List[float] = []
+    ods: List[float] = []
+    ents: List[float] = []
+    for it in train_items:
+        for c in it["raw"].get("cells", []):
+            nc = c.get("nc_ratio")
+            mat = (c.get("cellular_maturity") or "").lower().strip()
+            if (
+                nc is not None
+                and nc <= 0.08
+                and int(c.get("num_nuclei", 1)) == 1
+                and not c.get("has_perinuclear_halo")
+                and float(c.get("solidity", 0.0)) >= 0.92
+                and mat not in ("basal", "parabasal", "basal/parabasal")
+            ):
+                ans.append(float(c["area_nuclear"]))
+                ods.append(float(c["optical_density_mean"]))
+                ents.append(float(c["chromatin_entropy"]))
+
+    if not ans:
+        return 750.0, 0.49, 3.35, 0
+
+    med_a = statistics.median(ans)
+    trimmed = [
+        (a, o, e)
+        for a, o, e in zip(ans, ods, ents)
+        if 0.40 * med_a <= a <= 2.00 * med_a
+    ]
+    if not trimmed:
+        trimmed = list(zip(ans, ods, ents))
+
+    return (
+        round(statistics.median([x[0] for x in trimmed]), 2),
+        round(statistics.median([x[1] for x in trimmed]), 4),
+        round(statistics.median([x[2] for x in trimmed]), 4),
+        len(trimmed),
+    )
+
+
+def _compute_slide_stage1_reference(
+    raw_slide: Dict[str, Any],
+    anchors: Tuple[float, float, float],
+    min_ref_cells: int = 5,
+    w_full: float = 0.0,
+    w_partial: float = 0.70,
+) -> Tuple[float, float, float, int]:
+    """Espelha exatamente o Estágio 1 para calcular (A_ref, OD_ref, E_ref, n_ref) da lâmina."""
+    anchor_an, anchor_od, anchor_ent = anchors
+    min_px = 0.40 * anchor_an
+    max_px = 1.60 * anchor_an
+    ref_cands = []
+    for c in raw_slide.get("cells", []):
+        nc = c.get("nc_ratio")
+        mat = (c.get("cellular_maturity") or "").lower().strip()
+        if mat in ("basal", "parabasal", "basal/parabasal"):
+            continue
+        if (
+            c.get("has_perinuclear_halo")
+            or int(c.get("num_nuclei", 1)) != 1
+            or c.get("has_macronucleolus")
+            or c.get("is_pleomorphic")
+            or c.get("has_drying_artifact")
+            or c.get("is_reparative")
+            or c.get("is_atypical_metaplastic")
+            or c.get("is_unequivocal_high_grade")
+            or c.get("is_abstained")
+            or c.get("is_qualitatively_insufficient")
+        ):
+            continue
+        if (
+            nc is not None
+            and nc <= 0.08
+            and min_px <= float(c["area_nuclear"]) <= max_px
+            and float(c.get("solidity", 0.0)) >= 0.92
+        ):
+            ref_cands.append(c)
+
+    if len(ref_cands) >= min_ref_cells:
+        med_an = statistics.median([float(c["area_nuclear"]) for c in ref_cands])
+        med_od = statistics.median([float(c["optical_density_mean"]) for c in ref_cands])
+        med_ent = statistics.median([float(c["chromatin_entropy"]) for c in ref_cands])
+        return (
+            (1.0 - w_full) * med_an + w_full * anchor_an,
+            (1.0 - w_full) * med_od + w_full * anchor_od,
+            (1.0 - w_full) * med_ent + w_full * anchor_ent,
+            len(ref_cands),
+        )
+    if len(ref_cands) >= 1:
+        med_an = statistics.median([float(c["area_nuclear"]) for c in ref_cands])
+        med_od = statistics.median([float(c["optical_density_mean"]) for c in ref_cands])
+        med_ent = statistics.median([float(c["chromatin_entropy"]) for c in ref_cands])
+        return (
+            (1.0 - w_partial) * med_an + w_partial * anchor_an,
+            (1.0 - w_partial) * med_od + w_partial * anchor_od,
+            (1.0 - w_partial) * med_ent + w_partial * anchor_ent,
+            len(ref_cands),
+        )
+    return anchor_an, anchor_od, anchor_ent, 0
+
+
+def build_parsimonious_fold_config(
+    base_cfg: Dict[str, Any],
+    anchors: Tuple[float, float, float],
+    params: Dict[str, float],
+) -> Dict[str, Any]:
+    """Mapeia as âncoras de treino e os 11 limiares parcimoniosos no schema `thresholds.yaml`."""
+    cfg = copy.deepcopy(base_cfg)
+    anchor_an, anchor_od, anchor_ent = anchors
+
+    ref_cfg = cfg["calibrated_thresholds"]["reference_cell"]["legacy_pixel_fallback"]
+    ref_cfg["typical_intermediate_nucleus_area_px2"] = round(anchor_an, 2)
+    ref_cfg["typical_intermediate_od"] = round(anchor_od, 4)
+    ref_cfg["typical_intermediate_entropy"] = round(anchor_ent, 4)
+    ref_cfg["min_intermediate_nuclear_area_px2"] = round(0.40 * anchor_an, 2)
+    ref_cfg["max_intermediate_nuclear_area_px2"] = round(1.60 * anchor_an, 2)
+    ref_cfg["cohort_anchor_weight_full"] = 0.0
+    ref_cfg["cohort_anchor_weight_partial"] = 0.70
+
+    up = cfg["calibrated_thresholds"]["upstream_pipeline_pixel_calibration"]
+    up["low_grade"] = {
+        "ratio_area_ascus_min": params["lg_arel_ascus"],
+        "nc_ratio_ascus_min": params["lg_nc_ascus"],
+        "hpv_cytopathy_min_ratio_od": 0.0,
+        "hpv_cytopathy_min_ratio_area": 0.0,
+        "ratio_area_lsil_min": params["lg_arel_lsil"],
+        "lsil_min_ratio_od": params["lg_lsil_od"],
+        "lsil_min_ratio_entropy": 999.0,
+        "lsil_min_irregularity_nucleus": 999.0,
+        "lsil_strong_ratio_od": params["lg_lsil_od"],
+    }
+    up["high_grade"] = {
+        "nc_ratio_direct_min": params["hg_nc_direct"],
+        "nc_ratio_small_cell_min": params["hg_nc_small"],
+        "small_cell_max_rel_area": 7.0,
+        "nc_ratio_very_small_cell_min": 999.0,
+        "very_small_cell_max_rel_area": 0.0,
+        "very_small_cell_min_ratio_area": 999.0,
+        "unequivocal_nc_min_primary": round(params["hsil_nc"] + 0.10, 4),
+        "unequivocal_od_min_primary": round(params["hsil_od"] + 0.20, 4),
+        "unequivocal_nc_min_secondary": 999.0,
+        "unequivocal_od_min_secondary": 999.0,
+        "hsil_nc_min_primary": params["hsil_nc"],
+        "hsil_od_min_primary": params["hsil_od"],
+        "hsil_nc_min_secondary": 999.0,
+        "hsil_od_min_secondary": 999.0,
+        "hsil_nc_min_tertiary": 999.0,
+        "hsil_od_min_tertiary": 999.0,
+    }
+    up["cec"] = {
+        "tadpole_min_obscuration_pct": params["cec_obsc_min"],
+        "tadpole_min_irregularity_cell": params["cec_ic_cell_min"],
+        "tadpole_max_rel_cell_area": 30.0,
+        "tadpole_max_ratio_area": 999.0,
+        "tadpole_min_nc_ratio": 0.0,
+        "tadpole_min_irregularity_nucleus": 0.05,
+        "tadpole_max_circularity": 1.0,
+        "tadpole_min_ratio_od": params["cec_od_min"],
+        "tadpole_bypass_irregularity_cell": 999.0,
+        "bizarre_min_obscuration_pct": params["cec_obsc_min"],
+        "bizarre_min_irregularity_nucleus": 0.11,
+        "bizarre_max_circularity": 1.0,
+        "bizarre_min_aspect_ratio": 2.0,
+        "bizarre_max_rel_cell_area": 9.0,
+        "bizarre_min_nc_ratio": 0.09,
+        "bizarre_min_ratio_od": params["cec_od_min"],
+        "spindle_min_irregularity_nucleus": 999.0,
+        "spindle_min_aspect_ratio": 999.0,
+        "spindle_min_nc_ratio": 999.0,
+        "basaloid_min_obscuration_pct": 999.0,
+        "basaloid_min_nc_ratio": 999.0,
+        "basaloid_max_nc_ratio": 0.0,
+        "basaloid_max_rel_cell_area": 0.0,
+        "basaloid_max_ratio_area": 0.0,
+        "basaloid_min_ratio_od": 999.0,
+        "basaloid_min_irregularity_nucleus": 999.0,
+        "basaloid_max_circularity": 0.0,
+    }
+    return cfg
+
+
+def _precompute_train_features(
+    train_items: List[Dict[str, Any]],
+    anchors: Tuple[float, float, float],
+) -> List[Dict[str, Any]]:
+    """Pré-computa as razões relativas do Estágio 1 no treino para busca coordenada rápida."""
+    anchor_an = anchors[0]
+    slides_feats: List[Dict[str, Any]] = []
+    for it in train_items:
+        raw = it["raw"]
+        sa, so, _, n_ref = _compute_slide_stage1_reference(raw, anchors)
+        px_anchor = max(sa, 1.0) if n_ref >= 5 else max(anchor_an, 1.0)
+        c_list = []
+        for c in raw.get("cells", []):
+            ac = c.get("area_cell")
+            acy = c.get("area_cytoplasmic")
+            nc = c.get("nc_ratio")
+            sol = float(c.get("solidity", 1.0))
+            ic = float(c.get("irregularity_contour") if c.get("irregularity_contour") is not None else (1.0 - sol))
+            ic_c = float(
+                c.get("irregularity_contour_cell")
+                if c.get("irregularity_contour_cell") is not None
+                else (1.0 - float(c.get("solidity_cell", 1.0)))
+            )
+            c_list.append({
+                "gt_ord": ORDINAL_MAP[it["cell_gt"][c["instance_id"]]],
+                "is_orphan": (ac is None and acy is None and (nc is None or "_ORPHAN_N" in c["instance_id"])),
+                "sol": sol,
+                "arel": round(float(c["area_nuclear"]) / max(sa, 1.0), 3),
+                "hrel": round(float(c["optical_density_mean"]) / max(so, 0.01), 3),
+                "nc": float(nc) if nc is not None else 0.1,
+                "rel_ac": (float(ac) / px_anchor) if (ac is not None and ac > 0) else 10.0,
+                "ic": ic,
+                "ic_c": ic_c,
+                "ar": float(c.get("aspect_ratio") if c.get("aspect_ratio") is not None else 1.2),
+                "has_hpv_raw": bool(
+                    c.get("has_perinuclear_halo") or int(c.get("num_nuclei", 1)) > 1 or c.get("is_binucleated")
+                ),
+            })
+        slides_feats.append({
+            "gt_ord": it["gt_ord"],
+            "obsc": float(raw.get("obscuration_percentage", 0.0)),
+            "cells": c_list,
+        })
+    return slides_feats
+
+
+def _score_parsimonious_train(slides_feats: List[Dict[str, Any]], p: Dict[str, float]) -> float:
+    yt_s: List[int] = []
+    yp_s: List[int] = []
+    yt_c: List[int] = []
+    yp_c: List[int] = []
+    for sf in slides_feats:
+        obsc = sf["obsc"]
+        hg_cands = 0
+        unequiv = False
+        slide_cats: List[int] = []
+        cell_raw: List[Tuple[int, int, bool]] = []
+        for c in sf["cells"]:
+            if c["is_orphan"]:
+                cat = 3 if c["sol"] >= 0.75 else 0
+                cell_raw.append((c["gt_ord"], cat, False))
+                if cat > 0:
+                    slide_cats.append(cat)
+                continue
+
+            is_cec = (
+                obsc >= p["cec_obsc_min"]
+                and c["hrel"] >= p["cec_od_min"]
+                and (
+                    (c["ic_c"] >= p["cec_ic_cell_min"] and c["ic"] >= 0.05 and c["rel_ac"] <= 30.0)
+                    or (c["ic"] >= 0.11 and c["ar"] >= 2.0 and c["nc"] >= 0.09 and c["rel_ac"] <= 9.0)
+                )
+            )
+            if is_cec:
+                cell_raw.append((c["gt_ord"], 5, False))
+                slide_cats.append(5)
+                continue
+
+            is_hg_axis = (
+                c["nc"] >= p["hg_nc_direct"]
+                or (c["nc"] >= p["hg_nc_small"] and c["rel_ac"] < 7.0)
+            )
+            if is_hg_axis:
+                is_un = (c["nc"] >= round(p["hsil_nc"] + 0.10, 4) and c["hrel"] >= round(p["hsil_od"] + 0.20, 4))
+                is_hsil = (c["nc"] >= p["hsil_nc"] and c["hrel"] >= p["hsil_od"])
+                if is_un:
+                    unequiv = True
+                    hg_cands += 1
+                    cell_raw.append((c["gt_ord"], 4, True))
+                elif is_hsil:
+                    hg_cands += 1
+                    cell_raw.append((c["gt_ord"], 4, True))
+                else:
+                    cell_raw.append((c["gt_ord"], 3, False))
+                    slide_cats.append(3)
+                continue
+
+            if c["arel"] >= p["lg_arel_ascus"] and c["nc"] >= p["lg_nc_ascus"]:
+                is_lsil = c["has_hpv_raw"] or (c["arel"] >= p["lg_arel_lsil"] and c["hrel"] >= p["lg_lsil_od"])
+                cat = 2 if is_lsil else 1
+                cell_raw.append((c["gt_ord"], cat, False))
+                slide_cats.append(cat)
+                continue
+
+            cell_raw.append((c["gt_ord"], 0, False))
+
+        hsil_confirmed = unequiv or (hg_cands >= 10)
+        if hg_cands > 0:
+            slide_cats.append(4 if hsil_confirmed else 3)
+        yt_s.append(sf["gt_ord"])
+        yp_s.append(max(slide_cats) if slide_cats else 0)
+        for gt_o, pred_o, is_hg_cand in cell_raw:
+            if is_hg_cand and not hsil_confirmed:
+                pred_o = 3
+            yt_c.append(gt_o)
+            yp_c.append(pred_o)
+
+    ms = compute_multiclass_metrics(yt_s, yp_s, CANONICAL_CLASSES)
+    mc = compute_multiclass_metrics(yt_c, yp_c, CANONICAL_CLASSES)
+    return 0.40 * mc["macro_f1"] + 0.30 * mc["quadratic_weighted_kappa"] + 0.30 * ms["macro_f1"]
+
+
+def fit_parsimonious_thresholds_on_train(
+    train_items: List[Dict[str, Any]],
+    anchors: Tuple[float, float, float],
+) -> Dict[str, float]:
+    """Ajusta os 11 limiares parcimoniosos exclusivamente sobre `train_items` via busca coordenada."""
+    train_feats = _precompute_train_features(train_items, anchors)
+    p = dict(PARSIMONIOUS_DEFAULT_PARAMS)
+    best_sc = _score_parsimonious_train(train_feats, p)
+
+    for _ in range(3):
+        improved = False
+        for k, candidates in PARSIMONIOUS_GRID.items():
+            best_v = p[k]
+            for val in candidates:
+                p[k] = val
+                if p["lg_arel_lsil"] < p["lg_arel_ascus"] + 0.15:
+                    continue
+                if p["hg_nc_small"] > p["hg_nc_direct"]:
+                    continue
+                if p["hsil_nc"] < p["hg_nc_direct"]:
+                    continue
+                sc = _score_parsimonious_train(train_feats, p)
+                if sc > best_sc + 1e-6:
+                    best_sc = sc
+                    best_v = val
+                    improved = True
+            p[k] = best_v
+        if not improved:
+            break
+    return p
+
+
+def evaluate_items_with_real_engine(
+    engine: BethesdaDeterministicRuleEngine,
+    items: List[Dict[str, Any]],
+    transform_fn: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
+    fold_id: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Avalia uma lista de lâminas usando o `BethesdaDeterministicRuleEngine` real."""
+    yt_s: List[int] = []
+    yp_s: List[int] = []
+    yt_c: List[int] = []
+    yp_c_s2: List[int] = []
+    yp_c_s3: List[int] = []
+    slide_logs: List[Dict[str, Any]] = []
+
+    for it in items:
+        raw_in = transform_fn(copy.deepcopy(it["raw"])) if transform_fn is not None else it["raw"]
+        id_map = getattr(transform_fn, "last_id_map", None) if transform_fn is not None else None
+
+        report = engine.evaluate_slide(raw_in)
+        pred_cats_raw = report.interpretation.bethesda_categories
+        pred_max_cat, _ = aggregate_bethesda_slide_categories(pred_cats_raw)
+        pred_ord = ORDINAL_MAP[pred_max_cat]
+
+        _, s2_preds, s3_preds = extract_stage2_cell_predictions(engine, raw_in)
+        if id_map is not None:
+            s2_preds = {id_map.get(k, k): v for k, v in s2_preds.items()}
+            s3_preds = {id_map.get(k, k): v for k, v in s3_preds.items()}
+
+        yt_s.append(it["gt_ord"])
+        yp_s.append(pred_ord)
+        for iid, tcat in it["cell_gt"].items():
+            yt_c.append(ORDINAL_MAP[tcat])
+            yp_c_s2.append(ORDINAL_MAP[s2_preds.get(iid, "NILM")])
+            yp_c_s3.append(ORDINAL_MAP[s3_preds.get(iid, "NILM")])
+
+        slide_logs.append({
+            "fold_id": fold_id,
+            "slide_id": it["slide_id"],
+            "cric_gt_max_class": it["gt_max_cat"],
+            "engine_predicted_class": pred_max_cat,
+            "exact_match": (pred_ord == it["gt_ord"]),
+            "calibration_method": report.audit_log.calibration.calibration_method if report.audit_log.calibration else None,
+            "engine_od_ref": report.audit_log.calibration.median_optical_density if report.audit_log.calibration else None,
+        })
+
+    return {
+        "yt_s": yt_s,
+        "yp_s": yp_s,
+        "yt_c": yt_c,
+        "yp_c_s2": yp_c_s2,
+        "yp_c_s3": yp_c_s3,
+        "slide_logs": slide_logs,
+    }
+
+
+def _summarize_vectors(ev: Dict[str, Any]) -> Dict[str, Any]:
+    sl = compute_multiclass_metrics(ev["yt_s"], ev["yp_s"], CANONICAL_CLASSES)
+    sl["binary_cutoffs"] = [
+        compute_binary_cutoff_metrics(ev["yt_s"], ev["yp_s"], 1, "Corte 1: Triagem (>= ASC-US vs. NILM)"),
+        compute_binary_cutoff_metrics(ev["yt_s"], ev["yp_s"], 2, "Corte 2: Lesão Intraepitelial (>= LSIL vs. < LSIL)"),
+        compute_binary_cutoff_metrics(ev["yt_s"], ev["yp_s"], 3, "Corte 3: Alto Grau / Colposcopia (>= ASC-H vs. < ASC-H)"),
+        compute_binary_cutoff_metrics(ev["yt_s"], ev["yp_s"], 4, "Corte 4: Lesão Franca Alto Grau (>= HSIL vs. < HSIL)"),
+    ]
+    cs2 = compute_multiclass_metrics(ev["yt_c"], ev["yp_c_s2"], CANONICAL_CLASSES)
+    cs3 = compute_multiclass_metrics(ev["yt_c"], ev["yp_c_s3"], CANONICAL_CLASSES)
+    cs3["binary_cutoffs"] = [
+        compute_binary_cutoff_metrics(ev["yt_c"], ev["yp_c_s3"], 1, "Corte 1 Celular (Pós-R5): Atipia (>= ASC-US vs. NILM)"),
+        compute_binary_cutoff_metrics(ev["yt_c"], ev["yp_c_s3"], 2, "Corte 2 Celular (Pós-R5): Lesão (>= LSIL vs. < LSIL)"),
+        compute_binary_cutoff_metrics(ev["yt_c"], ev["yp_c_s3"], 3, "Corte 3 Celular (Pós-R5): Alto Grau (>= ASC-H vs. < ASC-H)"),
+        compute_binary_cutoff_metrics(ev["yt_c"], ev["yp_c_s3"], 4, "Corte 4 Celular (Pós-R5): HSIL+ (>= HSIL vs. < HSIL)"),
+    ]
+    return {"slide": sl, "cell_s2": cs2, "cell_s3": cs3}
+
+
+def run_cross_validated_cric_benchmark(n_folds: int = 5, seed: int = 42) -> Dict[str, Any]:
+    """
+    Executa a suíte científica sem data leakage sobre os 400 JSONs / 3.224 células do CRIC:
+      1. Zero-Shot Normativo Bethesda (5-Fold OOF, 0 limiares calibrados no CRIC)
+      2. Calibração Parcimoniosa 5-Fold Out-of-Fold CV (ZERO data leakage, 11 limiares)
+      3. Invariância Cross-Lab (Lab Claro 0.55x / CRIC 1.0x / Lab Escuro 1.75x) com e sem `external_wsi`
+      4. Referência Histórica In-Sample (`thresholds.yaml` estático — explicitamente marcada com leakage)
+    """
+    t0 = time.time()
+    config_path = ROOT_DIR / "config" / "thresholds.yaml"
+    csv_path = ROOT_DIR / "data" / "cric_original_files" / "classifications.csv"
+    morf_dir = ROOT_DIR / "data" / "cric_morfometry"
+
+    with open(config_path, "r", encoding="utf-8") as fp:
+        base_cfg = yaml.safe_load(fp)
+
+    dataset = load_matched_cric_dataset(csv_path, morf_dir)
+    folds = build_stratified_slide_folds(dataset, n_folds=n_folds, seed=seed)
+
+    split_records = [
+        {
+            "fold_id": f_id,
+            "slide_id": it["slide_id"],
+            "cric_gt_max_class": it["gt_max_cat"],
+            "n_cells": len(it["cell_gt"]),
+        }
+        for f_id, fl in enumerate(folds)
+        for it in fl
+    ]
+
+    # Vetores agregados Out-of-Fold
+    zs_oof = {"yt_s": [], "yp_s": [], "yt_c": [], "yp_c_s2": [], "yp_c_s3": [], "slide_logs": []}
+    pars_oof = {"yt_s": [], "yp_s": [], "yt_c": [], "yp_c_s2": [], "yp_c_s3": [], "slide_logs": []}
+
+    fold_summaries: List[Dict[str, Any]] = []
+    fold_configs: List[Tuple[Tuple[float, float, float], Dict[str, Any]]] = []
+    param_history: Dict[str, List[float]] = defaultdict(list)
+
+    for f_id in range(n_folds):
+        train_items = [it for k, fl in enumerate(folds) if k != f_id for it in fl]
+        test_items = folds[f_id]
+
+        # 1) Âncoras de coorte estritamente não-supervisionadas apenas no treino
+        a_ref_tr, od_ref_tr, e_ref_tr, n_ref_tr = estimate_unsupervised_train_anchors(train_items)
+        anchors = (a_ref_tr, od_ref_tr, e_ref_tr)
+
+        # Regime 1: Zero-Shot Normativo Bethesda (sem otimização de limiares no CRIC)
+        zs_engine = BethesdaDeterministicRuleEngine(copy.deepcopy(base_cfg))
+
+        class _ZeroShotTransformer:
+            def __init__(self, a_r: float, od_r: float, e_r: float) -> None:
+                self.a_r = a_r
+                self.od_r = od_r
+                self.e_r = e_r
+                self.last_id_map: Dict[str, str] = {}
+
+            def __call__(self, raw: Dict[str, Any]) -> Dict[str, Any]:
+                scale_to_um2 = 35.0 / max(self.a_r, 1.0)
+                id_map: Dict[str, str] = {}
+                for idx_c, c in enumerate(raw.get("cells", []), start=1):
+                    old_id = c["instance_id"]
+                    new_id = f"CELL_{idx_c:05d}"
+                    id_map[new_id] = old_id
+                    c["instance_id"] = new_id
+                    c["area_nuclear"] = round(float(c["area_nuclear"]) * scale_to_um2, 3)
+                    if c.get("area_cell") is not None:
+                        c["area_cell"] = round(float(c["area_cell"]) * scale_to_um2, 3)
+                    if c.get("area_cytoplasmic") is not None:
+                        c["area_cytoplasmic"] = round(float(c["area_cytoplasmic"]) * scale_to_um2, 3)
+                    c["optical_density_mean"] = round(float(c["optical_density_mean"]) / max(self.od_r, 0.01), 4)
+                    c["chromatin_entropy"] = round(float(c["chromatin_entropy"]) / max(self.e_r, 0.01) * 2.5, 4)
+                    c["iod"] = round(c["area_nuclear"] * c["optical_density_mean"], 2)
+                    c["ratio_area_normalized"] = None
+                    c["ratio_od_normalized"] = None
+                    c["ratio_entropy_normalized"] = None
+                    c["cellular_maturity"] = None
+                raw["calibration_source"] = "external_wsi"
+                raw["reference_nuclear_area"] = 35.0
+                raw["reference_optical_density"] = 1.0
+                raw["reference_chromatin_entropy"] = 2.5
+                raw["reference_cells_count"] = n_ref_tr
+                self.last_id_map = id_map
+                return raw
+
+        zs_tf = _ZeroShotTransformer(a_ref_tr, od_ref_tr, e_ref_tr)
+        ev_zs = evaluate_items_with_real_engine(zs_engine, test_items, transform_fn=zs_tf, fold_id=f_id)
+        for k_vec in ("yt_s", "yp_s", "yt_c", "yp_c_s2", "yp_c_s3", "slide_logs"):
+            zs_oof[k_vec].extend(ev_zs[k_vec])
+
+        # Regime 2: Ajuste parcimonioso (11 limiares) somente no treino e avaliação no teste
+        best_params = fit_parsimonious_thresholds_on_train(train_items, anchors)
+        for pk, pv in best_params.items():
+            param_history[pk].append(pv)
+        fold_cfg = build_parsimonious_fold_config(base_cfg, anchors, best_params)
+        fold_configs.append((anchors, fold_cfg))
+
+        fold_engine = BethesdaDeterministicRuleEngine(fold_cfg)
+        ev_tr = evaluate_items_with_real_engine(fold_engine, train_items, fold_id=f_id)
+        ev_te = evaluate_items_with_real_engine(fold_engine, test_items, fold_id=f_id)
+
+        for k_vec in ("yt_s", "yp_s", "yt_c", "yp_c_s2", "yp_c_s3", "slide_logs"):
+            pars_oof[k_vec].extend(ev_te[k_vec])
+
+        m_tr = _summarize_vectors(ev_tr)
+        m_te = _summarize_vectors(ev_te)
+        fold_summaries.append({
+            "fold_id": f_id,
+            "n_train_slides": len(train_items),
+            "n_test_slides": len(test_items),
+            "unsupervised_train_anchors": {
+                "a_ref_px2": a_ref_tr,
+                "od_ref": od_ref_tr,
+                "e_ref": e_ref_tr,
+                "n_ref_cells_train": n_ref_tr,
+            },
+            "learned_params": best_params,
+            "train_slide_acc": m_tr["slide"]["overall_accuracy"],
+            "test_slide_acc": m_te["slide"]["overall_accuracy"],
+            "train_slide_qwk": m_tr["slide"]["quadratic_weighted_kappa"],
+            "test_slide_qwk": m_te["slide"]["quadratic_weighted_kappa"],
+            "train_slide_macro_f1": m_tr["slide"]["macro_f1"],
+            "test_slide_macro_f1": m_te["slide"]["macro_f1"],
+            "train_cell_s3_acc": m_tr["cell_s3"]["overall_accuracy"],
+            "test_cell_s3_acc": m_te["cell_s3"]["overall_accuracy"],
+            "train_cell_s3_macro_f1": m_tr["cell_s3"]["macro_f1"],
+            "test_cell_s3_macro_f1": m_te["cell_s3"]["macro_f1"],
+        })
+
+    # Consolida estabilidade entre folds
+    def _mean_std(vals: List[float]) -> Tuple[float, float]:
+        if len(vals) < 2:
+            return (round(vals[0], 4), 0.0) if vals else (0.0, 0.0)
+        return round(statistics.mean(vals), 4), round(statistics.stdev(vals), 4)
+
+    tr_s_acc_m, tr_s_acc_sd = _mean_std([f["train_slide_acc"] for f in fold_summaries])
+    te_s_acc_m, te_s_acc_sd = _mean_std([f["test_slide_acc"] for f in fold_summaries])
+    tr_c_f1_m, tr_c_f1_sd = _mean_std([f["train_cell_s3_macro_f1"] for f in fold_summaries])
+    te_c_f1_m, te_c_f1_sd = _mean_std([f["test_cell_s3_macro_f1"] for f in fold_summaries])
+
+    param_stability = {
+        pk: {
+            "values_by_fold": vals,
+            "mean": round(statistics.mean(vals), 4),
+            "std": round(statistics.stdev(vals), 4) if len(vals) > 1 else 0.0,
+            "min": min(vals),
+            "max": max(vals),
+        }
+        for pk, vals in param_history.items()
+    }
+
+    # Regime 3: Teste Cross-Lab Out-of-Fold (Lab Claro 0.55x / Lab CRIC 1.0x / Lab Escuro 1.75x)
+    cross_lab_scenarios = [
+        ("Lab Claro (OD x0.55 | OD_ref~0.27)", 0.55),
+        ("Lab CRIC (OD x1.00 | OD_ref~0.50)", 1.00),
+        ("Lab Escuro (OD x1.75 | OD_ref~0.87)", 1.75),
+    ]
+    cross_lab_results: Dict[str, Any] = {}
+    for scenario_label, od_factor in cross_lab_scenarios:
+        vec_no_ext = {"yt_s": [], "yp_s": [], "yt_c": [], "yp_c_s2": [], "yp_c_s3": [], "slide_logs": []}
+        vec_ext_wsi = {"yt_s": [], "yp_s": [], "yt_c": [], "yp_c_s2": [], "yp_c_s3": [], "slide_logs": []}
+        for f_id in range(n_folds):
+            anchors, fold_cfg = fold_configs[f_id]
+            fold_engine = BethesdaDeterministicRuleEngine(fold_cfg)
+            test_items = folds[f_id]
+
+            def _scale_od_only(raw: Dict[str, Any], fac: float = od_factor) -> Dict[str, Any]:
+                for c in raw.get("cells", []):
+                    c["optical_density_mean"] = float(c["optical_density_mean"]) * fac
+                    if c.get("iod") is not None:
+                        c["iod"] = float(c["iod"]) * fac
+                    c["ratio_area_normalized"] = None
+                    c["ratio_od_normalized"] = None
+                    c["ratio_entropy_normalized"] = None
+                    c["cellular_maturity"] = None
+                return raw
+
+            def _scale_od_with_external_wsi(
+                raw: Dict[str, Any],
+                fac: float = od_factor,
+                anc: Tuple[float, float, float] = anchors,
+            ) -> Dict[str, Any]:
+                sa, so, se, n_ref = _compute_slide_stage1_reference(raw, anc)
+                for c in raw.get("cells", []):
+                    c["optical_density_mean"] = float(c["optical_density_mean"]) * fac
+                    if c.get("iod") is not None:
+                        c["iod"] = float(c["iod"]) * fac
+                    c["ratio_area_normalized"] = None
+                    c["ratio_od_normalized"] = None
+                    c["ratio_entropy_normalized"] = None
+                    c["cellular_maturity"] = None
+                raw["calibration_source"] = "external_wsi"
+                raw["reference_nuclear_area"] = sa
+                raw["reference_optical_density"] = so * fac
+                raw["reference_chromatin_entropy"] = se
+                raw["reference_cells_count"] = n_ref
+                return raw
+
+            ev_no = evaluate_items_with_real_engine(fold_engine, test_items, transform_fn=_scale_od_only, fold_id=f_id)
+            ev_ex = evaluate_items_with_real_engine(fold_engine, test_items, transform_fn=_scale_od_with_external_wsi, fold_id=f_id)
+            for k_vec in ("yt_s", "yp_s", "yt_c", "yp_c_s2", "yp_c_s3", "slide_logs"):
+                vec_no_ext[k_vec].extend(ev_no[k_vec])
+                vec_ext_wsi[k_vec].extend(ev_ex[k_vec])
+
+        cross_lab_results[scenario_label] = {
+            "od_factor": od_factor,
+            "without_external_wsi": _summarize_vectors(vec_no_ext),
+            "with_external_wsi": _summarize_vectors(vec_ext_wsi),
+        }
+
+    # Regime 4: Referência Histórica In-Sample (com data leakage)
+    hist_res = run_matched_morphometry_evaluation()
+
+    return {
+        "metadata": {
+            "engine_version": base_cfg.get("metadata", {}).get("version", "2.2.0"),
+            "n_folds": n_folds,
+            "seed": seed,
+            "n_slides": len(dataset),
+            "n_cells": sum(len(it["cell_gt"]) for it in dataset),
+            "elapsed_seconds": round(time.time() - t0, 2),
+        },
+        "split_records": split_records,
+        "regime_1_zero_shot_normative_oof": _summarize_vectors(zs_oof),
+        "regime_2_parsimonious_cv_oof": {
+            **_summarize_vectors(pars_oof),
+            "fold_summaries": fold_summaries,
+            "generalization_summary": {
+                "train_slide_acc_mean": tr_s_acc_m,
+                "train_slide_acc_std": tr_s_acc_sd,
+                "test_slide_acc_mean": te_s_acc_m,
+                "test_slide_acc_std": te_s_acc_sd,
+                "slide_acc_gap_pp": round((tr_s_acc_m - te_s_acc_m) * 100.0, 2),
+                "train_cell_s3_macro_f1_mean": tr_c_f1_m,
+                "train_cell_s3_macro_f1_std": tr_c_f1_sd,
+                "test_cell_s3_macro_f1_mean": te_c_f1_m,
+                "test_cell_s3_macro_f1_std": te_c_f1_sd,
+                "cell_s3_macro_f1_gap_pp": round((tr_c_f1_m - te_c_f1_m) * 100.0, 2),
+            },
+            "param_stability": param_stability,
+            "oof_slide_logs": pars_oof["slide_logs"],
+        },
+        "regime_3_cross_lab_oof": cross_lab_results,
+        "regime_4_historical_in_sample_leakage": {
+            "slide": hist_res["slide_level_matched_json_only"],
+            "cell_s2": hist_res["cell_level_stage2_matched_json_only"],
+            "cell_s3": hist_res["cell_level_stage3_matched_json_only"],
+            "raw_full_report": hist_res,
+        },
+    }
+
+
+def generate_cv_markdown_report(cv_results: Dict[str, Any]) -> str:
+    """Gera o relatório Markdown principal da avaliação sem vazamento (5-Fold CV + Cross-Lab)."""
+    meta = cv_results["metadata"]
+    r1 = cv_results["regime_1_zero_shot_normative_oof"]
+    r2 = cv_results["regime_2_parsimonious_cv_oof"]
+    r3 = cv_results["regime_3_cross_lab_oof"]
+    r4 = cv_results["regime_4_historical_in_sample_leakage"]
+    gs = r2["generalization_summary"]
+
+    def _hsil_sens(summary_blk: Dict[str, Any]) -> float:
+        for bc in summary_blk["cell_s3"]["binary_cutoffs"]:
+            if ">= HSIL" in bc["cutoff_label"]:
+                return bc["sensitivity"]
+        return 0.0
+
+    lines: List[str] = [
+        "# Relatório Científico de Validação Cruzada sem Data Leakage (Base CRIC — 400 Lâminas / 3.224 Células)",
+        "",
+        "## 1. Protocolo Metodológico (Zero Vazamento de Dados)",
+        f"- **Versão do Motor:** `{meta['engine_version']}` (`config/thresholds.yaml`)",
+        f"- **Unidade de Particionamento:** `slide_id` (`{meta['n_slides']}` imagens independentes, `{meta['n_cells']}` células pareadas 1-para-1 ao CSV original do CRIC).",
+        f"- **Validação Cruzada:** **{meta['n_folds']}-Fold Estratificada por Classe Máxima Bethesda da Lâmina** (`seed={meta['seed']}`), garantindo que todas as células de uma mesma imagem permaneçam juntas no mesmo fold.",
+        "- **Calibração Estrita Intra-Fold:** Em cada fold $k$, as âncoras de coorte (`A_ref`, `OD_ref`, `E_ref`) são estimadas de forma **não-supervisionada** apenas nos folds de treino ($\\neq k$), e um conjunto **parcimonioso de 11 limiares monotônicos** é ajustado exclusivamente no treino antes da avaliação *out-of-fold* no fold de teste $k$.",
+        "- **Limitação conhecida da base CRIC:** O CSV oficial do CRIC identifica imagens (`image_id`), mas não informa `patient_id`; além disso, todas as 400 imagens provêm do mesmo protocolo/microscópio. O Regime 3 testa explicitamente o deslocamento óptico simulado *cross-lab*.",
+        "",
+        "---",
+        "",
+        "## 2. Comparação Executiva dos Regimes de Avaliação",
+        "",
+        "| Regime | Vazamento? | Params Ajustados | Slide Acc | Slide QWK | Slide Macro-F1 | Cell S3 Acc | Cell S3 QWK | Cell S3 Macro-F1 | HSIL Sens (`>=HSIL`) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        f"| **1. Zero-Shot Normativo Bethesda (5-Fold OOF)** | Não | `0` | `{r1['slide']['overall_accuracy']*100:.2f}%` | `{r1['slide']['quadratic_weighted_kappa']:.4f}` | `{r1['slide']['macro_f1']*100:.2f}%` | `{r1['cell_s3']['overall_accuracy']*100:.2f}%` | `{r1['cell_s3']['quadratic_weighted_kappa']:.4f}` | `{r1['cell_s3']['macro_f1']*100:.2f}%` | `{_hsil_sens(r1)*100:.2f}%` |",
+        f"| **2. Parcimonioso 5-Fold Out-of-Fold CV (Principal)** | **Não** | `11` | **`{r2['slide']['overall_accuracy']*100:.2f}%`** | **`{r2['slide']['quadratic_weighted_kappa']:.4f}`** | **`{r2['slide']['macro_f1']*100:.2f}%`** | **`{r2['cell_s3']['overall_accuracy']*100:.2f}%`** | **`{r2['cell_s3']['quadratic_weighted_kappa']:.4f}`** | **`{r2['cell_s3']['macro_f1']*100:.2f}%`** | **`{_hsil_sens(r2)*100:.2f}%`** |",
+        f"| **4. Histórico Estático `thresholds.yaml` (Ressubstituição)** | *Sim (In-Sample)* | `~40+` | `{r4['slide']['overall_accuracy']*100:.2f}%` | `{r4['slide']['quadratic_weighted_kappa']:.4f}` | `{r4['slide']['macro_f1']*100:.2f}%` | `{r4['cell_s3']['overall_accuracy']*100:.2f}%` | `{r4['cell_s3']['quadratic_weighted_kappa']:.4f}` | `{r4['cell_s3']['macro_f1']*100:.2f}%` | `{_hsil_sens(r4)*100:.2f}%` |",
+        "",
+        f"> **Gap de Generalização (Treino vs. Out-of-Fold no Regime 2):** Slide Acc = `{gs['train_slide_acc_mean']*100:.2f}% ± {gs['train_slide_acc_std']*100:.2f}%` (Treino) vs. `{gs['test_slide_acc_mean']*100:.2f}% ± {gs['test_slide_acc_std']*100:.2f}%` (Teste) — diferença de **`{gs['slide_acc_gap_pp']:+.2f} pp`**. Cell S3 Macro-F1 = `{gs['train_cell_s3_macro_f1_mean']*100:.2f}% ± {gs['train_cell_s3_macro_f1_std']*100:.2f}%` (Treino) vs. `{gs['test_cell_s3_macro_f1_mean']*100:.2f}% ± {gs['test_cell_s3_macro_f1_std']*100:.2f}%` (Teste) — diferença de **`{gs['cell_s3_macro_f1_gap_pp']:+.2f} pp`**.",
+        "",
+        "---",
+        "",
+        "## 3. Estabilidade por Fold (Treino vs. Teste Held-Out)",
+        "",
+        "| Fold | Treino / Teste (Lâminas) | Âncoras Não-Sup. (`A_ref`, `OD_ref`, `E_ref`) | Slide Acc (Treino vs. Teste) | Slide QWK (Treino vs. Teste) | Cell S3 Macro-F1 (Treino vs. Teste) |",
+        "| :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for fs in r2["fold_summaries"]:
+        anc = fs["unsupervised_train_anchors"]
+        lines.append(
+            f"| {fs['fold_id']} | `{fs['n_train_slides']}` / `{fs['n_test_slides']}` | "
+            f"`{anc['a_ref_px2']:.1f} px²` / `{anc['od_ref']:.3f}` / `{anc['e_ref']:.3f}` | "
+            f"`{fs['train_slide_acc']*100:.1f}%` vs. **`{fs['test_slide_acc']*100:.1f}%`** | "
+            f"`{fs['train_slide_qwk']:.3f}` vs. **`{fs['test_slide_qwk']:.3f}`** | "
+            f"`{fs['train_cell_s3_macro_f1']*100:.1f}%` vs. **`{fs['test_cell_s3_macro_f1']*100:.1f}%`** |"
+        )
+
+    lines.extend([
+        "",
+        "### Estabilidade dos 11 Limiares Aprendidos entre Folds",
+        "",
+        "| Parâmetro | Média ± Desvio | Min – Max | Valores por Fold |",
+        "| :--- | :---: | :---: | :--- |",
+    ])
+    for pk, st in r2["param_stability"].items():
+        vals_str = ", ".join(str(v) for v in st["values_by_fold"])
+        lines.append(f"| `{pk}` | `{st['mean']:.4f} ± {st['std']:.4f}` | `{st['min']} – {st['max']}` | `[{vals_str}]` |")
+
+    for lvl_title, m in [
+        ("4. Resultados Agregados Out-of-Fold — Nível de Lâmina (N = 400 Lâminas)", r2["slide"]),
+        ("5. Resultados Agregados Out-of-Fold — Nível Celular Pós-Regra R5 (N = 3.224 Células)", r2["cell_s3"]),
+    ]:
+        lines.extend([
+            "",
+            "---",
+            "",
+            f"## {lvl_title}",
+            "",
+            f"- **Acurácia Global (Exact Match):** `{m['overall_accuracy']*100:.2f}%` ({m['exact_match_count']}/{m['n_total']}) — IC 95% Wilson: `[{m['overall_accuracy_ci95'][0]*100:.2f}%, {m['overall_accuracy_ci95'][1]*100:.2f}%]`",
+            f"- **QWK / MCC / Macro-F1:** `{m['quadratic_weighted_kappa']:.4f}` / `{m['multiclass_mcc']:.4f}` / `{m['macro_f1']*100:.2f}%`",
+            "",
+            "```text",
+            _format_confusion_matrix_ascii(m["confusion_matrix"], m["class_names"]),
+            "```",
+            "",
+            "| Classe | N Real | N Pred | Sensibilidade | Especificidade | VPP (Prec) | F1-Score |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+        ])
+        for cname in m["class_names"]:
+            pc = m["per_class"][cname]
+            lines.append(
+                f"| **{cname}** | {pc['support_true']} | {pc['predicted_count']} | "
+                f"`{pc['sensitivity_recall']*100:.2f}%` | `{pc['specificity']*100:.2f}%` | "
+                f"`{pc['precision_ppv']*100:.2f}%` | `{pc['f1_score']*100:.2f}%` |"
+            )
+        lines.extend([
+            "",
+            "| Corte Clínico | TP | FP | FN | TN | Sensibilidade | Especificidade | VPP | F1-Score | MCC |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        ])
+        for bc in m["binary_cutoffs"]:
+            lines.append(
+                f"| **{bc['cutoff_label']}** | {bc['TP']} | {bc['FP']} | {bc['FN']} | {bc['TN']} | "
+                f"`{bc['sensitivity']*100:.2f}%` | `{bc['specificity']*100:.2f}%` | "
+                f"`{bc['ppv']*100:.2f}%` | `{bc['f1_score']*100:.2f}%` | `{bc['mcc']:+.4f}` |"
+            )
+
+    lines.extend([
+        "",
+        "---",
+        "",
+        "## 6. Teste Cross-Lab Out-of-Fold (Deslocamento Óptico de Laboratório / Corante)",
+        "",
+        "| Cenário Óptico | Sem `external_wsi` (Slide Acc / Cell QWK / HSIL Sens) | Com `external_wsi` Preservado (Slide Acc / Cell QWK / HSIL Sens) |",
+        "| :--- | :---: | :---: |",
+    ])
+    for label, blk in r3.items():
+        no_ex = blk["without_external_wsi"]
+        ex = blk["with_external_wsi"]
+        lines.append(
+            f"| **{label}** | "
+            f"`{no_ex['slide']['overall_accuracy']*100:.2f}%` / `{no_ex['cell_s3']['quadratic_weighted_kappa']:.4f}` / **`{_hsil_sens(no_ex)*100:.2f}%`** | "
+            f"`{ex['slide']['overall_accuracy']*100:.2f}%` / `{ex['cell_s3']['quadratic_weighted_kappa']:.4f}` / **`{_hsil_sens(ex)*100:.2f}%`** |"
+        )
+
+    lines.append("")
+    return "\n".join(lines)
+
+
 def main() -> None:
-    results = run_matched_morphometry_evaluation()
-    meta = results["metadata"]
+    cv_results = run_cross_validated_cric_benchmark(n_folds=5, seed=42)
+    hist_full = cv_results["regime_4_historical_in_sample_leakage"]["raw_full_report"]
+    meta = hist_full["metadata"]
 
     out_dir = Path(__file__).resolve().parent / "results"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Salva o CSV filtrado contendo SOMENTE as 3.224 células presentes nos 400 JSONs de morfometria
+    # 1. Exporta arquivos da avaliação CV sem vazamento (principais)
+    split_csv_path = out_dir / "cric_5fold_split.csv"
+    with open(split_csv_path, "w", encoding="utf-8", newline="") as fp:
+        writer = csv.DictWriter(fp, fieldnames=list(cv_results["split_records"][0].keys()))
+        writer.writeheader()
+        writer.writerows(cv_results["split_records"])
+
+    oof_slides_csv_path = out_dir / "cric_cv_oof_slides_summary.csv"
+    oof_logs = cv_results["regime_2_parsimonious_cv_oof"]["oof_slide_logs"]
+    with open(oof_slides_csv_path, "w", encoding="utf-8", newline="") as fp:
+        writer = csv.DictWriter(fp, fieldnames=list(oof_logs[0].keys()))
+        writer.writeheader()
+        writer.writerows(oof_logs)
+
+    cv_json_out = out_dir / "cric_cv_evaluation_report.json"
+    cv_md_out = out_dir / "cric_cv_evaluation_report.md"
+
+    # Evita duplicar listas gigantes no JSON de resumo CV
+    cv_json_payload = {
+        k: v
+        for k, v in cv_results.items()
+        if k != "regime_4_historical_in_sample_leakage"
+    }
+    cv_json_payload["regime_4_historical_in_sample_leakage"] = {
+        "slide": cv_results["regime_4_historical_in_sample_leakage"]["slide"],
+        "cell_s2": cv_results["regime_4_historical_in_sample_leakage"]["cell_s2"],
+        "cell_s3": cv_results["regime_4_historical_in_sample_leakage"]["cell_s3"],
+    }
+    with open(cv_json_out, "w", encoding="utf-8") as fp:
+        json.dump(cv_json_payload, fp, ensure_ascii=False, indent=2)
+    with open(cv_md_out, "w", encoding="utf-8") as fp:
+        fp.write(generate_cv_markdown_report(cv_results))
+
+    # 2. Mantém também os artefatos históricos legados (com aviso explícito de ressubstituição)
     filtered_csv_path = out_dir / "cric_filtered_morphometry_cells.csv"
-    rows = results["filtered_csv_rows"]
+    rows = hist_full["filtered_csv_rows"]
     if rows:
         with open(filtered_csv_path, "w", encoding="utf-8", newline="") as fp:
             writer = csv.DictWriter(fp, fieldnames=list(rows[0].keys()))
             writer.writeheader()
             writer.writerows(rows)
 
-    # Salva o CSV de 400 linhas (1 linha por JSON/lâmina)
     slides_csv_path = out_dir / "cric_400_slides_summary.csv"
-    slide_rows = results["slide_predictions_log"]
+    slide_rows = hist_full["slide_predictions_log"]
     if slide_rows:
         with open(slides_csv_path, "w", encoding="utf-8", newline="") as fp:
             writer = csv.DictWriter(fp, fieldnames=list(slide_rows[0].keys()))
             writer.writeheader()
             writer.writerows(slide_rows)
 
-    # Remove filtered_csv_rows do JSON de resumo apenas para mantê-lo enxuto, ou mantém completo
     json_out = out_dir / "cric_csv_evaluation_report.json"
     md_out = out_dir / "cric_csv_evaluation_report.md"
-
     with open(json_out, "w", encoding="utf-8") as fp:
-        json.dump(results, fp, ensure_ascii=False, indent=2)
-
+        json.dump(hist_full, fp, ensure_ascii=False, indent=2)
     with open(md_out, "w", encoding="utf-8") as fp:
-        fp.write(generate_markdown_report(results))
+        fp.write(generate_markdown_report(hist_full))
+
+    r1 = cv_results["regime_1_zero_shot_normative_oof"]
+    r2 = cv_results["regime_2_parsimonious_cv_oof"]
+    r4 = cv_results["regime_4_historical_in_sample_leakage"]
+    gs = r2["generalization_summary"]
 
     print("=" * 105)
-    print("  AVALIAÇÃO RESTRITA AOS 400 JSONS DE MORFOMETRIA (APENAS CÉLULAS PRESENTES NOS JSONS)")
+    print("  AVALIAÇÃO CIENTÍFICA SEM DATA LEAKAGE — 5-FOLD CV ESTRATIFICADA POR LÂMINA (CRIC)")
     print("=" * 105)
-    print(f"  • Versão do Motor:                              {meta['engine_version']} ({meta['config_path']})")
-    print(f"  • Total de JSONs de Morfometria Avaliados:      {meta['total_morphometry_jsons']} JSONs ({meta['morphometry_dir']})")
-    print(f"  • Células dos JSONs Selecionadas no CSV (1:1):  {meta['total_matched_cells_in_jsons']} células (descartadas as 8.310 células sem morfometria)")
-    print(f"  • Células Estritamente Dentro da BBox:          {meta['strict_inside_bbox_cells_count']}/{meta['total_matched_cells_in_jsons']} ({meta['strict_inside_bbox_rate']*100:.2f}%)")
+    print(f"  • Versão do Motor:           {meta['engine_version']} ({meta['config_path']})")
+    print(f"  • Lâminas / Células (1:1):   {cv_results['metadata']['n_slides']} slides / {cv_results['metadata']['n_cells']} células | Tempo: {cv_results['metadata']['elapsed_seconds']}s")
+    print(f"  • Zero-Shot Normativo (OOF): Slide Acc={r1['slide']['overall_accuracy']*100:.2f}% | QWK={r1['slide']['quadratic_weighted_kappa']:.4f} | Cell S3 Macro-F1={r1['cell_s3']['macro_f1']*100:.2f}%")
+    print(f"  • Parcimonioso 5-Fold (OOF): Slide Acc={r2['slide']['overall_accuracy']*100:.2f}% | QWK={r2['slide']['quadratic_weighted_kappa']:.4f} | Cell S3 Macro-F1={r2['cell_s3']['macro_f1']*100:.2f}%")
+    print(f"  • Gap Treino vs. Teste OOF:  Slide Acc={gs['train_slide_acc_mean']*100:.2f}% vs {gs['test_slide_acc_mean']*100:.2f}% ({gs['slide_acc_gap_pp']:+.2f} pp)")
+    print(f"  • Histórico In-Sample (Leak):Slide Acc={r4['slide']['overall_accuracy']*100:.2f}% | QWK={r4['slide']['quadratic_weighted_kappa']:.4f} | Cell S3 Macro-F1={r4['cell_s3']['macro_f1']*100:.2f}%")
 
     _print_level_block(
-        "VISÃO A — POR LÂMINA / JSON (N = 400 JSONs | Ground Truth = Apenas Células Contidas no JSON)",
-        results["slide_level_matched_json_only"]
+        "REGIME 2 (OOF SEM VAZAMENTO) — POR LÂMINA (N = 400 Lâminas)",
+        r2["slide"],
     )
     _print_level_block(
-        "VISÃO B1 — POR CÉLULA DOS JSONS (N = 3.224 Células | Classificação Morfométrica Estágio 2 vs. CSV)",
-        results["cell_level_stage2_matched_json_only"]
-    )
-    _print_level_block(
-        "VISÃO B2 — POR CÉLULA DOS JSONS (N = 3.224 Células | Classificação Pós-Estágio 3 / Regra R5 vs. CSV)",
-        results["cell_level_stage3_matched_json_only"]
+        "REGIME 2 (OOF SEM VAZAMENTO) — POR CÉLULA PÓS-REGRA R5 (N = 3.224 Células)",
+        r2["cell_s3"],
     )
 
     print("\n" + "=" * 105)
+    print("  [CROSS-LAB OUT-OF-FOLD: SEM vs. COM `external_wsi`]")
+    for label, blk in cv_results["regime_3_cross_lab_oof"].items():
+        no_ex = blk["without_external_wsi"]
+        ex = blk["with_external_wsi"]
+        hs_no = next(bc["sensitivity"] for bc in no_ex["cell_s3"]["binary_cutoffs"] if ">= HSIL" in bc["cutoff_label"])
+        hs_ex = next(bc["sensitivity"] for bc in ex["cell_s3"]["binary_cutoffs"] if ">= HSIL" in bc["cutoff_label"])
+        print(
+            f"  • {label:<38} | Sem ext_wsi: Acc={no_ex['slide']['overall_accuracy']*100:.2f}%, HSIL_Sens={hs_no*100:.2f}% "
+            f"| Com ext_wsi: Acc={ex['slide']['overall_accuracy']*100:.2f}%, HSIL_Sens={hs_ex*100:.2f}%"
+        )
+
+    print("\n" + "=" * 105)
     print("  [ARQUIVOS GERADOS]")
-    print(f"  • CSV Filtrado (3.224 células dos JSONs): {filtered_csv_path.relative_to(ROOT_DIR)}")
-    print(f"  • Relatório JSON estruturado:             {json_out.relative_to(ROOT_DIR)}")
-    print(f"  • Relatório Markdown/Tabelas:             {md_out.relative_to(ROOT_DIR)}")
+    print(f"  • Split Auditável 5-Fold:                 {split_csv_path.relative_to(ROOT_DIR)}")
+    print(f"  • Predições OOF por Lâmina:               {oof_slides_csv_path.relative_to(ROOT_DIR)}")
+    print(f"  • Relatório CV JSON (sem leakage):        {cv_json_out.relative_to(ROOT_DIR)}")
+    print(f"  • Relatório CV Markdown (principal):      {cv_md_out.relative_to(ROOT_DIR)}")
+    print(f"  • Relatório Histórico In-Sample (aviso):  {md_out.relative_to(ROOT_DIR)}")
     print("=" * 105)
 
 

@@ -587,6 +587,116 @@ class BethesdaDeterministicRuleEngine:
                 cell.irregularity_contour_cell = round(max(0.0, 1.0 - cell.solidity_cell), 4)
 
         # ----------------------------------------------------------------------
+        # PASSO 1B: Preservação de calibração externa WSI pré-computada (quando declarada)
+        # ----------------------------------------------------------------------
+        ext_cal_source = (data.calibration_source or "").strip().lower()
+        has_ext_refs = (
+            data.reference_nuclear_area is not None
+            and data.reference_optical_density is not None
+        )
+        has_precomputed_ratios = (
+            len(data.cells) > 0
+            and all(
+                c.ratio_area_normalized is not None and c.ratio_od_normalized is not None
+                for c in data.cells
+            )
+        )
+        if ext_cal_source == "external_wsi" and (has_ext_refs or has_precomputed_ratios):
+            a_ref = max(
+                float(data.reference_nuclear_area * area_to_um2)
+                if data.reference_nuclear_area is not None
+                else typical_area,
+                1.0,
+            )
+            od_ref = max(
+                float(data.reference_optical_density)
+                if data.reference_optical_density is not None
+                else typical_od,
+                0.01,
+            )
+            e_ref = max(
+                float(data.reference_chromatin_entropy)
+                if data.reference_chromatin_entropy is not None
+                else typical_entropy,
+                0.01,
+            )
+            self._last_px_anchor_area = a_ref
+            ext_ref_count = int(data.reference_cells_count or 0)
+            f_nc = fuzzy_cfg.get("nc_high_grade", {"threshold_t": 0.50, "scale_s": 0.08})
+            f_area = fuzzy_cfg.get("ratio_area_lsil", {"threshold_t": 3.00, "scale_s": 0.40})
+            f_irreg = fuzzy_cfg.get("irregularity_high_grade", {"threshold_t": 0.12, "scale_s": 0.03})
+            f_hyper = fuzzy_cfg.get("hyperchromasia_high_grade", {"threshold_t": 1.50, "scale_s": 0.15})
+
+            for cell in data.cells:
+                an_scaled = cell.area_nuclear * area_to_um2
+                ac_scaled = (cell.area_cell * area_to_um2) if cell.area_cell is not None else None
+                if cell.ratio_area_normalized is None:
+                    cell.ratio_area_normalized = round(an_scaled / a_ref, 3)
+                if cell.ratio_od_normalized is None:
+                    cell.ratio_od_normalized = round(cell.optical_density_mean / od_ref, 3)
+                if cell.ratio_entropy_normalized is None:
+                    cell.ratio_entropy_normalized = round(cell.chromatin_entropy / e_ref, 3)
+                if not cell.cellular_maturity or str(cell.cellular_maturity).lower() == "indefinido":
+                    nc_val = cell.nc_ratio or 0.0
+                    rel_ac = (ac_scaled / a_ref) if (ac_scaled is not None and ac_scaled > 0) else 0.0
+                    if cell.area_cell is None and cell.area_cytoplasmic is None:
+                        cell.cellular_maturity = "indefinido"
+                    elif nc_val > 0.50 or (0.0 < rel_ac < mature_cytoplasm_rel_min):
+                        cell.cellular_maturity = "basal/parabasal"
+                    elif rel_ac >= superficial_rel_area_min and nc_val <= 0.15:
+                        cell.cellular_maturity = "superficial"
+                    else:
+                        cell.cellular_maturity = "intermediária"
+                nc_val = cell.nc_ratio if cell.nc_ratio is not None else 0.0
+                irreg_val = cell.irregularity_contour or 0.0
+                cell.fuzzy_scores = {
+                    "mu_nc_high": _compute_fuzzy_membership(nc_val, f_nc["threshold_t"], f_nc["scale_s"]),
+                    "mu_area_lsil": _compute_fuzzy_membership(cell.ratio_area_normalized, f_area["threshold_t"], f_area["scale_s"]),
+                    "mu_irregularity_high": _compute_fuzzy_membership(irreg_val, f_irreg["threshold_t"], f_irreg["scale_s"]),
+                    "mu_hyperchromasia_high": _compute_fuzzy_membership(cell.ratio_od_normalized, f_hyper["threshold_t"], f_hyper["scale_s"]),
+                }
+
+            unit_label = "px²" if calib_unit == "px2" else "µm²"
+            calibration_method = "external_wsi_preserved"
+            rules_trace.append(
+                ActivatedRuleTrace(
+                    rule_id="R_STAGE1_CALIBRATION",
+                    stage=1,
+                    rule_name="Calibração Intra-Lâmina por Referência Externa WSI Preservada",
+                    variable_name="A_ref, OD_ref, E_ref",
+                    measured_value={
+                        "ref_cells_count": ext_ref_count,
+                        "median_nuclear_area_A_ref": round(a_ref, 2),
+                        "median_optical_density_OD_ref": round(od_ref, 2),
+                        "median_chromatin_entropy_E_ref": round(e_ref, 2),
+                        "fallback_applied": False,
+                        "calibration_unit": calib_unit,
+                        "calibration_method": calibration_method,
+                    },
+                    operator="PRESERVE",
+                    threshold_value={"expected_area_um2": typical_area, "min_reference_cells_count": min_ref_cells},
+                    target_level="SLIDE",
+                    target_id=data.slide_id,
+                    description=(
+                        f"Calibração externa WSI preservada ({ext_ref_count} células de referência). "
+                        f"A_ref={round(a_ref, 2)} {unit_label}, OD_ref={round(od_ref, 2)}, E_ref={round(e_ref, 2)}."
+                    ),
+                )
+            )
+            summary = InternalCalibrationSummary(
+                reference_cells_count=ext_ref_count,
+                median_nuclear_area_um2=round(a_ref, 2),
+                median_optical_density=round(od_ref, 2),
+                median_chromatin_entropy=round(e_ref, 2),
+                is_fallback_used=False,
+                calibration_unit=calib_unit,
+                calibration_method=calibration_method,
+            )
+            self._last_calibration_summary = summary
+            self._last_calibrated_slide_id = data.slide_id
+            return summary
+
+        # ----------------------------------------------------------------------
         # PASSO 2: Seleção estrita de células de referência intermediárias normais
         # (Exclui parabasais, basais, superficiais picnóticas, metaplásicas, glandulares, leucócitos e lesões)
         # ----------------------------------------------------------------------
@@ -722,6 +832,7 @@ class BethesdaDeterministicRuleEngine:
                 a_ref = (1.0 - w_full) * med_an + w_full * anchor_an
                 od_ref = (1.0 - w_full) * med_od + w_full * anchor_od
                 e_ref = (1.0 - w_full) * med_ent + w_full * anchor_ent
+                self._last_px_anchor_area = max(a_ref, 1.0)
                 is_fallback = False
                 calibration_method = "strict_internal_intermediate_reference"
             elif len(ref_candidates) >= 1:
@@ -1049,7 +1160,7 @@ class BethesdaDeterministicRuleEngine:
                     ic >= float(cec_px.get("tadpole_min_irregularity_nucleus", 0.050)) and
                     (
                         ratio_od >= float(cec_px.get("tadpole_min_ratio_od", 1.05)) or
-                        ic_c >= 0.22
+                        ic_c >= float(cec_px.get("tadpole_bypass_irregularity_cell", 0.22))
                     )
                 )
                 cond_bizarre_nuc = (

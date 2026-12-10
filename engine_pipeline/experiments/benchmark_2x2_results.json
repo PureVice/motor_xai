@@ -1,0 +1,1100 @@
+{
+  "results": {
+    "orig_no_cal": {
+      "slide_acc": 72.75,
+      "slide_bacc": 75.19,
+      "slide_mf1": 74.03,
+      "slide_qwk": 0.8927,
+      "slide_acc_3a": 94.75,
+      "slide_qwk_3a": 0.9255,
+      "slide_f1_per_class": {
+        "NILM": 90.48,
+        "ASC-US": 57.3,
+        "LSIL": 74.93,
+        "ASC-H": 61.29,
+        "HSIL": 67.86,
+        "CEC": 92.31
+      },
+      "slide_cutoffs": {
+        ">=ASC-US": {
+          "sens": 97.35,
+          "spec": 95.0,
+          "tp": 331,
+          "fp": 3,
+          "fn": 9,
+          "tn": 57
+        },
+        ">=LSIL": {
+          "sens": 87.03,
+          "spec": 69.57,
+          "tp": 208,
+          "fp": 49,
+          "fn": 31,
+          "tn": 112
+        },
+        ">=ASC-H": {
+          "sens": 98.67,
+          "spec": 97.54,
+          "tp": 74,
+          "fp": 8,
+          "fn": 1,
+          "tn": 317
+        },
+        ">=HSIL": {
+          "sens": 88.89,
+          "spec": 97.18,
+          "tp": 40,
+          "fp": 10,
+          "fn": 5,
+          "tn": 345
+        }
+      },
+      "cell_acc": 72.12,
+      "cell_bacc": 64.4,
+      "cell_mf1": 66.11,
+      "cell_qwk": 0.8759,
+      "cell_acc_3a": 91.1,
+      "cell_qwk_3a": 0.8929,
+      "cell_f1_per_class": {
+        "NILM": 87.77,
+        "ASC-US": 48.29,
+        "LSIL": 65.75,
+        "ASC-H": 62.5,
+        "HSIL": 76.59,
+        "CEC": 55.77
+      },
+      "cell_cutoffs": {
+        ">=ASC-US": {
+          "sens": 94.0,
+          "spec": 90.84,
+          "tp": 2210,
+          "fp": 80,
+          "fn": 141,
+          "tn": 793
+        },
+        ">=LSIL": {
+          "sens": 86.82,
+          "spec": 87.67,
+          "tp": 1792,
+          "fp": 143,
+          "fn": 272,
+          "tn": 1017
+        },
+        ">=ASC-H": {
+          "sens": 94.49,
+          "spec": 97.09,
+          "tp": 1389,
+          "fp": 51,
+          "fn": 81,
+          "tn": 1703
+        },
+        ">=HSIL": {
+          "sens": 70.79,
+          "spec": 95.28,
+          "tp": 664,
+          "fp": 108,
+          "fn": 274,
+          "tn": 2178
+        }
+      },
+      "label": "Motor Original | Sem Calibração WSI (CRIC 1.0x)"
+    },
+    "orig_wsi_cal": {
+      "slide_acc": 73.25,
+      "slide_bacc": 77.92,
+      "slide_mf1": 76.03,
+      "slide_qwk": 0.893,
+      "slide_acc_3a": 94.25,
+      "slide_qwk_3a": 0.9195,
+      "slide_f1_per_class": {
+        "NILM": 90.62,
+        "ASC-US": 59.46,
+        "LSIL": 73.17,
+        "ASC-H": 65.62,
+        "HSIL": 75.0,
+        "CEC": 92.31
+      },
+      "slide_cutoffs": {
+        ">=ASC-US": {
+          "sens": 97.06,
+          "spec": 96.67,
+          "tp": 330,
+          "fp": 2,
+          "fn": 10,
+          "tn": 58
+        },
+        ">=LSIL": {
+          "sens": 84.94,
+          "spec": 72.05,
+          "tp": 203,
+          "fp": 45,
+          "fn": 36,
+          "tn": 116
+        },
+        ">=ASC-H": {
+          "sens": 98.67,
+          "spec": 96.92,
+          "tp": 74,
+          "fp": 10,
+          "fn": 1,
+          "tn": 315
+        },
+        ">=HSIL": {
+          "sens": 93.33,
+          "spec": 97.75,
+          "tp": 42,
+          "fp": 8,
+          "fn": 3,
+          "tn": 347
+        }
+      },
+      "cell_acc": 71.87,
+      "cell_bacc": 63.96,
+      "cell_mf1": 65.74,
+      "cell_qwk": 0.8716,
+      "cell_acc_3a": 90.11,
+      "cell_qwk_3a": 0.8868,
+      "cell_f1_per_class": {
+        "NILM": 85.74,
+        "ASC-US": 47.38,
+        "LSIL": 61.77,
+        "ASC-H": 64.45,
+        "HSIL": 77.95,
+        "CEC": 57.14
+      },
+      "cell_cutoffs": {
+        ">=ASC-US": {
+          "sens": 91.28,
+          "spec": 92.67,
+          "tp": 2146,
+          "fp": 64,
+          "fn": 205,
+          "tn": 809
+        },
+        ">=LSIL": {
+          "sens": 84.4,
+          "spec": 89.14,
+          "tp": 1742,
+          "fp": 126,
+          "fn": 322,
+          "tn": 1034
+        },
+        ">=ASC-H": {
+          "sens": 95.44,
+          "spec": 97.04,
+          "tp": 1403,
+          "fp": 52,
+          "fn": 67,
+          "tn": 1702
+        },
+        ">=HSIL": {
+          "sens": 72.6,
+          "spec": 95.41,
+          "tp": 681,
+          "fp": 105,
+          "fn": 257,
+          "tn": 2181
+        }
+      },
+      "label": "Motor Original | Com Calibração WSI (CRIC 1.0x)"
+    },
+    "calib_no_cal": {
+      "slide_acc": 72.75,
+      "slide_bacc": 75.19,
+      "slide_mf1": 74.03,
+      "slide_qwk": 0.8927,
+      "slide_acc_3a": 94.75,
+      "slide_qwk_3a": 0.9255,
+      "slide_f1_per_class": {
+        "NILM": 90.48,
+        "ASC-US": 57.3,
+        "LSIL": 74.93,
+        "ASC-H": 61.29,
+        "HSIL": 67.86,
+        "CEC": 92.31
+      },
+      "slide_cutoffs": {
+        ">=ASC-US": {
+          "sens": 97.35,
+          "spec": 95.0,
+          "tp": 331,
+          "fp": 3,
+          "fn": 9,
+          "tn": 57
+        },
+        ">=LSIL": {
+          "sens": 87.03,
+          "spec": 69.57,
+          "tp": 208,
+          "fp": 49,
+          "fn": 31,
+          "tn": 112
+        },
+        ">=ASC-H": {
+          "sens": 98.67,
+          "spec": 97.54,
+          "tp": 74,
+          "fp": 8,
+          "fn": 1,
+          "tn": 317
+        },
+        ">=HSIL": {
+          "sens": 88.89,
+          "spec": 97.18,
+          "tp": 40,
+          "fp": 10,
+          "fn": 5,
+          "tn": 345
+        }
+      },
+      "cell_acc": 72.12,
+      "cell_bacc": 64.4,
+      "cell_mf1": 66.11,
+      "cell_qwk": 0.8759,
+      "cell_acc_3a": 91.1,
+      "cell_qwk_3a": 0.8929,
+      "cell_f1_per_class": {
+        "NILM": 87.77,
+        "ASC-US": 48.29,
+        "LSIL": 65.75,
+        "ASC-H": 62.5,
+        "HSIL": 76.59,
+        "CEC": 55.77
+      },
+      "cell_cutoffs": {
+        ">=ASC-US": {
+          "sens": 94.0,
+          "spec": 90.84,
+          "tp": 2210,
+          "fp": 80,
+          "fn": 141,
+          "tn": 793
+        },
+        ">=LSIL": {
+          "sens": 86.82,
+          "spec": 87.67,
+          "tp": 1792,
+          "fp": 143,
+          "fn": 272,
+          "tn": 1017
+        },
+        ">=ASC-H": {
+          "sens": 94.49,
+          "spec": 97.09,
+          "tp": 1389,
+          "fp": 51,
+          "fn": 81,
+          "tn": 1703
+        },
+        ">=HSIL": {
+          "sens": 70.79,
+          "spec": 95.28,
+          "tp": 664,
+          "fp": 108,
+          "fn": 274,
+          "tn": 2178
+        }
+      },
+      "label": "Motor Calibrado | Sem Calibração WSI (CRIC 1.0x)"
+    },
+    "calib_wsi_cal": {
+      "slide_acc": 74.25,
+      "slide_bacc": 77.96,
+      "slide_mf1": 76.66,
+      "slide_qwk": 0.8928,
+      "slide_acc_3a": 94.75,
+      "slide_qwk_3a": 0.9255,
+      "slide_f1_per_class": {
+        "NILM": 89.76,
+        "ASC-US": 58.76,
+        "LSIL": 75.29,
+        "ASC-H": 68.85,
+        "HSIL": 75.0,
+        "CEC": 92.31
+      },
+      "slide_cutoffs": {
+        ">=ASC-US": {
+          "sens": 97.06,
+          "spec": 95.0,
+          "tp": 330,
+          "fp": 3,
+          "fn": 10,
+          "tn": 57
+        },
+        ">=LSIL": {
+          "sens": 87.03,
+          "spec": 69.57,
+          "tp": 208,
+          "fp": 49,
+          "fn": 31,
+          "tn": 112
+        },
+        ">=ASC-H": {
+          "sens": 98.67,
+          "spec": 97.85,
+          "tp": 74,
+          "fp": 7,
+          "fn": 1,
+          "tn": 318
+        },
+        ">=HSIL": {
+          "sens": 93.33,
+          "spec": 97.75,
+          "tp": 42,
+          "fp": 8,
+          "fn": 3,
+          "tn": 347
+        }
+      },
+      "cell_acc": 72.49,
+      "cell_bacc": 64.47,
+      "cell_mf1": 66.42,
+      "cell_qwk": 0.8729,
+      "cell_acc_3a": 90.17,
+      "cell_qwk_3a": 0.8881,
+      "cell_f1_per_class": {
+        "NILM": 86.45,
+        "ASC-US": 48.51,
+        "LSIL": 64.49,
+        "ASC-H": 63.97,
+        "HSIL": 77.95,
+        "CEC": 57.14
+      },
+      "cell_cutoffs": {
+        ">=ASC-US": {
+          "sens": 92.22,
+          "spec": 92.1,
+          "tp": 2168,
+          "fp": 69,
+          "fn": 183,
+          "tn": 804
+        },
+        ">=LSIL": {
+          "sens": 86.19,
+          "spec": 88.02,
+          "tp": 1779,
+          "fp": 139,
+          "fn": 285,
+          "tn": 1021
+        },
+        ">=ASC-H": {
+          "sens": 94.49,
+          "spec": 97.15,
+          "tp": 1389,
+          "fp": 50,
+          "fn": 81,
+          "tn": 1704
+        },
+        ">=HSIL": {
+          "sens": 72.6,
+          "spec": 95.41,
+          "tp": 681,
+          "fp": 105,
+          "fn": 257,
+          "tn": 2181
+        }
+      },
+      "label": "Motor Calibrado | Com Calibração WSI (CRIC 1.0x)"
+    },
+    "orig_no_cal_light": {
+      "slide_acc": 56.25,
+      "slide_bacc": 64.05,
+      "slide_mf1": 58.55,
+      "slide_qwk": 0.8077,
+      "slide_acc_3a": 90.75,
+      "slide_qwk_3a": 0.8778,
+      "slide_f1_per_class": {
+        "NILM": 83.1,
+        "ASC-US": 55.94,
+        "LSIL": 36.02,
+        "ASC-H": 59.79,
+        "HSIL": 40.0,
+        "CEC": 76.47
+      },
+      "slide_cutoffs": {
+        ">=ASC-US": {
+          "sens": 93.24,
+          "spec": 98.33,
+          "tp": 317,
+          "fp": 1,
+          "fn": 23,
+          "tn": 59
+        },
+        ">=LSIL": {
+          "sens": 51.05,
+          "spec": 93.17,
+          "tp": 122,
+          "fp": 11,
+          "fn": 117,
+          "tn": 150
+        },
+        ">=ASC-H": {
+          "sens": 98.67,
+          "spec": 96.31,
+          "tp": 74,
+          "fp": 12,
+          "fn": 1,
+          "tn": 313
+        },
+        ">=HSIL": {
+          "sens": 42.22,
+          "spec": 100.0,
+          "tp": 19,
+          "fp": 0,
+          "fn": 26,
+          "tn": 355
+        }
+      },
+      "cell_acc": 51.58,
+      "cell_bacc": 48.17,
+      "cell_mf1": 41.99,
+      "cell_qwk": 0.7782,
+      "cell_acc_3a": 84.65,
+      "cell_qwk_3a": 0.8429,
+      "cell_f1_per_class": {
+        "NILM": 78.16,
+        "ASC-US": 41.3,
+        "LSIL": 14.4,
+        "ASC-H": 53.56,
+        "HSIL": 23.65,
+        "CEC": 40.86
+      },
+      "cell_cutoffs": {
+        ">=ASC-US": {
+          "sens": 81.97,
+          "spec": 95.3,
+          "tp": 1927,
+          "fp": 41,
+          "fn": 424,
+          "tn": 832
+        },
+        ">=LSIL": {
+          "sens": 70.93,
+          "spec": 95.26,
+          "tp": 1464,
+          "fp": 55,
+          "fn": 600,
+          "tn": 1105
+        },
+        ">=ASC-H": {
+          "sens": 95.37,
+          "spec": 96.69,
+          "tp": 1402,
+          "fp": 58,
+          "fn": 68,
+          "tn": 1696
+        },
+        ">=HSIL": {
+          "sens": 14.5,
+          "spec": 100.0,
+          "tp": 136,
+          "fp": 0,
+          "fn": 802,
+          "tn": 2286
+        }
+      },
+      "label": "Motor Original | Sem Calibração (Lab Claro 0.55x)"
+    },
+    "orig_wsi_light": {
+      "slide_acc": 73.25,
+      "slide_bacc": 77.92,
+      "slide_mf1": 76.03,
+      "slide_qwk": 0.893,
+      "slide_acc_3a": 94.25,
+      "slide_qwk_3a": 0.9195,
+      "slide_f1_per_class": {
+        "NILM": 90.62,
+        "ASC-US": 59.46,
+        "LSIL": 73.17,
+        "ASC-H": 65.62,
+        "HSIL": 75.0,
+        "CEC": 92.31
+      },
+      "slide_cutoffs": {
+        ">=ASC-US": {
+          "sens": 97.06,
+          "spec": 96.67,
+          "tp": 330,
+          "fp": 2,
+          "fn": 10,
+          "tn": 58
+        },
+        ">=LSIL": {
+          "sens": 84.94,
+          "spec": 72.05,
+          "tp": 203,
+          "fp": 45,
+          "fn": 36,
+          "tn": 116
+        },
+        ">=ASC-H": {
+          "sens": 98.67,
+          "spec": 96.92,
+          "tp": 74,
+          "fp": 10,
+          "fn": 1,
+          "tn": 315
+        },
+        ">=HSIL": {
+          "sens": 93.33,
+          "spec": 97.75,
+          "tp": 42,
+          "fp": 8,
+          "fn": 3,
+          "tn": 347
+        }
+      },
+      "cell_acc": 71.87,
+      "cell_bacc": 63.96,
+      "cell_mf1": 65.74,
+      "cell_qwk": 0.8716,
+      "cell_acc_3a": 90.11,
+      "cell_qwk_3a": 0.8868,
+      "cell_f1_per_class": {
+        "NILM": 85.74,
+        "ASC-US": 47.38,
+        "LSIL": 61.77,
+        "ASC-H": 64.45,
+        "HSIL": 77.95,
+        "CEC": 57.14
+      },
+      "cell_cutoffs": {
+        ">=ASC-US": {
+          "sens": 91.28,
+          "spec": 92.67,
+          "tp": 2146,
+          "fp": 64,
+          "fn": 205,
+          "tn": 809
+        },
+        ">=LSIL": {
+          "sens": 84.4,
+          "spec": 89.14,
+          "tp": 1742,
+          "fp": 126,
+          "fn": 322,
+          "tn": 1034
+        },
+        ">=ASC-H": {
+          "sens": 95.44,
+          "spec": 97.04,
+          "tp": 1403,
+          "fp": 52,
+          "fn": 67,
+          "tn": 1702
+        },
+        ">=HSIL": {
+          "sens": 72.6,
+          "spec": 95.41,
+          "tp": 681,
+          "fp": 105,
+          "fn": 257,
+          "tn": 2181
+        }
+      },
+      "label": "Motor Original | Com Calibração WSI (Lab Claro 0.55x)"
+    },
+    "calib_wsi_light": {
+      "slide_acc": 74.25,
+      "slide_bacc": 77.96,
+      "slide_mf1": 76.66,
+      "slide_qwk": 0.8928,
+      "slide_acc_3a": 94.75,
+      "slide_qwk_3a": 0.9255,
+      "slide_f1_per_class": {
+        "NILM": 89.76,
+        "ASC-US": 58.76,
+        "LSIL": 75.29,
+        "ASC-H": 68.85,
+        "HSIL": 75.0,
+        "CEC": 92.31
+      },
+      "slide_cutoffs": {
+        ">=ASC-US": {
+          "sens": 97.06,
+          "spec": 95.0,
+          "tp": 330,
+          "fp": 3,
+          "fn": 10,
+          "tn": 57
+        },
+        ">=LSIL": {
+          "sens": 87.03,
+          "spec": 69.57,
+          "tp": 208,
+          "fp": 49,
+          "fn": 31,
+          "tn": 112
+        },
+        ">=ASC-H": {
+          "sens": 98.67,
+          "spec": 97.85,
+          "tp": 74,
+          "fp": 7,
+          "fn": 1,
+          "tn": 318
+        },
+        ">=HSIL": {
+          "sens": 93.33,
+          "spec": 97.75,
+          "tp": 42,
+          "fp": 8,
+          "fn": 3,
+          "tn": 347
+        }
+      },
+      "cell_acc": 72.52,
+      "cell_bacc": 64.51,
+      "cell_mf1": 66.45,
+      "cell_qwk": 0.8729,
+      "cell_acc_3a": 90.2,
+      "cell_qwk_3a": 0.8883,
+      "cell_f1_per_class": {
+        "NILM": 86.45,
+        "ASC-US": 48.51,
+        "LSIL": 64.55,
+        "ASC-H": 64.08,
+        "HSIL": 77.95,
+        "CEC": 57.14
+      },
+      "cell_cutoffs": {
+        ">=ASC-US": {
+          "sens": 92.22,
+          "spec": 92.1,
+          "tp": 2168,
+          "fp": 69,
+          "fn": 183,
+          "tn": 804
+        },
+        ">=LSIL": {
+          "sens": 86.19,
+          "spec": 88.02,
+          "tp": 1779,
+          "fp": 139,
+          "fn": 285,
+          "tn": 1021
+        },
+        ">=ASC-H": {
+          "sens": 94.56,
+          "spec": 97.15,
+          "tp": 1390,
+          "fp": 50,
+          "fn": 80,
+          "tn": 1704
+        },
+        ">=HSIL": {
+          "sens": 72.6,
+          "spec": 95.41,
+          "tp": 681,
+          "fp": 105,
+          "fn": 257,
+          "tn": 2181
+        }
+      },
+      "label": "Motor Calibrado | Com Calibração WSI (Lab Claro 0.55x)"
+    },
+    "orig_no_cal_dark": {
+      "slide_acc": 66.75,
+      "slide_bacc": 64.97,
+      "slide_mf1": 62.67,
+      "slide_qwk": 0.8649,
+      "slide_acc_3a": 95.0,
+      "slide_qwk_3a": 0.926,
+      "slide_f1_per_class": {
+        "NILM": 88.14,
+        "ASC-US": 24.79,
+        "LSIL": 75.18,
+        "ASC-H": 46.81,
+        "HSIL": 61.11,
+        "CEC": 80.0
+      },
+      "slide_cutoffs": {
+        ">=ASC-US": {
+          "sens": 98.24,
+          "spec": 86.67,
+          "tp": 334,
+          "fp": 8,
+          "fn": 6,
+          "tn": 52
+        },
+        ">=LSIL": {
+          "sens": 97.07,
+          "spec": 44.1,
+          "tp": 232,
+          "fp": 90,
+          "fn": 7,
+          "tn": 71
+        },
+        ">=ASC-H": {
+          "sens": 98.67,
+          "spec": 98.46,
+          "tp": 74,
+          "fp": 5,
+          "fn": 1,
+          "tn": 320
+        },
+        ">=HSIL": {
+          "sens": 95.56,
+          "spec": 94.65,
+          "tp": 43,
+          "fp": 19,
+          "fn": 2,
+          "tn": 336
+        }
+      },
+      "cell_acc": 70.25,
+      "cell_bacc": 57.1,
+      "cell_mf1": 58.66,
+      "cell_qwk": 0.868,
+      "cell_acc_3a": 88.46,
+      "cell_qwk_3a": 0.8851,
+      "cell_f1_per_class": {
+        "NILM": 87.57,
+        "ASC-US": 32.08,
+        "LSIL": 68.2,
+        "ASC-H": 43.81,
+        "HSIL": 78.19,
+        "CEC": 42.11
+      },
+      "cell_cutoffs": {
+        ">=ASC-US": {
+          "sens": 96.72,
+          "spec": 84.77,
+          "tp": 2274,
+          "fp": 133,
+          "fn": 77,
+          "tn": 740
+        },
+        ">=LSIL": {
+          "sens": 95.54,
+          "spec": 74.31,
+          "tp": 1972,
+          "fp": 298,
+          "fn": 92,
+          "tn": 862
+        },
+        ">=ASC-H": {
+          "sens": 88.84,
+          "spec": 97.78,
+          "tp": 1306,
+          "fp": 39,
+          "fn": 164,
+          "tn": 1715
+        },
+        ">=HSIL": {
+          "sens": 82.62,
+          "spec": 88.54,
+          "tp": 775,
+          "fp": 262,
+          "fn": 163,
+          "tn": 2024
+        }
+      },
+      "label": "Motor Original | Sem Calibração (Lab Escuro 1.80x)"
+    },
+    "orig_wsi_dark": {
+      "slide_acc": 73.25,
+      "slide_bacc": 77.92,
+      "slide_mf1": 76.03,
+      "slide_qwk": 0.893,
+      "slide_acc_3a": 94.25,
+      "slide_qwk_3a": 0.9195,
+      "slide_f1_per_class": {
+        "NILM": 90.62,
+        "ASC-US": 59.46,
+        "LSIL": 73.17,
+        "ASC-H": 65.62,
+        "HSIL": 75.0,
+        "CEC": 92.31
+      },
+      "slide_cutoffs": {
+        ">=ASC-US": {
+          "sens": 97.06,
+          "spec": 96.67,
+          "tp": 330,
+          "fp": 2,
+          "fn": 10,
+          "tn": 58
+        },
+        ">=LSIL": {
+          "sens": 84.94,
+          "spec": 72.05,
+          "tp": 203,
+          "fp": 45,
+          "fn": 36,
+          "tn": 116
+        },
+        ">=ASC-H": {
+          "sens": 98.67,
+          "spec": 96.92,
+          "tp": 74,
+          "fp": 10,
+          "fn": 1,
+          "tn": 315
+        },
+        ">=HSIL": {
+          "sens": 93.33,
+          "spec": 97.75,
+          "tp": 42,
+          "fp": 8,
+          "fn": 3,
+          "tn": 347
+        }
+      },
+      "cell_acc": 71.87,
+      "cell_bacc": 63.96,
+      "cell_mf1": 65.74,
+      "cell_qwk": 0.8716,
+      "cell_acc_3a": 90.11,
+      "cell_qwk_3a": 0.8868,
+      "cell_f1_per_class": {
+        "NILM": 85.74,
+        "ASC-US": 47.38,
+        "LSIL": 61.77,
+        "ASC-H": 64.45,
+        "HSIL": 77.95,
+        "CEC": 57.14
+      },
+      "cell_cutoffs": {
+        ">=ASC-US": {
+          "sens": 91.28,
+          "spec": 92.67,
+          "tp": 2146,
+          "fp": 64,
+          "fn": 205,
+          "tn": 809
+        },
+        ">=LSIL": {
+          "sens": 84.4,
+          "spec": 89.14,
+          "tp": 1742,
+          "fp": 126,
+          "fn": 322,
+          "tn": 1034
+        },
+        ">=ASC-H": {
+          "sens": 95.44,
+          "spec": 97.04,
+          "tp": 1403,
+          "fp": 52,
+          "fn": 67,
+          "tn": 1702
+        },
+        ">=HSIL": {
+          "sens": 72.6,
+          "spec": 95.41,
+          "tp": 681,
+          "fp": 105,
+          "fn": 257,
+          "tn": 2181
+        }
+      },
+      "label": "Motor Original | Com Calibração WSI (Lab Escuro 1.80x)"
+    },
+    "calib_wsi_dark": {
+      "slide_acc": 74.25,
+      "slide_bacc": 77.96,
+      "slide_mf1": 76.66,
+      "slide_qwk": 0.8928,
+      "slide_acc_3a": 94.75,
+      "slide_qwk_3a": 0.9255,
+      "slide_f1_per_class": {
+        "NILM": 89.76,
+        "ASC-US": 58.76,
+        "LSIL": 75.29,
+        "ASC-H": 68.85,
+        "HSIL": 75.0,
+        "CEC": 92.31
+      },
+      "slide_cutoffs": {
+        ">=ASC-US": {
+          "sens": 97.06,
+          "spec": 95.0,
+          "tp": 330,
+          "fp": 3,
+          "fn": 10,
+          "tn": 57
+        },
+        ">=LSIL": {
+          "sens": 87.03,
+          "spec": 69.57,
+          "tp": 208,
+          "fp": 49,
+          "fn": 31,
+          "tn": 112
+        },
+        ">=ASC-H": {
+          "sens": 98.67,
+          "spec": 97.85,
+          "tp": 74,
+          "fp": 7,
+          "fn": 1,
+          "tn": 318
+        },
+        ">=HSIL": {
+          "sens": 93.33,
+          "spec": 97.75,
+          "tp": 42,
+          "fp": 8,
+          "fn": 3,
+          "tn": 347
+        }
+      },
+      "cell_acc": 72.49,
+      "cell_bacc": 64.47,
+      "cell_mf1": 66.42,
+      "cell_qwk": 0.8729,
+      "cell_acc_3a": 90.17,
+      "cell_qwk_3a": 0.8881,
+      "cell_f1_per_class": {
+        "NILM": 86.45,
+        "ASC-US": 48.51,
+        "LSIL": 64.49,
+        "ASC-H": 63.97,
+        "HSIL": 77.95,
+        "CEC": 57.14
+      },
+      "cell_cutoffs": {
+        ">=ASC-US": {
+          "sens": 92.22,
+          "spec": 92.1,
+          "tp": 2168,
+          "fp": 69,
+          "fn": 183,
+          "tn": 804
+        },
+        ">=LSIL": {
+          "sens": 86.19,
+          "spec": 88.02,
+          "tp": 1779,
+          "fp": 139,
+          "fn": 285,
+          "tn": 1021
+        },
+        ">=ASC-H": {
+          "sens": 94.49,
+          "spec": 97.15,
+          "tp": 1389,
+          "fp": 50,
+          "fn": 81,
+          "tn": 1704
+        },
+        ">=HSIL": {
+          "sens": 72.6,
+          "spec": 95.41,
+          "tp": 681,
+          "fp": 105,
+          "fn": 257,
+          "tn": 2181
+        }
+      },
+      "label": "Motor Calibrado | Com Calibração WSI (Lab Escuro 1.80x)"
+    }
+  },
+  "bootstrap_paired": {
+    "slide_calib_wsi_vs_orig_no_cal": {
+      "acc": {
+        "delta_mean": 0.0146,
+        "ci95": [
+          -0.0125,
+          0.04
+        ],
+        "p_boot": 0.278
+      },
+      "mf1": {
+        "delta_mean": 0.0261,
+        "ci95": [
+          0.0024,
+          0.0527
+        ],
+        "p_boot": 0.03
+      },
+      "qwk": {
+        "delta_mean": -0.0,
+        "ci95": [
+          -0.0127,
+          0.0107
+        ],
+        "p_boot": 0.964
+      }
+    },
+    "slide_calib_wsi_vs_orig_wsi": {
+      "acc": {
+        "delta_mean": 0.0101,
+        "ci95": [
+          -0.0076,
+          0.03
+        ],
+        "p_boot": 0.35
+      },
+      "mf1": {
+        "delta_mean": 0.0064,
+        "ci95": [
+          -0.006,
+          0.0198
+        ],
+        "p_boot": 0.33
+      },
+      "qwk": {
+        "delta_mean": -0.0002,
+        "ci95": [
+          -0.0105,
+          0.0079
+        ],
+        "p_boot": 0.968
+      }
+    },
+    "cell_calib_wsi_vs_orig_no_cal": {
+      "acc": {
+        "delta_mean": 0.0036,
+        "ci95": [
+          -0.0083,
+          0.0162
+        ],
+        "p_boot": 0.592
+      },
+      "mf1": {
+        "delta_mean": 0.003,
+        "ci95": [
+          -0.0083,
+          0.0155
+        ],
+        "p_boot": 0.608
+      },
+      "qwk": {
+        "delta_mean": -0.0031,
+        "ci95": [
+          -0.0091,
+          0.0029
+        ],
+        "p_boot": 0.288
+      }
+    },
+    "cell_calib_wsi_vs_orig_wsi": {
+      "acc": {
+        "delta_mean": 0.0063,
+        "ci95": [
+          0.0,
+          0.0132
+        ],
+        "p_boot": 0.054
+      },
+      "mf1": {
+        "delta_mean": 0.0068,
+        "ci95": [
+          0.0007,
+          0.0133
+        ],
+        "p_boot": 0.032
+      },
+      "qwk": {
+        "delta_mean": 0.0013,
+        "ci95": [
+          -0.0039,
+          0.0061
+        ],
+        "p_boot": 0.648
+      }
+    }
+  }
+}

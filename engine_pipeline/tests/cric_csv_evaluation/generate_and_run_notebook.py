@@ -1,27 +1,67 @@
+import argparse
+import hashlib
 import json
 from pathlib import Path
-import nbformat as nbf
+from typing import Any, Dict, List
+
+try:
+    import nbformat as nbf
+except ImportError:
+    nbf = None  # type: ignore
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-nb_path = ROOT / "tests" / "cric_csv_evaluation" / "cric_evaluation_notebook.ipynb"
+DEFAULT_NB_PATH = ROOT / "tests" / "cric_csv_evaluation" / "cric_evaluation_notebook.ipynb"
 
-nb = nbf.v4.new_notebook()
-nb.metadata = {
+NOTEBOOK_METADATA: Dict[str, Any] = {
     "kernelspec": {
         "display_name": "Python 3",
         "language": "python",
-        "name": "python3"
+        "name": "python3",
     },
     "language_info": {
+        "codemirror_mode": {"name": "ipython", "version": 3},
+        "file_extension": ".py",
+        "mimetype": "text/x-python",
         "name": "python",
-        "version": "3.12"
-    }
+        "nbconvert_exporter": "python",
+        "pygments_lexer": "ipython3",
+        "version": "3.12.3",
+    },
 }
 
-cells = []
+cells: List[Any] = []
+
+
+def _make_cell_id(index: int, cell_type: str, source: str) -> str:
+    return hashlib.sha256(f"{index}:{cell_type}:{source}".encode("utf-8")).hexdigest()[:8]
+
+
+def add_markdown_cell(source: str) -> Any:
+    if nbf is not None:
+        return nbf.v4.new_markdown_cell(source)
+    return {
+        "cell_type": "markdown",
+        "id": _make_cell_id(len(cells), "markdown", source),
+        "metadata": {},
+        "source": source.splitlines(keepends=True),
+    }
+
+
+def add_code_cell(source: str) -> Any:
+    if nbf is not None:
+        return nbf.v4.new_code_cell(source)
+    return {
+        "cell_type": "code",
+        "execution_count": None,
+        "id": _make_cell_id(len(cells), "code", source),
+        "metadata": {},
+        "outputs": [],
+        "source": source.splitlines(keepends=True),
+    }
+
 
 # Cell 1: Markdown Title
-cells.append(nbf.v4.new_markdown_cell("""# Avaliação Científica do Motor Determinístico Bethesda sobre os 400 JSONs CRIC
+cells.append(add_markdown_cell(r"""# Avaliação Científica do Motor Determinístico Bethesda sobre os 400 JSONs CRIC
 
 Este notebook executa o pipeline determinístico sobre os **400 JSONs de morfometria** (`data/cric_morfometry/*.json`) e compara as saídas com o gabarito original do CRIC (`data/cric_original_files/classifications.csv`) pareado **exclusivamente** para as células presentes nos JSONs.
 
@@ -43,7 +83,7 @@ Este notebook executa o pipeline determinístico sobre os **400 JSONs de morfome
 """))
 
 # Cell 2: Imports e Setup
-cells.append(nbf.v4.new_code_cell("""import sys
+cells.append(add_code_cell("""import sys
 import glob
 import json
 import math
@@ -76,14 +116,14 @@ print(f"Ambiente configurado com sucesso! ROOT_DIR: {ROOT_DIR}")
 """))
 
 # Cell 3: Markdown Explicativo
-cells.append(nbf.v4.new_markdown_cell("""## 1. Carregamento dos Dados e Inicialização do Motor
+cells.append(add_markdown_cell("""## 1. Carregamento dos Dados e Inicialização do Motor
 - Carrega as anotações do CSV original (`classifications.csv`)
 - Instancia o `BethesdaDeterministicRuleEngine` com o arquivo `config/thresholds.yaml`
 - Lista os 400 JSONs de morfometria presentes em `data/cric_morfometry/`
 """))
 
 # Cell 4: Execução do Motor e Pareamento
-cells.append(nbf.v4.new_code_cell("""config_path = ROOT_DIR / "config" / "thresholds.yaml"
+cells.append(add_code_cell("""config_path = ROOT_DIR / "config" / "thresholds.yaml"
 csv_path = ROOT_DIR / "data" / "cric_original_files" / "classifications.csv"
 morf_dir = ROOT_DIR / "data" / "cric_morfometry"
 
@@ -120,7 +160,7 @@ print(f"Total de lâminas no CSV original: {len(csv_slides_map)}")
 """))
 
 # Cell 5: Markdown Execução
-cells.append(nbf.v4.new_markdown_cell("""## 2. Processamento dos 400 JSONs pelo Motor Determinístico
+cells.append(add_markdown_cell(r"""## 2. Processamento dos 400 JSONs pelo Motor Determinístico
 Para cada um dos 400 JSONs:
 1. Executamos `engine.evaluate_slide(raw_slide)` para obter o laudo de lâmina ($\hat{y}_{\text{slide}}$).
 2. Fazemos o pareamento espacial injetivo 1-para-1 da `BoundingBox` de cada célula do JSON com o `nucleus_x, nucleus_y` do CSV original para extrair o gabarito $y$ real **apenas das células que existem no JSON**.
@@ -128,7 +168,7 @@ Para cada um dos 400 JSONs:
 """))
 
 # Cell 6: Código de Execução
-cells.append(nbf.v4.new_code_cell("""def match_json_cells(json_cells, csv_cells):
+cells.append(add_code_cell("""def match_json_cells(json_cells, csv_cells):
     candidate_list = []
     for j_idx, jc in enumerate(json_cells):
         bb = jc.bbox
@@ -238,18 +278,18 @@ print(f"Sucesso! Processados {len(df_slides)} JSONs de lâmina e {len(df_cells)}
 """))
 
 # Cell 7: Markdown Avaliação de Lâmina
-cells.append(nbf.v4.new_markdown_cell("""## 3. Avaliação Nível de Lâmina ($N = 400$ JSONs)
+cells.append(add_markdown_cell(r"""## 3. Avaliação Nível de Lâmina ($N = 400$ JSONs)
 - **$y$**: `df_slides['cric_gt_max_class']`
 - **$\hat{y}$ (`y_hat`)**: `df_slides['engine_predicted_class']`
 """))
 
 # Cell 8: Código Métricas Lâmina
-cells.append(nbf.v4.new_code_cell(r"""y_slide = df_slides["cric_gt_max_class"]
+cells.append(add_code_cell(r"""y_slide = df_slides["cric_gt_max_class"]
 y_hat_slide = df_slides["engine_predicted_class"]
 
 acc_slide = accuracy_score(y_slide, y_hat_slide)
 bal_acc_slide = balanced_accuracy_score(y_slide, y_hat_slide)
-qwk_slide = cohen_kappa_score(y_slide, y_hat_slide, weights="quadratic")
+qwk_slide = cohen_kappa_score(y_slide, y_hat_slide, labels=CANONICAL_CLASSES, weights="quadratic")
 kappa_slide = cohen_kappa_score(y_slide, y_hat_slide)
 mcc_slide = matthews_corrcoef(y_slide, y_hat_slide)
 
@@ -274,7 +314,7 @@ print(classification_report(y_slide, y_hat_slide, labels=CANONICAL_CLASSES, targ
 """))
 
 # Cell 9: Markdown Cortes Clínicos
-cells.append(nbf.v4.new_markdown_cell(r"""### Desempenho nos 4 Cortes Clínicos Bethesda (Nível de Lâmina)
+cells.append(add_markdown_cell(r"""### Desempenho nos 4 Cortes Clínicos Bethesda (Nível de Lâmina)
 1. **Corte 1 (Triagem)**: $\ge \text{ASC-US}$ vs. $\text{NILM}$
 2. **Corte 2 (Lesão Intraepitelial)**: $\ge \text{LSIL}$ vs. $<\text{LSIL}$
 3. **Corte 3 (Alto Grau / Encaminhamento)**: $\ge \text{ASC-H}$ vs. $<\text{ASC-H}$
@@ -282,7 +322,7 @@ cells.append(nbf.v4.new_markdown_cell(r"""### Desempenho nos 4 Cortes Clínicos 
 """))
 
 # Cell 10: Código Cortes Clínicos
-cells.append(nbf.v4.new_code_cell(r"""cutoffs = [
+cells.append(add_code_cell(r"""cutoffs = [
     ("Corte 1: Triagem (>= ASC-US vs NILM)", 1),
     ("Corte 2: Lesao Intraepitelial (>= LSIL vs < LSIL)", 2),
     ("Corte 3: Alto Grau / Encaminhamento (>= ASC-H vs < ASC-H)", 3),
@@ -324,18 +364,18 @@ display(pd.DataFrame(cutoff_results))
 """))
 
 # Cell 11: Markdown Avaliação Celular
-cells.append(nbf.v4.new_markdown_cell(r"""## 4. Avaliação Nível Celular ($N = 3.224$ Células dos 400 JSONs)
+cells.append(add_markdown_cell(r"""## 4. Avaliação Nível Celular ($N = 3.224$ Células dos 400 JSONs)
 - **$y$**: `df_cells['cric_canonical_class']`
 - **$\hat{y}$ (`y_hat`)**: `df_cells['engine_cell_class']`
 """))
 
 # Cell 12: Código Métricas Celular
-cells.append(nbf.v4.new_code_cell(r"""y_cell = df_cells["cric_canonical_class"]
+cells.append(add_code_cell(r"""y_cell = df_cells["cric_canonical_class"]
 y_hat_cell = df_cells["engine_cell_class"]
 
 acc_cell = accuracy_score(y_cell, y_hat_cell)
 bal_acc_cell = balanced_accuracy_score(y_cell, y_hat_cell)
-qwk_cell = cohen_kappa_score(y_cell, y_hat_cell, weights="quadratic")
+qwk_cell = cohen_kappa_score(y_cell, y_hat_cell, labels=CANONICAL_CLASSES, weights="quadratic")
 kappa_cell = cohen_kappa_score(y_cell, y_hat_cell)
 mcc_cell = matthews_corrcoef(y_cell, y_hat_cell)
 
@@ -359,15 +399,43 @@ print(classification_report(y_cell, y_hat_cell, labels=CANONICAL_CLASSES, target
 """))
 
 # Cell 13: Markdown Conclusões
-cells.append(nbf.v4.new_markdown_cell("""## 5. Resumo das Descobertas
-1. **Acurácia Nominal Global**: Fica em torno de **20,50%** no nível de lâmina e **31,39%** no nível celular devido ao subdiagnóstico sistemático de `ASC-US` e `LSIL` (cujas morfometrias normalizadas ficam abaixo dos limiares de $A_{\text{rel}} \ge 2.5$).
-2. **Triagem de Alto Grau**: O motor atinge alta sensibilidade (**81,33%**) e especificidade (**99,38%**) no **Corte 3 (Alto Grau $\ge \text{ASC-H}$)** com $QWK = 0.4657$ e $MCC = 0.8649$.
+cells.append(add_markdown_cell(r"""## 5. Resumo das Descobertas (Motor v2.2.0)
+1. **Desempenho Global — Nível de Lâmina ($N = 400$ JSONs)**: O motor atinge **73,00%** de acurácia exata (**292/400**), **75,29%** de acurácia balanceada, **97,50%** de acurácia adjacente ($\pm 1$ nível ordinal), **$QWK = 0.8934$** (com `labels=CANONICAL_CLASSES` preservando a ordem clínica `NILM < ASC-US < LSIL < ASC-H < HSIL < CEC`), $\kappa = 0.6318$ e $MCC = 0.6340$.
+2. **Desempenho Global — Nível Celular ($N = 3.224$ Células)**: No Estágio 2 morfométrico puro obtém **71,81%** de acurácia exata (**2.315/3.224**, **$QWK = 0.8749$**, $MCC = 0.6428$), alcançando **72,15%** (**2.326/3.224**, **$QWK = 0.8750$**, $MCC = 0.6484$) após a Regra R5 no Estágio 3.
+3. **Cortes Clínicos Bethesda (Nível de Lâmina)**:
+   - **Corte 1 (Triagem $\ge \text{ASC-US}$ vs. $\text{NILM}$)**: Sensibilidade **97,35%** (`331/340`), Especificidade **95,00%** (`57/60`), VPP **99,10%** e $MCC = 0.8884$.
+   - **Corte 3 (Alto Grau $\ge \text{ASC-H}$ vs. $<\text{ASC-H}$)**: Sensibilidade **98,67%** (`74/75`), Especificidade **97,85%** (`318/325`), VPP **91,36%**, VPN **99,69%**, F1-Score **94,87%** e $MCC = 0.9374$.
 """))
 
-nb.cells.extend(cells)
 
-# Salva arquivo do notebook
-with open(nb_path, "w", encoding="utf-8") as f:
-    nbf.write(nb, f)
+def write_notebook(output_path: Path = DEFAULT_NB_PATH) -> Path:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    if nbf is not None:
+        nb = nbf.v4.new_notebook()
+        nb.metadata = NOTEBOOK_METADATA
+        nb.cells.extend(cells)
+        with open(output_path, "w", encoding="utf-8") as f:
+            nbf.write(nb, f)
+    else:
+        nb_dict = {
+            "cells": cells,
+            "metadata": NOTEBOOK_METADATA,
+            "nbformat": 4,
+            "nbformat_minor": 5,
+        }
+        with open(output_path, "w", encoding="utf-8") as f:
+            json.dump(nb_dict, f, indent=1, ensure_ascii=False)
+            f.write("\n")
+    return output_path
 
-print(f"Notebook criado com sucesso em: {nb_path}")
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Gera o notebook de avaliação CRIC.")
+    parser.add_argument("--output", type=Path, default=DEFAULT_NB_PATH, help="Caminho do arquivo .ipynb de saída.")
+    args = parser.parse_args()
+    written = write_notebook(args.output)
+    print(f"Notebook criado com sucesso em: {written}")
+
+
+if __name__ == "__main__":
+    main()

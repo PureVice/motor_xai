@@ -56,13 +56,22 @@ ORDINAL_SEVERITY_MAP: Dict[str, int] = {
     "Adenocarcinoma endometrial": 5,
     "Adenocarcinoma extrauterino": 5,
     "Adenocarcinoma (sem outra especificação / NOS)": 5,
+    "Outras neoplasias malignas": 5,
 }
 
 
 def get_max_ordinal_severity(categories: List[str]) -> int:
     if not categories:
         return 0
-    return max(ORDINAL_SEVERITY_MAP.get(c, 0) for c in categories)
+    severities: List[int] = []
+    for c in categories:
+        if c in ORDINAL_SEVERITY_MAP:
+            severities.append(ORDINAL_SEVERITY_MAP[c])
+        elif c.startswith("Outras neoplasias malignas"):
+            severities.append(ORDINAL_SEVERITY_MAP["Outras neoplasias malignas"])
+        else:
+            severities.append(0)
+    return max(severities)
 
 
 def compute_quadratic_weighted_kappa(y_true: List[int], y_pred: List[int], num_classes: int = 6) -> float:
@@ -121,11 +130,21 @@ def compute_binary_clinical_metrics(y_true_bin: List[bool], y_pred_bin: List[boo
     }
 
 
-def run_level_1_formal_metamorphic_validation(engine: BethesdaDeterministicRuleEngine) -> Dict[str, Any]:
-    """Executa testes formais e metamórficos sobre os 400 JSONs da base CRIC."""
+def find_cric_files() -> List[str]:
+    """Localiza os JSONs da base CRIC em `data/cric_morfometry/` (ou legado em `data/`)."""
     cric_files = sorted([f for f in glob.glob(str(ROOT_DIR / "data" / "cric_morfometry" / "*.json")) if "mock" not in f])
     if not cric_files:
         cric_files = sorted([f for f in glob.glob(str(ROOT_DIR / "data" / "*.json")) if "mock" not in f])
+    return cric_files
+
+
+def run_level_1_formal_metamorphic_validation(engine: BethesdaDeterministicRuleEngine) -> Dict[str, Any]:
+    """Executa testes formais e metamórficos sobre os 400 JSONs da base CRIC."""
+    cric_files = find_cric_files()
+    if not cric_files:
+        raise FileNotFoundError(
+            f"SKIPPED: base CRIC ausente (0 arquivos em {ROOT_DIR / 'data' / 'cric_morfometry'})."
+        )
 
     # 1. Ingestão total e preservação de calibração no Estágio 1
     fallback_count = 0
@@ -294,11 +313,20 @@ def evaluate_subset(engine: BethesdaDeterministicRuleEngine, samples: List[Dict[
     }
 
 
-def main():
+def main() -> int:
     config_path = ROOT_DIR / "config" / "thresholds.yaml"
     gt_path = ROOT_DIR / "tests" / "validation" / "cric_stratified_40_ground_truth.json"
     if not gt_path.exists():
         gt_path = ROOT_DIR / "tests" / "validation_data" / "cric_stratified_40_ground_truth.json"
+
+    print("=" * 95)
+    print("SUÍTE DE VALIDAÇÃO CIENTÍFICA E FORMAL - MOTOR DE REGRAS BETHESDA (BASE CRIC)")
+    print("=" * 95)
+
+    cric_files = find_cric_files()
+    if not cric_files:
+        print(f"SKIPPED: base CRIC ausente (0 arquivos em {ROOT_DIR / 'data' / 'cric_morfometry'}).")
+        return 0
 
     engine = BethesdaDeterministicRuleEngine(config_path)
     with open(gt_path, "r", encoding="utf-8") as fp:
@@ -307,10 +335,6 @@ def main():
     samples = gt_bundle["samples"]
     dev_samples = [s for s in samples if s["split"] == "DEV_CALIBRATION"]
     test_samples = [s for s in samples if s["split"] == "TEST_HOLDOUT"]
-
-    print("=" * 95)
-    print("SUÍTE DE VALIDAÇÃO CIENTÍFICA E FORMAL - MOTOR DE REGRAS BETHESDA (BASE CRIC)")
-    print("=" * 95)
 
     # Nível 1
     l1 = run_level_1_formal_metamorphic_validation(engine)
@@ -329,6 +353,16 @@ def main():
     assert l1["adequacy_revocation_passed"], "Erro: Falha na revogação de adequabilidade!"
 
     # Nível 2
+    missing_level2 = [
+        s["slide_id"]
+        for s in samples
+        if not (ROOT_DIR / s["file_path"]).exists()
+        and not (ROOT_DIR / "data" / "cric_morfometry" / Path(s["file_path"]).name).exists()
+    ]
+    if missing_level2:
+        print(f"SKIPPED: base CRIC incompleta para Nível 2 ({len(missing_level2)}/{len(samples)} arquivos ausentes).")
+        return 0
+
     res_dev = evaluate_subset(engine, dev_samples)
     res_test = evaluate_subset(engine, test_samples)
     res_all = evaluate_subset(engine, samples)
@@ -361,7 +395,8 @@ def main():
     print("\n===============================================================================================")
     print("SUÍTE DE VALIDAÇÃO CONCLUÍDA COM SUCESSO!")
     print("===============================================================================================")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

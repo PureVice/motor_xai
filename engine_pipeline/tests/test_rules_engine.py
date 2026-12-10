@@ -96,8 +96,15 @@ def test_stage_1_internal_calibration_and_invariance(engine):
     assert report.audit_log.calibration.median_nuclear_area_um2 == 36.0
     assert report.audit_log.calibration.median_optical_density == 1.0
     assert report.audit_log.calibration.median_chromatin_entropy == 2.4
-    assert target_cell.ratio_area_normalized == 3.0
-    assert target_cell.ratio_entropy_normalized == round(2.8 / 2.4, 3)
+    # Input original permanece imutável após evaluate_slide() (P1.4)
+    assert target_cell.ratio_area_normalized is None
+    assert target_cell.ratio_entropy_normalized is None
+    # Em cópia direta no Estágio 1, valida os rácios exatos normalizados
+    slide_copy = slide.model_copy(deep=True) if hasattr(slide, "model_copy") else slide.copy(deep=True)
+    active_th, _, _ = engine._stage_0_preanalytic_gate(slide_copy, [])
+    engine._stage_1_internal_calibration(slide_copy, active_th, [])
+    assert slide_copy.cells[-1].ratio_area_normalized == 3.0
+    assert slide_copy.cells[-1].ratio_entropy_normalized == round(2.8 / 2.4, 3)
 
 
 def test_minimal_morphometric_parameters_derivation(engine):
@@ -131,12 +138,18 @@ def test_minimal_morphometric_parameters_derivation(engine):
         cells=[cell],
         squamous_cellularity_count=6000,
     )
-    engine.evaluate_slide(slide)
+    report = engine.evaluate_slide(slide)
 
-    # Verifica se os graus fuzzy D9 foram calculados após calibração
-    assert "mu_nc_high" in cell.fuzzy_scores
-    assert "mu_irregularity_high" in cell.fuzzy_scores
-    assert 0.0 <= cell.fuzzy_scores["mu_nc_high"] <= 1.0
+    # evaluate_slide() não muta o objeto original (P1.4)
+    assert cell.fuzzy_scores == {}
+    # Em cópia no Estágio 1, verifica se os graus fuzzy D9 foram calculados após calibração
+    slide_copy = slide.model_copy(deep=True) if hasattr(slide, "model_copy") else slide.copy(deep=True)
+    active_th, _, _ = engine._stage_0_preanalytic_gate(slide_copy, [])
+    engine._stage_1_internal_calibration(slide_copy, active_th, [])
+    derived_cell = slide_copy.cells[0]
+    assert "mu_nc_high" in derived_cell.fuzzy_scores
+    assert "mu_irregularity_high" in derived_cell.fuzzy_scores
+    assert 0.0 <= derived_cell.fuzzy_scores["mu_nc_high"] <= 1.0
 
 
 def test_case_1_revocation_of_cellularity_and_rule_r3(engine):
@@ -969,11 +982,17 @@ def test_audit_item_2_metrics_derivation_order_in_stage_1(engine):
     assert report.audit_log.calibration.is_fallback_used is False
     assert report.audit_log.calibration.reference_cells_count == 10
     assert report.audit_log.calibration.median_nuclear_area_um2 == 36.0
-    # Verifica que D2 foi computado
+    # Input original não é mutado por evaluate_slide() (P1.4)
     assert raw_cells[0].nc_ratio == round(36.0 / 300.0, 4)
-    # Verifica que métricas normalizadas foram preenchidas no segundo passo
-    assert raw_cells[0].ratio_area_normalized == 1.0
-    assert "mu_nc_high" in raw_cells[0].fuzzy_scores
+    assert raw_cells[0].ratio_area_normalized is None
+    assert raw_cells[0].fuzzy_scores == {}
+    # Verifica em cópia executada no Estágio 1 que D2 e métricas normalizadas são computados na ordem correta
+    slide_copy = slide.model_copy(deep=True) if hasattr(slide, "model_copy") else slide.copy(deep=True)
+    active_th, _, _ = engine._stage_0_preanalytic_gate(slide_copy, [])
+    engine._stage_1_internal_calibration(slide_copy, active_th, [])
+    assert slide_copy.cells[0].nc_ratio == round(36.0 / 300.0, 4)
+    assert slide_copy.cells[0].ratio_area_normalized == 1.0
+    assert "mu_nc_high" in slide_copy.cells[0].fuzzy_scores
 
 
 def test_audit_item_3_glandular_aggregation_determinism_and_tiebreaking(engine):
@@ -1579,11 +1598,783 @@ def test_final_5_edge_case_adjustments(engine):
     assert rep_calib.audit_log.calibration.median_nuclear_area_um2 == 35.0
 
 
+def test_p02_external_wsi_handshake_and_cross_lab_invariance(engine):
+    """
+    P0.2: Handshake oficial WSI + Invariância Cross-Lab (0.55x Lab Claro, 1.0x Base, 1.80x Lab Escuro).
+    Verifica ausência de shrinkage ao CRIC (0.49 / 38.99), preservação de cellular_maturity válida,
+    propagação de calibration_qc_flags e idêntica classificação Bethesda / H_rel / contagem HSIL.
+    """
+    base_ref_od = 0.48
+    base_ref_a = 44.0
+    base_ref_e = 3.20
+
+    def _run_domain(od_scale: float):
+        ref_cells = [
+            CellInstance(
+                instance_id=f"WSI_P1_C{i+1}",
+                patch_id="WSI_P1",
+                bbox=BoundingBox(ymin=10, xmin=10, ymax=80, xmax=80),
+                cell_type_annotation="intermediate_squamous",
+                is_reference_candidate=True,
+                area_nuclear=base_ref_a,
+                area_cell=620.0,
+                solidity=0.96,
+                optical_density_mean=round(base_ref_od * od_scale, 4),
+                chromatin_entropy=base_ref_e,
+                cellular_maturity="intermediária",
+            )
+            for i in range(4)
+        ]
+        # Célula basal benigna pré-classificada válida (não deve ser sobrescrita) + célula indefinida (deve ser calculada)
+        preserved_sup = CellInstance(
+            instance_id="WSI_P1_C5",
+            patch_id="WSI_P1",
+            bbox=BoundingBox(ymin=100, xmin=10, ymax=190, xmax=100),
+            area_nuclear=30.0,
+            area_cell=350.0,  # rel_ac ~ 7.95 (< 11.4), mas já veio validamente anotada como 'superficial'
+            solidity=0.96,
+            optical_density_mean=round(0.45 * od_scale, 4),
+            chromatin_entropy=base_ref_e,
+            cellular_maturity="superficial",
+        )
+        undef_cell = CellInstance(
+            instance_id="WSI_P1_C6",
+            patch_id="WSI_P1",
+            bbox=BoundingBox(ymin=200, xmin=10, ymax=280, xmax=90),
+            area_nuclear=38.0,
+            area_cell=580.0,
+            solidity=0.96,
+            optical_density_mean=round(0.47 * od_scale, 4),
+            chromatin_entropy=base_ref_e,
+            cellular_maturity="indefinido",
+        )
+        # 10 células HSIL com H_rel = 0.72 / 0.48 = 1.50 (em Lab Claro 0.55x -> OD=0.396 < 0.49! Sem handshake falharia!)
+        hsil_cells = [
+            CellInstance(
+                instance_id=f"WSI_P2_C{i+1}",
+                patch_id="WSI_P2",
+                bbox=BoundingBox(ymin=10 + i * 5, xmin=10, ymax=40 + i * 5, xmax=40),
+                area_nuclear=74.0,
+                area_cell=120.0,  # N/C = 0.617
+                solidity=0.82,    # Ic = 0.18
+                optical_density_mean=round(0.72 * od_scale, 4),
+                chromatin_entropy=2.85,
+                cellular_maturity="basal",
+            )
+            for i in range(10)
+        ]
+        slide = SlideInputData(
+            slide_id=f"CROSS_LAB_{od_scale:.2f}",
+            specimen_type=SpecimenPreparation.LIQUID_BASED,
+            microns_per_pixel=0.25,
+            measurement_unit="um2",
+            rule_profile="upstream_calibrated",
+            calibration_source="external_wsi",
+            reference_a_um2=base_ref_a,
+            reference_od=round(base_ref_od * od_scale, 4),
+            reference_entropy=base_ref_e,
+            reference_cells_count=12,
+            calibration_qc_flags=["flat_field_applied", "low_background"],
+            cells=ref_cells + [preserved_sup, undef_cell] + hsil_cells,
+            squamous_cellularity_count=6500,
+        )
+        rep = engine.evaluate_slide(slide)
+        return rep, preserved_sup, undef_cell, hsil_cells
+
+    rep_base, sup_base, undef_base, hsil_base = _run_domain(1.0)
+    rep_light, _, _, _ = _run_domain(0.55)
+    rep_dark, _, _, _ = _run_domain(1.80)
+
+    for rep, scale in ((rep_base, 1.0), (rep_light, 0.55), (rep_dark, 1.80)):
+        cal = rep.audit_log.calibration
+        assert cal is not None
+        assert cal.calibration_method == "external_wsi_calibration"
+        assert cal.is_fallback_used is False
+        assert cal.calibration_unit == "um2"
+        assert cal.median_nuclear_area_um2 == base_ref_a
+        assert cal.median_optical_density == round(base_ref_od * scale, 2)
+        assert cal.median_chromatin_entropy == round(base_ref_e, 2)
+        assert cal.reference_cells_count == 12
+        assert cal.qc_flags == ["flat_field_applied", "low_background"]
+        assert rep.interpretation.bethesda_categories == ["HSIL"], (scale, rep.interpretation.bethesda_categories)
+
+    # Verifica QC flags no Estágio 0 (sem rule_id órfão) e Estágio 1
+    s0 = [r for r in rep_base.audit_log.rules_fired if r.rule_id == "R_STAGE0_MORPHOMETRY_INGESTION"][0]
+    assert s0.measured_value["calibration_qc_flags"] == ["flat_field_applied", "low_background"]
+    assert "flat_field_applied" in s0.description
+
+    # Preservação de cellular_maturity válida e não-mutação de 'indefinido' no input original (P0.2 + P1.4)
+    assert sup_base.cellular_maturity == "superficial"
+    assert undef_base.cellular_maturity == "indefinido"
+    # Na cópia do Estágio 1, verifica que 'superficial' é preservado e 'indefinido' é resolvido
+    slide_wsi_copy = SlideInputData(
+        slide_id="CROSS_LAB_CHECK_MAT",
+        specimen_type=SpecimenPreparation.LIQUID_BASED,
+        microns_per_pixel=0.25,
+        measurement_unit="um2",
+        rule_profile="upstream_calibrated",
+        calibration_source="external_wsi",
+        reference_a_um2=base_ref_a,
+        reference_od=base_ref_od,
+        reference_entropy=base_ref_e,
+        reference_cells_count=12,
+        cells=[
+            sup_base.model_copy(deep=True) if hasattr(sup_base, "model_copy") else sup_base.copy(deep=True),
+            undef_base.model_copy(deep=True) if hasattr(undef_base, "model_copy") else undef_base.copy(deep=True),
+        ],
+        squamous_cellularity_count=6500,
+    )
+    th_wsi, _, _ = engine._stage_0_preanalytic_gate(slide_wsi_copy, [])
+    engine._stage_1_internal_calibration(slide_wsi_copy, th_wsi, [])
+    assert slide_wsi_copy.cells[0].cellular_maturity == "superficial"
+    assert slide_wsi_copy.cells[1].cellular_maturity != "indefinido"
+
+    # Mesmo H_rel e mesma contagem/sensibilidade de HSIL nos 3 laboratórios
+    def _hsil_h_rels(rep):
+        return [
+            r.measured_value["H_rel"]
+            for r in rep.audit_log.rules_fired
+            if r.rule_id in ("R2A_BASAL_HIGH_GRADE", "R2A_BASAL_HIGH_GRADE_UNEQUIVOCAL")
+        ]
+
+    h_base = _hsil_h_rels(rep_base)
+    h_light = _hsil_h_rels(rep_light)
+    h_dark = _hsil_h_rels(rep_dark)
+    assert len(h_base) == 10 and len(h_light) == 10 and len(h_dark) == 10
+    assert h_base == h_light == h_dark
+    assert all(abs(h - 1.50) <= 0.01 for h in h_base)
+
+
+def test_p03_squamous_hcg_does_not_trigger_agc_or_ais(engine):
+    """
+    P0.3: Ramo 2B não deve classificar HCG escamoso real (sincício de HSIL sem arquitetura glandular
+    positiva e sem origem glandular) como AIS ou AGC_NOS, mesmo quando nuclear_elongation_ratio >= 1.80.
+    """
+    norm_cells = _get_norm_cells(6)
+
+    for palisading_flag in (False, True):
+        for profile in ("upstream_calibrated", "standard_bethesda"):
+            squamous_hcg = ClusterInstance(
+                cluster_id="CRIC_SQUAMOUS_HCG_K2",
+                patch_id="p_hcg",
+                bbox=BoundingBox(ymin=20, xmin=20, ymax=220, xmax=220),
+                num_cells=67,
+                optical_density_mean=0.838,
+                nuclear_overlapping_ratio=0.035,
+                is_3d_overlapping=False,
+                is_hyperchromatic_crowded_group=True,
+                loss_of_honeycomb=False,
+                has_rosettes=False,
+                has_feathering=False,
+                has_palisading=palisading_flag,
+                nuclear_elongation_ratio=1.90,
+            )
+            rep = engine.evaluate_slide(
+                SlideInputData(
+                    slide_id=f"TEST-P03-HCG-{profile}-{palisading_flag}",
+                    rule_profile=profile,
+                    cells=norm_cells,
+                    clusters=[squamous_hcg],
+                    squamous_cellularity_count=6000,
+                )
+            )
+            assert rep.interpretation.glandular_findings == [], (profile, palisading_flag, rep.interpretation.glandular_findings)
+            assert rep.interpretation.bethesda_categories == ["NILM"]
+
+    # Cluster com atipia nuclear marcante e alongamento >= 1.80, porém SEM arquitetura glandular positiva,
+    # não deve cair em AIS (pode cair em AGC favorecendo neoplasia, nunca AIS por alongamento isolado).
+    elong_only_atypia = ClusterInstance(
+        cluster_id="ELONG_NO_GLAND_ARCH",
+        patch_id="p_hcg",
+        bbox=BoundingBox(ymin=20, xmin=20, ymax=150, xmax=150),
+        num_cells=12,
+        is_3d_overlapping=False,
+        nuclear_overlapping_ratio=0.05,
+        is_hyperchromatic_crowded_group=True,
+        loss_of_honeycomb=False,
+        has_rosettes=False,
+        has_feathering=False,
+        has_palisading=False,
+        has_marked_nuclear_atypia=True,
+        nuclear_elongation_ratio=1.95,
+    )
+    rep_no_ais = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="TEST-P03-NO-FALSE-AIS",
+            cells=norm_cells,
+            clusters=[elong_only_atypia],
+            squamous_cellularity_count=6000,
+        )
+    )
+    assert GlandularBethesdaCategory.AIS.value not in rep_no_ais.interpretation.bethesda_categories
+    assert GlandularBethesdaCategory.AGC_FAVOR_NEOPLASIA.value in rep_no_ais.interpretation.bethesda_categories
+
+
+def test_p04_endometrial_atypical_inca_note_no_contradiction(engine):
+    """
+    P0.4: Quando is_endometrial_cytologically_benign=False em mulher >= 45 anos (ex.: 52 anos),
+    a tradução INCA não pode afirmar 'citologicamente normais'.
+    """
+    from mappings.inca_mapping import format_endometrial_cell_note_inca
+
+    norm_cells = _get_norm_cells(6)
+    slide_atypical_52 = SlideInputData(
+        slide_id="TEST-P04-ENDO-ATYPICAL-52",
+        patient_age=52,
+        has_endometrial_cells=True,
+        endometrial_cells_count=6,
+        is_endometrial_cytologically_benign=False,
+        cells=norm_cells,
+        squamous_cellularity_count=6000,
+    )
+    rep_atyp = engine.evaluate_slide(slide_atypical_52)
+    assert GlandularBethesdaCategory.AGC_ENDOMETRIAL.value in rep_atyp.interpretation.bethesda_categories
+    assert not any("citologicamente normais" in item.lower() for item in rep_atyp.interpretation.inca_classification)
+    assert any("endometriais atípicas" in item.lower() for item in rep_atyp.interpretation.inca_classification)
+
+    # is_benign=None também não deve afirmar 'citologicamente normais'
+    slide_none_52 = SlideInputData(
+        slide_id="TEST-P04-ENDO-NONE-52",
+        patient_age=52,
+        has_endometrial_cells=True,
+        endometrial_cells_count=4,
+        is_endometrial_cytologically_benign=None,
+        cells=norm_cells,
+        squamous_cellularity_count=6000,
+    )
+    rep_none = engine.evaluate_slide(slide_none_52)
+    assert not any("citologicamente normais" in item.lower() for item in rep_none.interpretation.inca_classification)
+
+    # Retrocompatibilidade direta da assinatura com default is_benign=True
+    assert "citologicamente normais" in format_endometrial_cell_note_inca(52)
+
+
+def _dump_model(obj: Any) -> Dict[str, Any]:
+    return obj.model_dump() if hasattr(obj, "model_dump") else obj.dict()
+
+
+def test_p14_evaluate_slide_does_not_mutate_input(engine):
+    """
+    P1.4: Passar um SlideInputData para evaluate_slide() não deve mutar nenhum campo
+    do objeto de entrada (células, flags, nc_ratio, fuzzy_scores, reactive_changes, etc.).
+    """
+    raw_cell = CellInstance(
+        instance_id="IMMUT_01",
+        patch_id="p_immut",
+        bbox=BoundingBox(ymin=10, xmin=10, ymax=50, xmax=50),
+        area_nuclear=70.0,
+        area_cell=110.0,
+        solidity=0.81,
+        optical_density_mean=1.65,
+        chromatin_entropy=2.9,
+        num_nuclei=2,
+        is_binucleated=False,
+        nc_ratio=None,
+        cellular_maturity="indefinido",
+    )
+    slide = SlideInputData(
+        slide_id="TEST-P14-IMMUTABLE",
+        specimen_type=SpecimenPreparation.LIQUID_BASED,
+        cells=_get_norm_cells(6) + [raw_cell],
+        squamous_cellularity_count=6000,
+        is_atrophic=True,
+        reactive_changes=[],
+        calibration_qc_flags=["flat_field_applied"],
+    )
+    snapshot_before = _dump_model(slide)
+    report = engine.evaluate_slide(slide)
+    snapshot_after = _dump_model(slide)
+
+    assert snapshot_before == snapshot_after
+    assert report.interpretation.reactive_changes == ["Atrofia"]
+
+
+def test_p14_thread_pool_concurrent_determinism(engine):
+    """
+    P1.4: Execução concorrente em ThreadPoolExecutor (8 threads) com payloads heterogêneos
+    (CPS, CML, upstream px2, external_wsi, glandular/R4, rejeição pré-analítica) sobre uma
+    mesma instância compartilhada do motor deve ser 100% idêntica à execução sequencial.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    def _comparable(rep) -> Dict[str, Any]:
+        d = _dump_model(rep)
+        d["audit_log"]["execution_timestamp"] = "FIXED"
+        return d
+
+    # Monta 6 lâminas heterogêneas
+    norm = _get_norm_cells(6)
+    s_cps_unsat = SlideInputData(
+        slide_id="CONC_CPS_UNSAT",
+        specimen_type=SpecimenPreparation.CONVENTIONAL,
+        cells=norm,
+        squamous_cellularity_count=6500,
+    )
+    s_cml_hsil = SlideInputData(
+        slide_id="CONC_CML_HSIL",
+        specimen_type=SpecimenPreparation.LIQUID_BASED,
+        cells=norm + [
+            CellInstance(
+                instance_id=f"HS_{i}",
+                patch_id="p2",
+                bbox=BoundingBox(ymin=10, xmin=10, ymax=40, xmax=40),
+                area_nuclear=68.0,
+                area_cell=95.0,
+                solidity=0.80,
+                optical_density_mean=1.65,
+            )
+            for i in range(10)
+        ],
+        squamous_cellularity_count=7000,
+    )
+    s_px_upstream = SlideInputData(
+        slide_id="CONC_UPSTREAM_PX2",
+        measurement_unit="px2",
+        rule_profile="upstream_calibrated",
+        cells=[
+            CellInstance(
+                instance_id=f"PX_P1_C{i+1}",
+                patch_id="PX_P1",
+                bbox=BoundingBox(ymin=10, xmin=10, ymax=80, xmax=80),
+                is_reference_candidate=True,
+                area_nuclear=740.0,
+                area_cell=12000.0,
+                solidity=0.96,
+                optical_density_mean=0.48,
+                chromatin_entropy=3.3,
+            )
+            for i in range(5)
+        ] + [
+            CellInstance(
+                instance_id="PX_P1_C6",
+                patch_id="PX_P1",
+                bbox=BoundingBox(ymin=100, xmin=100, ymax=150, xmax=150),
+                area_nuclear=1650.0,
+                area_cell=12500.0,
+                solidity=0.90,
+                optical_density_mean=0.60,
+                chromatin_entropy=3.4,
+                has_perinuclear_halo=True,
+            )
+        ],
+        squamous_cellularity_count=6000,
+    )
+    s_ext_wsi = SlideInputData(
+        slide_id="CONC_EXT_WSI",
+        specimen_type=SpecimenPreparation.LIQUID_BASED,
+        microns_per_pixel=0.25,
+        measurement_unit="um2",
+        rule_profile="upstream_calibrated",
+        calibration_source="external_wsi",
+        reference_a_um2=44.0,
+        reference_od=0.264,
+        reference_entropy=3.20,
+        reference_cells_count=10,
+        cells=[
+            CellInstance(
+                instance_id=f"EXT_P1_C{i+1}",
+                patch_id="EXT_P1",
+                bbox=BoundingBox(ymin=10, xmin=10, ymax=40, xmax=40),
+                area_nuclear=74.0,
+                area_cell=115.0,
+                solidity=0.81,
+                optical_density_mean=0.41,
+                chromatin_entropy=2.9,
+            )
+            for i in range(10)
+        ],
+        squamous_cellularity_count=6500,
+    )
+    s_gland_r4 = SlideInputData(
+        slide_id="CONC_GLAND_R4",
+        specimen_type=SpecimenPreparation.LIQUID_BASED,
+        cells=norm + [
+            CellInstance(
+                instance_id="LS_1",
+                patch_id="p1",
+                bbox=BoundingBox(ymin=20, xmin=20, ymax=80, xmax=80),
+                area_nuclear=125.0,
+                area_cell=550.0,
+                solidity=0.92,
+                optical_density_mean=1.45,
+                has_perinuclear_halo=True,
+                num_nuclei=2,
+            )
+        ],
+        clusters=[
+            ClusterInstance(
+                cluster_id="CL_CONC",
+                patch_id="p1",
+                bbox=BoundingBox(ymin=200, xmin=200, ymax=300, xmax=300),
+                num_cells=14,
+                is_3d_overlapping=True,
+                nuclear_overlapping_ratio=0.38,
+                loss_of_honeycomb=True,
+                glandular_origin="endocervical",
+            )
+        ],
+        squamous_cellularity_count=6200,
+    )
+    s_rejected = SlideInputData(
+        slide_id="CONC_REJECTED",
+        is_broken=True,
+        cells=norm,
+        squamous_cellularity_count=6000,
+    )
+
+    payloads = [s_cps_unsat, s_cml_hsil, s_px_upstream, s_ext_wsi, s_gland_r4, s_rejected]
+    expected_by_id = {p.slide_id: _comparable(engine.evaluate_slide(p)) for p in payloads}
+
+    # 24 submissões concorrentes em 8 threads alternando a ordem dos domínios
+    tasks = [payloads[i % len(payloads)] for i in range(24)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(engine.evaluate_slide, tasks))
+
+    for req, rep in zip(tasks, results):
+        assert _comparable(rep) == expected_by_id[req.slide_id], f"Divergência concorrente em {req.slide_id}"
+
+
+def test_p15_normative_refinements_r4_nc_atrophy_cvod_and_exports(engine):
+    """
+    P1.5: Valida os 7 ajustes finos:
+    1. R4 só dispara com >= 2 linhagens ativas (LSIL + ASC-H intra-linhagem é apenas R3).
+    2. min_mu_area_lsil_without_cytopathy é lido de thresholds.yaml (não 0.55 hardcoded).
+    3. Fronteira N/C == 0.50 entra no eixo basal/alto grau (>= 0.50).
+    4. _is_slide_atrophic não marca células grandes (A_rel > 1.45) como parabasais atróficas.
+    5. CellInstance aceita cv_od >= 0 opcional (retrocompatível).
+    6. Exports SpecimenPreparation, OtherMalignantBethesdaCategory e format_endometrial_cell_note_inca.
+    """
+    import copy
+    from schemas import SpecimenPreparation as ExportedPrep, OtherMalignantBethesdaCategory as ExportedOther
+    from mappings import format_endometrial_cell_note_inca as exported_endo_fn
+
+    assert ExportedPrep.CONVENTIONAL.value == "CONVENTIONAL"
+    assert ExportedOther.OTHER_MALIGNANT_NEOPLASMS.value == "Outras neoplasias malignas"
+    assert "50 anos" in exported_endo_fn(50)
+
+    norm = _get_norm_cells(6)
+
+    # 1. LSIL + ASC-H (mesma linhagem escamosa): R3 dispara, R4 NÃO dispara
+    lsil_cell = CellInstance(
+        instance_id="P15_LSIL_1",
+        patch_id="p1",
+        bbox=BoundingBox(ymin=10, xmin=10, ymax=50, xmax=50),
+        area_nuclear=120.0,
+        area_cell=550.0,
+        solidity=0.92,
+        optical_density_mean=1.45,
+        has_perinuclear_halo=True,
+        num_nuclei=2,
+        cv_od=0.33,
+    )
+    hg_sparse = CellInstance(
+        instance_id="P15_HG_1",
+        patch_id="p1",
+        bbox=BoundingBox(ymin=60, xmin=60, ymax=90, xmax=90),
+        area_nuclear=65.0,
+        area_cell=95.0,
+        solidity=0.81,
+        optical_density_mean=1.6,
+        cv_od=0.41,
+    )
+    rep_r3 = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="TEST-P15-R3-NOT-R4",
+            cells=norm + [lsil_cell, hg_sparse],
+            squamous_cellularity_count=6000,
+        )
+    )
+    assert rep_r3.interpretation.bethesda_categories == ["LSIL", "ASC-H"]
+    assert any(r.rule_id == "R3_EXCEPTION_LSIL_ASCH" for r in rep_r3.audit_log.rules_fired)
+    assert not any(r.rule_id == "R4_MULTIVALUED_INDEPENDENCE" for r in rep_r3.audit_log.rules_fired)
+
+    # 2. min_mu_area_lsil_without_cytopathy configurável via thresholds.yaml
+    cfg_custom = copy.deepcopy(engine.config)
+    cfg_custom["bethesda_universal_constants"]["low_grade_count"]["min_mu_area_lsil_without_cytopathy"] = 0.40
+    custom_engine = BethesdaDeterministicRuleEngine(cfg_custom)
+    borderline_cell = CellInstance(
+        instance_id="P15_BORDERLINE_LSIL",
+        patch_id="p1",
+        bbox=BoundingBox(ymin=10, xmin=10, ymax=60, xmax=60),
+        area_nuclear=106.0,  # A_rel = 3.029 -> mu_area_lsil ~ 0.518 (entre 0.40 e 0.55)
+        area_cell=500.0,
+        solidity=0.94,
+        optical_density_mean=1.45,
+        has_perinuclear_halo=False,
+        num_nuclei=1,
+    )
+    rep_custom = custom_engine.evaluate_slide(
+        SlideInputData(slide_id="TEST-P15-YAML-MU", cells=norm + [borderline_cell], squamous_cellularity_count=6000)
+    )
+    assert rep_custom.interpretation.bethesda_categories == ["LSIL"]
+
+    # 3. Fronteira exata N/C == 0.50 entra no eixo basal/alto grau
+    nc_boundary_cell = CellInstance(
+        instance_id="P15_NC_050",
+        patch_id="p1",
+        bbox=BoundingBox(ymin=10, xmin=10, ymax=50, xmax=50),
+        area_nuclear=60.0,
+        area_cell=120.0,  # N/C == 0.50 exato
+        solidity=0.84,    # Ic = 0.16
+        optical_density_mean=1.50,
+    )
+    rep_nc050 = engine.evaluate_slide(
+        SlideInputData(slide_id="TEST-P15-NC050", cells=norm + [nc_boundary_cell], squamous_cellularity_count=6000)
+    )
+    assert rep_nc050.interpretation.bethesda_categories == ["ASC-H"]
+    assert any(r.rule_id == "R2A_BASAL_HIGH_GRADE" for r in rep_nc050.audit_log.rules_fired)
+
+    # 4. _is_slide_atrophic não trata células grandes (A_rel > 1.45) como parabasais atróficas
+    large_misannotated = [
+        CellInstance(
+            instance_id=f"LARGE_PB_{i}",
+            patch_id="p1",
+            bbox=BoundingBox(ymin=10, xmin=10, ymax=50, xmax=50),
+            area_nuclear=95.0,  # A_rel = 95 / 35 = 2.71 > 1.45
+            area_cell=550.0,    # N/C = 0.173
+            solidity=0.95,
+            optical_density_mean=1.1,
+            cell_type_annotation="parabasal",
+        )
+        for i in range(6)
+    ]
+    hsil_10 = [
+        CellInstance(
+            instance_id=f"P15_HSIL_{i}",
+            patch_id="p2",
+            bbox=BoundingBox(ymin=100, xmin=100, ymax=130, xmax=130),
+            area_nuclear=65.0,
+            area_cell=90.0,
+            solidity=0.81,
+            optical_density_mean=1.6,
+        )
+        for i in range(10)
+    ]
+    rep_no_false_atrophy = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="TEST-P15-NO-FALSE-ATROPHY-LARGE",
+            cells=norm + large_misannotated + hsil_10,
+            squamous_cellularity_count=6000,
+        )
+    )
+    assert rep_no_false_atrophy.interpretation.bethesda_categories == ["HSIL"]
+    assert not any(r.rule_id == "R_DIFF_ATROPHY_MIMIC" for r in rep_no_false_atrophy.audit_log.rules_fired)
+
+
+def test_wsi_calibrated_profile_thresholds_cvod_and_fuzzy_scope(engine):
+    """Regressão do perfil opt-in external_wsi_calibration (rule_profile='upstream_wsi_calibrated'):
+    (1) Ativa limiares low_grade/high_grade sob rule_profile='upstream_wsi_calibrated' + external_wsi
+        vs. preserva comportamento legado em 'upstream_calibrated' (opt-in explícito) e sem external_wsi;
+    (2) Promove LSIL via cv_od >= 0.30 exclusivamente quando o perfil calibrado WSI está ativo;
+    (3) Aplica fuzzy_ratio_area_lsil_t=2.55 apenas em upstream_wsi_calibrated + external_wsi_calibration
+        (nunca vaza para standard_bethesda nem para upstream_calibrated).
+    """
+    bbox = BoundingBox(ymin=0, xmin=0, ymax=80, xmax=80)
+
+    def _make_lg_cell(cv_od_val):
+        return CellInstance(
+            instance_id="P1_C1",
+            patch_id="P1",
+            bbox=bbox,
+            area_nuclear=85.1,       # 85.1 / 46.0 = 1.85x (entre 1.80 WSI e 2.00 legado)
+            area_cell=900.0,
+            nc_ratio=0.095,
+            solidity=0.97,
+            irregularity_contour=0.03,
+            optical_density_mean=0.38,  # 0.38 / 0.50 = 0.76x (entre 0.72 e 0.84)
+            cv_od=cv_od_val,
+            chromatin_entropy=3.35,     # 3.35 / 3.35 = 1.00x
+            has_perinuclear_halo=False,
+            num_nuclei=1,
+            cellular_maturity="intermediaria",
+        )
+
+    # (1a) e (2): opt-in upstream_wsi_calibrated + external_wsi + cv_od >= 0.30 -> LSIL
+    slide_wsi_cvod = SlideInputData(
+        slide_id="WSI_CVOD_ON",
+        microns_per_pixel=0.228,
+        measurement_unit="um2",
+        rule_profile="upstream_wsi_calibrated",
+        calibration_source="external_wsi",
+        reference_a_um2=46.0,
+        reference_od=0.50,
+        reference_entropy=3.35,
+        reference_cells_count=20,
+        cells=[_make_lg_cell(0.35)],
+        squamous_cellularity_count=8000,
+    )
+    rep_wsi_cvod = engine.evaluate_slide(slide_wsi_cvod)
+    assert "LSIL" in rep_wsi_cvod.interpretation.squamous_findings, (
+        f"Esperado LSIL via upstream_wsi_calibrated + external_wsi + cv_od>=0.30, obtido {rep_wsi_cvod.interpretation.squamous_findings}"
+    )
+    lsil_traces = [rf for rf in rep_wsi_cvod.audit_log.rules_fired if rf.rule_id == "R2A_EPID_LSIL"]
+    assert lsil_traces and lsil_traces[0].measured_value.get("cv_od") == 0.35
+
+    # Opt-in com cv_od=None -> permanece ASC-US
+    slide_wsi_nocvod = SlideInputData(
+        slide_id="WSI_CVOD_NONE",
+        microns_per_pixel=0.228,
+        measurement_unit="um2",
+        rule_profile="upstream_wsi_calibrated",
+        calibration_source="external_wsi",
+        reference_a_um2=46.0,
+        reference_od=0.50,
+        reference_entropy=3.35,
+        reference_cells_count=20,
+        cells=[_make_lg_cell(None)],
+        squamous_cellularity_count=8000,
+    )
+    rep_wsi_nocvod = engine.evaluate_slide(slide_wsi_nocvod)
+    assert "ASC-US" in rep_wsi_nocvod.interpretation.squamous_findings and "LSIL" not in rep_wsi_nocvod.interpretation.squamous_findings
+
+    # Perfil padrão upstream_calibrated (sem opt-in) preserva limiares legados mesmo com external_wsi + cv_od=0.35
+    slide_default_ext = SlideInputData(
+        slide_id="UPSTREAM_DEFAULT_EXT_WSI",
+        microns_per_pixel=0.228,
+        measurement_unit="um2",
+        rule_profile="upstream_calibrated",
+        calibration_source="external_wsi",
+        reference_a_um2=46.0,
+        reference_od=0.50,
+        reference_entropy=3.35,
+        reference_cells_count=20,
+        cells=[_make_lg_cell(0.35)],
+        squamous_cellularity_count=8000,
+    )
+    rep_default_ext = engine.evaluate_slide(slide_default_ext)
+    assert "ASC-US" in rep_default_ext.interpretation.squamous_findings and "LSIL" not in rep_default_ext.interpretation.squamous_findings
+
+    # Sem external_wsi (mesmo solicitando upstream_wsi_calibrated): cv_od e limiares WSI permanecem inativos -> ASC-US
+    cell_leg = CellInstance(
+        instance_id="P2_C1",
+        patch_id="P2",
+        bbox=bbox,
+        area_nuclear=80.0,      # 80.0 / 38.99 = 2.05x (>= 2.00 legado)
+        area_cell=900.0,
+        nc_ratio=0.089,
+        solidity=0.97,
+        irregularity_contour=0.03,
+        optical_density_mean=0.372,  # 0.372 / 0.49 = 0.76x (entre 0.74 e 0.86)
+        cv_od=0.35,
+        chromatin_entropy=3.35,      # E_rel = 1.00 (< 1.08)
+        has_perinuclear_halo=False,
+        num_nuclei=1,
+    )
+    slide_legacy = SlideInputData(
+        slide_id="LEGACY_NO_WSI",
+        microns_per_pixel=0.228,
+        measurement_unit="um2",
+        rule_profile="upstream_wsi_calibrated",
+        cells=[cell_leg],
+        squamous_cellularity_count=8000,
+    )
+    rep_legacy = engine.evaluate_slide(slide_legacy)
+    assert "ASC-US" in rep_legacy.interpretation.squamous_findings and "LSIL" not in rep_legacy.interpretation.squamous_findings
+
+    # (1b) high_grade.small_cell_max_rel_area: 6.40 sob upstream_wsi_calibrated + external_wsi vs. 7.50 no legado.
+    cell_hg_border_wsi = CellInstance(
+        instance_id="P3_C1",
+        patch_id="P3",
+        bbox=bbox,
+        area_nuclear=127.0,     # 127.0 / 46.0 = 2.76x
+        area_cell=317.4,        # 317.4 / 46.0 = 6.90x (> 6.40, < 7.50)
+        nc_ratio=0.40,
+        solidity=0.95,
+        irregularity_contour=0.05,
+        optical_density_mean=0.50,
+        chromatin_entropy=3.35,
+        has_perinuclear_halo=False,
+        num_nuclei=1,
+        cellular_maturity="intermediaria",
+    )
+    rep_hg_wsi = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="WSI_HG_RELAC",
+            microns_per_pixel=0.228,
+            measurement_unit="um2",
+            rule_profile="upstream_wsi_calibrated",
+            calibration_source="external_wsi",
+            reference_a_um2=46.0,
+            reference_od=0.50,
+            reference_entropy=3.35,
+            reference_cells_count=20,
+            cells=[cell_hg_border_wsi],
+            squamous_cellularity_count=8000,
+        )
+    )
+    assert "LSIL" in rep_hg_wsi.interpretation.squamous_findings and "ASC-H" not in rep_hg_wsi.interpretation.squamous_findings
+
+    cell_hg_border_leg = CellInstance(
+        instance_id="P4_C1",
+        patch_id="P4",
+        bbox=bbox,
+        area_nuclear=107.6,     # 107.6 / 38.99 = 2.76x
+        area_cell=269.0,        # 269.0 / 38.99 = 6.90x (< 7.50)
+        nc_ratio=0.40,
+        solidity=0.95,
+        irregularity_contour=0.05,
+        optical_density_mean=0.49,
+        chromatin_entropy=3.35,
+        has_perinuclear_halo=False,
+        num_nuclei=1,
+    )
+    rep_hg_leg = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="LEG_HG_RELAC",
+            microns_per_pixel=0.228,
+            measurement_unit="um2",
+            rule_profile="upstream_calibrated",
+            cells=[cell_hg_border_leg],
+            squamous_cellularity_count=8000,
+        )
+    )
+    assert "ASC-H" in rep_hg_leg.interpretation.squamous_findings
+
+    # (3) Escopo do fuzzy_ratio_area_lsil_t: permanece 3.00 em standard_bethesda mesmo com external_wsi.
+    cell_std_border = CellInstance(
+        instance_id="STD_C1",
+        patch_id="P5",
+        bbox=bbox,
+        area_nuclear=140.3,     # 140.3 / 46.0 = 3.05x
+        area_cell=900.0,
+        nc_ratio=0.156,
+        solidity=0.96,
+        irregularity_contour=0.04,
+        optical_density_mean=0.70,   # 0.70 / 0.50 = 1.40x (>= 1.35 hyperchromasia_ratio_lsil_min)
+        chromatin_entropy=3.35,
+        has_perinuclear_halo=False,
+        num_nuclei=1,
+        cellular_maturity="intermediaria",
+    )
+    rep_std = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="STD_BETHESDA_EXT_WSI",
+            microns_per_pixel=0.228,
+            measurement_unit="um2",
+            rule_profile="standard_bethesda",
+            calibration_source="external_wsi",
+            reference_a_um2=46.0,
+            reference_od=0.50,
+            reference_entropy=3.35,
+            reference_cells_count=20,
+            cells=[cell_std_border],
+            squamous_cellularity_count=8000,
+        )
+    )
+    assert "ASC-US" in rep_std.interpretation.squamous_findings and "LSIL" not in rep_std.interpretation.squamous_findings, (
+        f"fuzzy_ratio_area_lsil_t vazou para standard_bethesda! Obtido: {rep_std.interpretation.squamous_findings}"
+    )
+    assert any(r.rule_id == "R5_LOW_GRADE_DOWNGRADE_ASCUS" for r in rep_std.audit_log.rules_fired), (
+        "Esperado disparo explícito de R5_LOW_GRADE_DOWNGRADE_ASCUS para comprovar mu_area_lsil < 0.55 em standard_bethesda!"
+    )
+
+
 def test_external_wsi_calibration_preserves_ratios_and_cross_lab_invariance(engine):
     """
-    Garante que `calibration_source='external_wsi'` preserva a referência WSI enviada
-    e mantém o diagnóstico estritamente invariante sob deslocamento óptico cross-lab
-    (Lab Claro 0.55x vs. CRIC 1.0x vs. Lab Escuro 1.75x).
+    Garante retrocompatibilidade com os aliases da main (`reference_nuclear_area`,
+    `reference_optical_density`, `reference_chromatin_entropy`) sob `calibration_source='external_wsi'`,
+    preservando a referência WSI enviada e mantendo o diagnóstico estritamente invariante
+    sob deslocamento óptico cross-lab (Lab Claro 0.55x vs. CRIC 1.0x vs. Lab Escuro 1.75x).
     """
     base_od_ref = 0.50
     base_a_ref = 750.0
@@ -1627,7 +2418,7 @@ def test_external_wsi_calibration_preserves_ratios_and_cross_lab_invariance(engi
     for factor in (0.55, 1.00, 1.75):
         rep = engine.evaluate_slide(_build_slide(factor))
         cal = rep.audit_log.calibration
-        assert cal.calibration_method == "external_wsi_preserved"
+        assert cal.calibration_method == "external_wsi_calibration"
         assert abs(cal.median_optical_density - round(base_od_ref * factor, 2)) <= 0.01
         cats_by_lab.append(rep.interpretation.bethesda_categories)
 
@@ -1637,7 +2428,8 @@ def test_external_wsi_calibration_preserves_ratios_and_cross_lab_invariance(engi
 def test_full_internal_reference_does_not_shrink_to_cric_anchor(engine):
     """
     Garante que quando uma lâmina upstream possui >= min_reference_cells_count células
-    intermediárias normais próprias, o Estágio 1 NÃO encolhe OD_ref para a âncora fixa do CRIC (0.49).
+    intermediárias normais próprias, o Estágio 1 NÃO encolhe OD_ref para a âncora fixa do CRIC (0.49)
+    (`cohort_anchor_weight_full == 0.0`).
     """
     light_lab_cells = [
         CellInstance(
@@ -1670,6 +2462,7 @@ def test_cric_cv_split_is_disjoint_stratified_and_unsupervised_anchors_leak_free
     """
     Verifica que a suíte de validação cruzada CRIC divide estritamente por slide_id (zero overlap),
     representa todas as classes em todos os 5 folds e estima âncoras sem ler rótulos.
+    Faz skip gracioso se a base CRIC local não estiver disponível.
     """
     from tests.cric_csv_evaluation.evaluate_cric_csv_benchmark import (
         CANONICAL_CLASSES,
@@ -1679,10 +2472,13 @@ def test_cric_cv_split_is_disjoint_stratified_and_unsupervised_anchors_leak_free
     )
 
     root = Path(__file__).resolve().parent.parent
-    dataset = load_matched_cric_dataset(
-        root / "data" / "cric_original_files" / "classifications.csv",
-        root / "data" / "cric_morfometry",
-    )
+    csv_path = root / "data" / "cric_original_files" / "classifications.csv"
+    morf_dir = root / "data" / "cric_morfometry"
+    if not csv_path.exists() or not morf_dir.exists() or not any(morf_dir.glob("*.json")):
+        print("[SKIPPED: base CRIC ausente]", end=" ")
+        return
+
+    dataset = load_matched_cric_dataset(csv_path, morf_dir)
     folds = build_stratified_slide_folds(dataset, n_folds=5, seed=42)
     assert len(folds) == 5
     all_ids = [it["slide_id"] for fl in folds for it in fl]
@@ -1753,6 +2549,13 @@ if __name__ == "__main__":
         test_fix_5_endometrial_cells_ge_45_menstrual_and_endocervical_atypia,
         test_fix_6_glandular_artifact_uncertainty_protection_and_other_malignant_details,
         test_final_5_edge_case_adjustments,
+        test_p02_external_wsi_handshake_and_cross_lab_invariance,
+        test_p03_squamous_hcg_does_not_trigger_agc_or_ais,
+        test_p04_endometrial_atypical_inca_note_no_contradiction,
+        test_p14_evaluate_slide_does_not_mutate_input,
+        test_p14_thread_pool_concurrent_determinism,
+        test_p15_normative_refinements_r4_nc_atrophy_cvod_and_exports,
+        test_wsi_calibrated_profile_thresholds_cvod_and_fuzzy_scope,
         test_external_wsi_calibration_preserves_ratios_and_cross_lab_invariance,
         test_full_internal_reference_does_not_shrink_to_cric_anchor,
         test_cric_cv_split_is_disjoint_stratified_and_unsupervised_anchors_leak_free,

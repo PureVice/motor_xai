@@ -24,7 +24,7 @@
         </svg>
       </div>
       <div>
-        <h1 class="header-title">XAI Bethesda Engine <span class="badge badge-version">v2.0.0</span></h1>
+        <h1 class="header-title">XAI Bethesda Engine <span class="badge badge-version" id="engine-version-badge">v2.2.0</span></h1>
         <p class="header-subtitle">Motor de Regras Determinístico Neurossimbólico | Grupo 1 (Citopatologia Cervical)</p>
       </div>
     </div>
@@ -46,7 +46,7 @@
     <span class="presets-label">Exemplos Rápidos:</span>
     <div class="presets-chips" id="presets-container">
       <button class="chip chip-preset" data-preset="mock_complete">
-        🧪 Caso Mockado (LSIL + ASC-H + AGC)
+        🧪 Caso Mockado (LSIL + ASC-H)
       </button>
       <button class="chip chip-preset" data-preset="unsatisfactory_sample">
         ⚠️ Amostra Insatisfatória (CPS)
@@ -124,7 +124,7 @@
       <!-- ESTADO DE CARREGAMENTO -->
       <div id="output-loading-state" class="loading-state" style="display: none;">
         <div class="spinner"></div>
-        <p>Executando os 6 Estágios Determinísticos do Bethesda...</p>
+        <p>Executando os 7 Estágios Determinísticos (0–6) do Bethesda...</p>
       </div>
 
       <!-- CONTAINER PRINCIPAL DO LAUDO -->
@@ -203,7 +203,7 @@
             <div class="progress-bar-container">
               <div id="cellularity-progress-bar" class="progress-bar" style="width: 100%;"></div>
             </div>
-            <div class="metric-footer" id="info-cellularity">Limiar normativo: 5.000</div>
+            <div class="metric-footer" id="info-cellularity">Limiar normativo: 5.000 (CML) / 8.000 (CPS)</div>
           </div>
 
           <div class="metric-card">

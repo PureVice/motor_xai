@@ -52,9 +52,10 @@
       "median_chromatin_entropy": 2.43,
       "is_fallback_used": false,
       "calibration_unit": "um2",
-      "calibration_method": "strict_internal_intermediate_reference"
+      "calibration_method": "strict_internal_intermediate_reference",
+      "qc_flags": []
     },
-    "rules_fired_count": 13,
+    "rules_fired_count": 12,
     "rules_fired": [
       {
         "rule_id": "R_STAGE0_MORPHOMETRY_INGESTION",
@@ -65,7 +66,11 @@
           "slide_id": "MOCK_SLIDE_15",
           "specimen_type": "LIQUID_BASED",
           "cells_count": 11,
-          "clusters_count": 0
+          "clusters_count": 0,
+          "calibration_source": null,
+          "measurement_unit": null,
+          "rule_profile": null,
+          "calibration_qc_flags": []
         },
         "operator": "VALIDATE",
         "threshold_value": "Subconjunto Mínimo de Morfometria",
@@ -87,7 +92,8 @@
           "median_chromatin_entropy_E_ref": 2.43,
           "fallback_applied": false,
           "calibration_unit": "um2",
-          "calibration_method": "strict_internal_intermediate_reference"
+          "calibration_method": "strict_internal_intermediate_reference",
+          "qc_flags": []
         },
         "operator": "MEDIAN",
         "threshold_value": {
@@ -319,23 +325,6 @@
         "description": "Exceção legítima à regra de exclusão (R3 ativada): a lâmina apresenta população de LSIL clássica acompanhada de subpopulação minoritária suspeita de alto grau (ASC-H). Ambos os diagnósticos são formalmente preservados no laudo (Bethesda 2014, Apêndice A.4)."
       },
       {
-        "rule_id": "R4_MULTIVALUED_INDEPENDENCE",
-        "stage": 4,
-        "rule_name": "Regra R4: Independência entre Linhagens (Multivaloração)",
-        "variable_name": "resultado_multivalorado",
-        "measured_value": [
-          "LSIL",
-          "ASC-H"
-        ],
-        "operator": "UNION",
-        "threshold_value": "Escamosa ∪ Glandular ∪ Outras Neoplasias",
-        "target_level": "SLIDE",
-        "target_id": "MOCK_SLIDE_15",
-        "patch_id": null,
-        "bbox": null,
-        "description": "As linhagens escamosa, glandular e outras neoplasias malignas coexistem de forma independente no mesmo laudo (Bethesda Seção 5.4 / Apêndice A.4, Regra R4). Resultado: ['LSIL', 'ASC-H']."
-      },
-      {
         "rule_id": "STAGE5_TRANSFORMATION_ZONE_ASSESSMENT",
         "stage": 5,
         "rule_name": "Avaliação do Componente da Zona de Transformação (JEC)",
@@ -367,7 +356,7 @@
         "description": "Categorias e qualificadores traduzidos para o padrão brasileiro: ['Lesão intraepitelial escamosa de baixo grau (LSIL / NIC 1)', 'Células escamosas atípicas de significado indeterminado, não se podendo excluir lesão de alto grau (ASC-H)']."
       }
     ],
-    "execution_timestamp": "2026-12-03T22:00:26.892936",
+    "execution_timestamp": "2026-12-04T02:52:53.338242",
     "engine_version": "2.2.0"
   }
 }

@@ -111,9 +111,6 @@ class BethesdaDeterministicRuleEngine:
         self.calibrated_thresholds = self.config.get("calibrated_thresholds", {})
         self.specimen_profiles = self.config.get("specimen_profiles", {})
         self.engine_version = self.metadata.get("version", "2.2.0")
-        self._last_calibration_summary: Optional[InternalCalibrationSummary] = None
-        self._last_calibrated_slide_id: Optional[str] = None
-        self._last_px_anchor_area: float = 750.0
 
     def _get_specimen_profile(self, profile_name: str) -> Dict[str, Any]:
         """
@@ -154,12 +151,18 @@ class BethesdaDeterministicRuleEngine:
 
         def _is_annotated_parabasal(cell: CellInstance) -> bool:
             annot = (cell.cell_type_annotation or "").lower()
-            return any(p in annot for p in ("parabasal", "basal"))
+            if not any(p in annot for p in ("parabasal", "basal")):
+                return False
+            # P1.5(4): Células com cariomegalia franca (A_rel > 1.45) não devem ser tratadas
+            # como parabasais atróficas benignas para evitar falsos bloqueios de HSIL.
+            if cell.ratio_area_normalized is not None and cell.ratio_area_normalized > 1.45:
+                return False
+            return True
 
         non_hg_cells = [
             c for c in data.cells
             if not c.is_unequivocal_high_grade and (
-                _is_annotated_parabasal(c) or (c.nc_ratio or 0.0) <= nc_high_min
+                _is_annotated_parabasal(c) or (c.nc_ratio or 0.0) < nc_high_min
             )
         ]
         annotated_parabasal_cells = [c for c in non_hg_cells if _is_annotated_parabasal(c)]
@@ -190,7 +193,10 @@ class BethesdaDeterministicRuleEngine:
             else:
                 data = SlideInputData.parse_obj(slide_input)
         else:
-            data = slide_input
+            if hasattr(slide_input, "model_copy"):
+                data = slide_input.model_copy(deep=True)
+            else:
+                data = slide_input.copy(deep=True)
 
         # Lista de regras ativadas acumuladas para rastreamento XAI
         rules_trace: List[ActivatedRuleTrace] = []
@@ -364,6 +370,12 @@ class BethesdaDeterministicRuleEngine:
             )
 
         # Ingestão e validação estrutural do pacote de morfometria
+        qc_flags_list = list(data.calibration_qc_flags or [])
+        qc_note = (
+            f" Alertas QC de calibração externa: {', '.join(qc_flags_list)}."
+            if qc_flags_list
+            else ""
+        )
         rules_trace.append(
             ActivatedRuleTrace(
                 rule_id="R_STAGE0_MORPHOMETRY_INGESTION",
@@ -375,6 +387,10 @@ class BethesdaDeterministicRuleEngine:
                     "specimen_type": data.specimen_type.value if data.specimen_type else "NAO_ESPECIFICADO",
                     "cells_count": len(data.cells),
                     "clusters_count": len(data.clusters),
+                    "calibration_source": data.calibration_source,
+                    "measurement_unit": data.measurement_unit,
+                    "rule_profile": data.rule_profile,
+                    "calibration_qc_flags": qc_flags_list,
                 },
                 operator="VALIDATE",
                 threshold_value="Subconjunto Mínimo de Morfometria",
@@ -383,7 +399,7 @@ class BethesdaDeterministicRuleEngine:
                 description=(
                     f"Pacote da lâmina '{data.slide_id}' validado com sucesso. "
                     f"Preparo: {prep_desc}; "
-                    f"{len(data.cells)} células e {len(data.clusters)} aglomerados recebidos."
+                    f"{len(data.cells)} células e {len(data.clusters)} aglomerados recebidos.{qc_note}"
                 )
             )
         )
@@ -462,6 +478,122 @@ class BethesdaDeterministicRuleEngine:
     # ESTÁGIO 1: CALIBRAÇÃO INTRA-LÂMINA POR REFERÊNCIA INTERNA ESTRITA (M1-M8 e D1-D10)
     # ==========================================================================
 
+    def _resolve_scale_and_profile(
+        self,
+        data: SlideInputData,
+        active_thresholds: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Resolve de forma pura (sem estado mutável) a unidade espacial, o fator de escala
+        para µm² e o perfil de limiares, priorizando os campos explícitos do handshake WSI
+        (measurement_unit, rule_profile, calibration_source) com fallback legado.
+        """
+        ref_cell_cfg = active_thresholds.get("reference_cell", {})
+        pixel_scale_min_an = float(ref_cell_cfg.get("pixel_scale_detection_min_nuclear_area", 150.0))
+        legacy_px_cfg = ref_cell_cfg.get("legacy_pixel_fallback", {})
+
+        has_mpp = bool(data.microns_per_pixel and data.microns_per_pixel > 0)
+        explicit_unit = (
+            data.measurement_unit.strip().lower()
+            if isinstance(data.measurement_unit, str) and data.measurement_unit.strip()
+            else None
+        )
+        explicit_profile = (
+            data.rule_profile.strip().lower()
+            if isinstance(data.rule_profile, str) and data.rule_profile.strip()
+            else None
+        )
+        is_external_wsi = bool(
+            isinstance(data.calibration_source, str)
+            and data.calibration_source.strip().lower() == "external_wsi"
+        )
+        is_upstream_extract_payload = len(data.cells) > 0 and any(
+            c.instance_id.startswith(f"{c.patch_id}_C")
+            or c.instance_id.startswith(f"{c.patch_id}_ORPHAN_N")
+            for c in data.cells
+        )
+
+        if explicit_unit == "px2":
+            raw_areas_in_px = len(data.cells) > 0
+            area_to_um2 = (float(data.microns_per_pixel) ** 2) if has_mpp else 1.0
+            is_pixel_scale = not has_mpp
+            calib_unit = "px2" if is_pixel_scale else "um2"
+        elif explicit_unit == "um2":
+            raw_areas_in_px = False
+            area_to_um2 = 1.0
+            is_pixel_scale = False
+            calib_unit = "um2"
+        else:
+            all_areas_integer_px = len(data.cells) > 0 and all(
+                round(float(c.area_nuclear) * int(c.num_nuclei or 1), 2).is_integer()
+                and (c.area_cell is None or round(float(c.area_cell), 2).is_integer())
+                for c in data.cells
+            )
+            raw_areas_in_px = (
+                len(data.cells) > 0
+                and all_areas_integer_px
+                and min(c.area_nuclear for c in data.cells) >= pixel_scale_min_an
+            )
+            area_to_um2 = (float(data.microns_per_pixel) ** 2) if (has_mpp and raw_areas_in_px) else 1.0
+            is_pixel_scale = (not has_mpp and raw_areas_in_px)
+            calib_unit = "px2" if is_pixel_scale else "um2"
+
+        use_wsi_calibrated_profile = bool(explicit_profile == "upstream_wsi_calibrated")
+        if explicit_profile in (
+            "upstream_calibrated",
+            "upstream_wsi_calibrated",
+            "upstream",
+            "upstream_pipeline",
+            "upstream_pixel",
+        ):
+            is_upstream_pipeline = True
+        elif explicit_profile in ("standard_bethesda", "standard", "bethesda"):
+            is_upstream_pipeline = False
+        else:
+            is_upstream_pipeline = is_pixel_scale or is_upstream_extract_payload
+
+        px_scale_k = 1.0
+        if is_upstream_pipeline:
+            k_ratios = [
+                (c.area_nuclear * c.optical_density_mean) / c.iod
+                for c in data.cells
+                if c.iod is not None and c.iod > 0 and c.optical_density_mean > 0
+            ]
+            if k_ratios:
+                med_k = statistics.median(k_ratios)
+                if abs(med_k - 1.0) < 0.05:
+                    px_scale_k = 1.0
+                elif med_k > 0.1:
+                    px_scale_k = round(med_k, 4)
+
+        effective_mpp = (
+            float(data.microns_per_pixel)
+            if has_mpp
+            else float(legacy_px_cfg.get("cric_official_mpp", 0.228))
+        )
+        upstream_unit_scale = px_scale_k if is_pixel_scale else ((effective_mpp ** 2) * px_scale_k)
+        default_px_anchor = max(
+            float(legacy_px_cfg.get("typical_intermediate_nucleus_area_px2", 750.0)) * upstream_unit_scale,
+            1.0,
+        )
+
+        return {
+            "has_mpp": has_mpp,
+            "explicit_unit": explicit_unit,
+            "explicit_profile": explicit_profile,
+            "is_external_wsi": is_external_wsi,
+            "raw_areas_in_px": raw_areas_in_px,
+            "area_to_um2": area_to_um2,
+            "is_pixel_scale": is_pixel_scale,
+            "calib_unit": calib_unit,
+            "is_upstream_pipeline": is_upstream_pipeline,
+            "use_wsi_calibrated_profile": use_wsi_calibrated_profile,
+            "px_scale_k": px_scale_k,
+            "effective_mpp": effective_mpp,
+            "upstream_unit_scale": upstream_unit_scale,
+            "default_px_anchor": default_px_anchor,
+        }
+
     def _stage_1_internal_calibration(
         self,
         data: SlideInputData,
@@ -491,53 +623,15 @@ class BethesdaDeterministicRuleEngine:
 
         fuzzy_cfg = active_thresholds.get("fuzzy_parameters", {})
 
-        # Detecta se as áreas de entrada estão em pixels² inteiros (mpp=0) ou já convertidas em µm² (mpp=0.228)
-        has_mpp = bool(data.microns_per_pixel and data.microns_per_pixel > 0)
-        is_upstream_extract_payload = len(data.cells) > 0 and any(
-            c.instance_id.startswith(f"{c.patch_id}_C")
-            or c.instance_id.startswith(f"{c.patch_id}_ORPHAN_N")
-            for c in data.cells
-        )
-        all_areas_integer_px = len(data.cells) > 0 and all(
-            round(float(c.area_nuclear) * int(c.num_nuclei or 1), 2).is_integer()
-            and (c.area_cell is None or round(float(c.area_cell), 2).is_integer())
-            for c in data.cells
-        )
-
-        # Fator de conversão espacial quando microns_per_pixel (µm/px) for informado sobre áreas brutas em px²
-        raw_areas_in_px = (
-            len(data.cells) > 0
-            and all_areas_integer_px
-            and min(c.area_nuclear for c in data.cells) >= pixel_scale_min_an
-        )
-        area_to_um2 = (float(data.microns_per_pixel) ** 2) if (has_mpp and raw_areas_in_px) else 1.0
-
-        # Detecta entrada em pixels² da parte anterior do pipeline (sem mpp e áreas nucleares inteiras em px²)
-        is_pixel_scale = (
-            not has_mpp
-            and raw_areas_in_px
-        )
-        is_upstream_pipeline = is_pixel_scale or is_upstream_extract_payload
-        calib_unit = "px2" if is_pixel_scale else "um2"
-
-        # Fator de escala metamórfica (ex.: invariância espacial 4x quando An é escalado e IOD preservado)
-        px_scale_k = 1.0
-        if is_upstream_pipeline:
-            k_ratios = [
-                (c.area_nuclear * c.optical_density_mean) / c.iod
-                for c in data.cells
-                if c.iod is not None and c.iod > 0 and c.optical_density_mean > 0
-            ]
-            if k_ratios:
-                med_k = statistics.median(k_ratios)
-                if abs(med_k - 1.0) < 0.05:
-                    px_scale_k = 1.0
-                elif med_k > 0.1:
-                    px_scale_k = round(med_k, 4)
-
-        cric_mpp = float(legacy_px_cfg.get("cric_official_mpp", 0.228))
-        upstream_unit_scale = px_scale_k if is_pixel_scale else ((cric_mpp ** 2) * px_scale_k)
-        self._last_is_upstream_pipeline = is_upstream_pipeline
+        scale_ctx = self._resolve_scale_and_profile(data, active_thresholds)
+        explicit_unit = scale_ctx["explicit_unit"]
+        is_external_wsi = scale_ctx["is_external_wsi"]
+        area_to_um2 = scale_ctx["area_to_um2"]
+        is_pixel_scale = scale_ctx["is_pixel_scale"]
+        calib_unit = scale_ctx["calib_unit"]
+        is_upstream_pipeline = scale_ctx["is_upstream_pipeline"]
+        use_wsi_calibrated_profile = scale_ctx["use_wsi_calibrated_profile"]
+        upstream_unit_scale = scale_ctx["upstream_unit_scale"]
 
         # ----------------------------------------------------------------------
         # PASSO 1: Pré-derivação de métricas morfométricas independentes da escala
@@ -585,116 +679,6 @@ class BethesdaDeterministicRuleEngine:
             # D10: Irregularidade do contorno citoplasmático/celular Icel = 1 - Sc
             if cell.irregularity_contour_cell is None:
                 cell.irregularity_contour_cell = round(max(0.0, 1.0 - cell.solidity_cell), 4)
-
-        # ----------------------------------------------------------------------
-        # PASSO 1B: Preservação de calibração externa WSI pré-computada (quando declarada)
-        # ----------------------------------------------------------------------
-        ext_cal_source = (data.calibration_source or "").strip().lower()
-        has_ext_refs = (
-            data.reference_nuclear_area is not None
-            and data.reference_optical_density is not None
-        )
-        has_precomputed_ratios = (
-            len(data.cells) > 0
-            and all(
-                c.ratio_area_normalized is not None and c.ratio_od_normalized is not None
-                for c in data.cells
-            )
-        )
-        if ext_cal_source == "external_wsi" and (has_ext_refs or has_precomputed_ratios):
-            a_ref = max(
-                float(data.reference_nuclear_area * area_to_um2)
-                if data.reference_nuclear_area is not None
-                else typical_area,
-                1.0,
-            )
-            od_ref = max(
-                float(data.reference_optical_density)
-                if data.reference_optical_density is not None
-                else typical_od,
-                0.01,
-            )
-            e_ref = max(
-                float(data.reference_chromatin_entropy)
-                if data.reference_chromatin_entropy is not None
-                else typical_entropy,
-                0.01,
-            )
-            self._last_px_anchor_area = a_ref
-            ext_ref_count = int(data.reference_cells_count or 0)
-            f_nc = fuzzy_cfg.get("nc_high_grade", {"threshold_t": 0.50, "scale_s": 0.08})
-            f_area = fuzzy_cfg.get("ratio_area_lsil", {"threshold_t": 3.00, "scale_s": 0.40})
-            f_irreg = fuzzy_cfg.get("irregularity_high_grade", {"threshold_t": 0.12, "scale_s": 0.03})
-            f_hyper = fuzzy_cfg.get("hyperchromasia_high_grade", {"threshold_t": 1.50, "scale_s": 0.15})
-
-            for cell in data.cells:
-                an_scaled = cell.area_nuclear * area_to_um2
-                ac_scaled = (cell.area_cell * area_to_um2) if cell.area_cell is not None else None
-                if cell.ratio_area_normalized is None:
-                    cell.ratio_area_normalized = round(an_scaled / a_ref, 3)
-                if cell.ratio_od_normalized is None:
-                    cell.ratio_od_normalized = round(cell.optical_density_mean / od_ref, 3)
-                if cell.ratio_entropy_normalized is None:
-                    cell.ratio_entropy_normalized = round(cell.chromatin_entropy / e_ref, 3)
-                if not cell.cellular_maturity or str(cell.cellular_maturity).lower() == "indefinido":
-                    nc_val = cell.nc_ratio or 0.0
-                    rel_ac = (ac_scaled / a_ref) if (ac_scaled is not None and ac_scaled > 0) else 0.0
-                    if cell.area_cell is None and cell.area_cytoplasmic is None:
-                        cell.cellular_maturity = "indefinido"
-                    elif nc_val > 0.50 or (0.0 < rel_ac < mature_cytoplasm_rel_min):
-                        cell.cellular_maturity = "basal/parabasal"
-                    elif rel_ac >= superficial_rel_area_min and nc_val <= 0.15:
-                        cell.cellular_maturity = "superficial"
-                    else:
-                        cell.cellular_maturity = "intermediária"
-                nc_val = cell.nc_ratio if cell.nc_ratio is not None else 0.0
-                irreg_val = cell.irregularity_contour or 0.0
-                cell.fuzzy_scores = {
-                    "mu_nc_high": _compute_fuzzy_membership(nc_val, f_nc["threshold_t"], f_nc["scale_s"]),
-                    "mu_area_lsil": _compute_fuzzy_membership(cell.ratio_area_normalized, f_area["threshold_t"], f_area["scale_s"]),
-                    "mu_irregularity_high": _compute_fuzzy_membership(irreg_val, f_irreg["threshold_t"], f_irreg["scale_s"]),
-                    "mu_hyperchromasia_high": _compute_fuzzy_membership(cell.ratio_od_normalized, f_hyper["threshold_t"], f_hyper["scale_s"]),
-                }
-
-            unit_label = "px²" if calib_unit == "px2" else "µm²"
-            calibration_method = "external_wsi_preserved"
-            rules_trace.append(
-                ActivatedRuleTrace(
-                    rule_id="R_STAGE1_CALIBRATION",
-                    stage=1,
-                    rule_name="Calibração Intra-Lâmina por Referência Externa WSI Preservada",
-                    variable_name="A_ref, OD_ref, E_ref",
-                    measured_value={
-                        "ref_cells_count": ext_ref_count,
-                        "median_nuclear_area_A_ref": round(a_ref, 2),
-                        "median_optical_density_OD_ref": round(od_ref, 2),
-                        "median_chromatin_entropy_E_ref": round(e_ref, 2),
-                        "fallback_applied": False,
-                        "calibration_unit": calib_unit,
-                        "calibration_method": calibration_method,
-                    },
-                    operator="PRESERVE",
-                    threshold_value={"expected_area_um2": typical_area, "min_reference_cells_count": min_ref_cells},
-                    target_level="SLIDE",
-                    target_id=data.slide_id,
-                    description=(
-                        f"Calibração externa WSI preservada ({ext_ref_count} células de referência). "
-                        f"A_ref={round(a_ref, 2)} {unit_label}, OD_ref={round(od_ref, 2)}, E_ref={round(e_ref, 2)}."
-                    ),
-                )
-            )
-            summary = InternalCalibrationSummary(
-                reference_cells_count=ext_ref_count,
-                median_nuclear_area_um2=round(a_ref, 2),
-                median_optical_density=round(od_ref, 2),
-                median_chromatin_entropy=round(e_ref, 2),
-                is_fallback_used=False,
-                calibration_unit=calib_unit,
-                calibration_method=calibration_method,
-            )
-            self._last_calibration_summary = summary
-            self._last_calibrated_slide_id = data.slide_id
-            return summary
 
         # ----------------------------------------------------------------------
         # PASSO 2: Seleção estrita de células de referência intermediárias normais
@@ -815,14 +799,71 @@ class BethesdaDeterministicRuleEngine:
 
         # ----------------------------------------------------------------------
         # PASSO 3: Cálculo das medianas intra-lâmina A_ref, OD_ref e E_ref
-        # (Nunca confia em razões pré-computadas contaminadas pela mediana geral do patch)
+        # Quando calibration_source == "external_wsi" com referências válidas (> 0),
+        # preserva diretamente os valores pré-calibrados sem shrinkage ao CRIC.
+        # Aceita aliases retrocompatíveis da main (reference_nuclear_area /
+        # reference_optical_density / reference_chromatin_entropy) quando os
+        # campos canônicos (reference_a_um2 / reference_od / reference_entropy)
+        # não forem informados.
         # ----------------------------------------------------------------------
-        if is_upstream_pipeline:
+        ext_a_val = data.reference_a_um2 if data.reference_a_um2 is not None else data.reference_nuclear_area
+        ext_a_from_legacy_alias = (data.reference_a_um2 is None and data.reference_nuclear_area is not None)
+        ext_od_val = data.reference_od if data.reference_od is not None else data.reference_optical_density
+        ext_e_val = data.reference_entropy if data.reference_entropy is not None else data.reference_chromatin_entropy
+
+        has_ext_a = (
+            ext_a_val is not None
+            and math.isfinite(ext_a_val)
+            and ext_a_val > 0
+        )
+        has_ext_od = (
+            ext_od_val is not None
+            and math.isfinite(ext_od_val)
+            and ext_od_val > 0
+        )
+        has_ext_e = (
+            ext_e_val is not None
+            and math.isfinite(ext_e_val)
+            and ext_e_val > 0
+        )
+        effective_ref_cells_count = len(ref_candidates)
+
+        if is_external_wsi and (has_ext_a or has_ext_od or has_ext_e):
+            if ext_a_from_legacy_alias:
+                ext_a_scale = area_to_um2
+            else:
+                ext_a_scale = area_to_um2 if explicit_unit == "px2" else 1.0
+
+            if has_ext_a:
+                a_ref = float(ext_a_val) * ext_a_scale
+            elif ref_candidates:
+                a_ref = statistics.median([c.area_nuclear * area_to_um2 for c in ref_candidates])
+            else:
+                a_ref = typical_area
+
+            if has_ext_od:
+                od_ref = float(ext_od_val)
+            elif ref_candidates:
+                od_ref = statistics.median([c.optical_density_mean for c in ref_candidates])
+            else:
+                od_ref = typical_od
+
+            if has_ext_e:
+                e_ref = float(ext_e_val)
+            elif ref_candidates:
+                e_ref = statistics.median([c.chromatin_entropy for c in ref_candidates])
+            else:
+                e_ref = typical_entropy
+
+            is_fallback = False
+            calibration_method = "external_wsi_calibration"
+            if data.reference_cells_count is not None:
+                effective_ref_cells_count = int(data.reference_cells_count)
+        elif is_upstream_pipeline:
             anchor_an = float(legacy_px_cfg.get("typical_intermediate_nucleus_area_px2", 750.0)) * upstream_unit_scale
-            self._last_px_anchor_area = max(anchor_an, 1.0)
             anchor_od = float(legacy_px_cfg.get("typical_intermediate_od", 0.49))
             anchor_ent = float(legacy_px_cfg.get("typical_intermediate_entropy", 3.35))
-            w_full = float(legacy_px_cfg.get("cohort_anchor_weight_full", 0.50))
+            w_full = float(legacy_px_cfg.get("cohort_anchor_weight_full", 0.0))
             w_partial = float(legacy_px_cfg.get("cohort_anchor_weight_partial", 0.70))
 
             if len(ref_candidates) >= min_ref_cells:
@@ -832,7 +873,6 @@ class BethesdaDeterministicRuleEngine:
                 a_ref = (1.0 - w_full) * med_an + w_full * anchor_an
                 od_ref = (1.0 - w_full) * med_od + w_full * anchor_od
                 e_ref = (1.0 - w_full) * med_ent + w_full * anchor_ent
-                self._last_px_anchor_area = max(a_ref, 1.0)
                 is_fallback = False
                 calibration_method = "strict_internal_intermediate_reference"
             elif len(ref_candidates) >= 1:
@@ -879,7 +919,18 @@ class BethesdaDeterministicRuleEngine:
         # PASSO 4: Normalização relativa intra-lâmina, D6 (invariante) e graus fuzzy D9
         # ----------------------------------------------------------------------
         f_nc = fuzzy_cfg.get("nc_high_grade", {"threshold_t": 0.50, "scale_s": 0.08})
-        f_area = fuzzy_cfg.get("ratio_area_lsil", {"threshold_t": 3.00, "scale_s": 0.40})
+        f_area = dict(fuzzy_cfg.get("ratio_area_lsil", {"threshold_t": 3.00, "scale_s": 0.40}))
+        if (
+            calibration_method == "external_wsi_calibration"
+            and is_upstream_pipeline
+            and use_wsi_calibrated_profile
+        ):
+            wsi_cfg = active_thresholds.get(
+                "external_wsi_calibration",
+                self.calibrated_thresholds.get("external_wsi_calibration", {}),
+            )
+            if isinstance(wsi_cfg, dict) and wsi_cfg.get("fuzzy_ratio_area_lsil_t") is not None:
+                f_area["threshold_t"] = float(wsi_cfg["fuzzy_ratio_area_lsil_t"])
         f_irreg = fuzzy_cfg.get("irregularity_high_grade", {"threshold_t": 0.12, "scale_s": 0.03})
         f_hyper = fuzzy_cfg.get("hyperchromasia_high_grade", {"threshold_t": 1.50, "scale_s": 0.15})
 
@@ -894,15 +945,29 @@ class BethesdaDeterministicRuleEngine:
             cell.ratio_od_normalized = round(cell.optical_density_mean / od_ref, 3)
 
             # D5: Heterogeneidade de cromatina relativa Erel = En / Eref
+            # Nota empírica (CRIC): E_rel sobre transmitância quantizada exibe comportamento inverso
+            # em HSIL (AUC = 0.348 < 0.50) por compressão de níveis escuros; cell.cv_od é ingerido
+            # opcionalmente como descritor complementar sem alterar limiares vigentes.
             cell.ratio_entropy_normalized = round(cell.chromatin_entropy / e_ref, 3)
 
             # D6: Maturidade celular estimada Mc de forma invariante à escala
-            if is_upstream_pipeline or not cell.cellular_maturity or str(cell.cellular_maturity).lower() == "indefinido":
+            # Sob calibração externa WSI, preserva cellular_maturity válida fornecida a montante.
+            valid_external_maturities = {
+                "superficial", "intermediária", "intermediaria", "parabasal", "basal", "basal/parabasal"
+            }
+            curr_mat_norm = str(cell.cellular_maturity or "").strip().lower()
+            should_compute_maturity = (
+                not curr_mat_norm
+                or curr_mat_norm == "indefinido"
+                or (is_upstream_pipeline and not is_external_wsi)
+                or (is_external_wsi and curr_mat_norm not in valid_external_maturities)
+            )
+            if should_compute_maturity:
                 nc_val = cell.nc_ratio or 0.0
                 rel_ac = (ac_scaled / a_ref) if (ac_scaled is not None and ac_scaled > 0) else 0.0
                 if cell.area_cell is None and cell.area_cytoplasmic is None:
                     cell.cellular_maturity = "indefinido"
-                elif nc_val > 0.50 or (0.0 < rel_ac < mature_cytoplasm_rel_min):
+                elif nc_val >= 0.50 or (0.0 < rel_ac < mature_cytoplasm_rel_min):
                     cell.cellular_maturity = "basal/parabasal"
                 elif rel_ac >= superficial_rel_area_min and nc_val <= 0.15:
                     cell.cellular_maturity = "superficial"
@@ -921,6 +986,10 @@ class BethesdaDeterministicRuleEngine:
             }
 
         unit_label = "px²" if calib_unit == "px2" else "µm²"
+        calib_qc_flags = list(data.calibration_qc_flags or [])
+        qc_desc_suffix = (
+            f" Flags QC: {', '.join(calib_qc_flags)}." if calib_qc_flags else ""
+        )
         rules_trace.append(
             ActivatedRuleTrace(
                 rule_id="R_STAGE1_CALIBRATION",
@@ -928,38 +997,38 @@ class BethesdaDeterministicRuleEngine:
                 rule_name="Calibração Intra-Lâmina por Referência Interna Estrita",
                 variable_name="A_ref, OD_ref, E_ref",
                 measured_value={
-                    "ref_cells_count": len(ref_candidates),
+                    "ref_cells_count": effective_ref_cells_count,
                     "median_nuclear_area_A_ref": round(a_ref, 2),
                     "median_optical_density_OD_ref": round(od_ref, 2),
                     "median_chromatin_entropy_E_ref": round(e_ref, 2),
                     "fallback_applied": is_fallback,
                     "calibration_unit": calib_unit,
                     "calibration_method": calibration_method,
+                    "qc_flags": calib_qc_flags,
                 },
                 operator="MEDIAN",
                 threshold_value={"expected_area_um2": typical_area, "min_reference_cells_count": min_ref_cells},
                 target_level="SLIDE",
                 target_id=data.slide_id,
                 description=(
-                    f"Calibração interna realizada com {len(ref_candidates)} células escamosas intermediárias "
+                    f"Calibração interna realizada com {effective_ref_cells_count} células escamosas intermediárias "
                     f"normais (método={calibration_method}, fallback={is_fallback}). "
                     f"A_ref={round(a_ref, 2)} {unit_label}, OD_ref={round(od_ref, 2)}, E_ref={round(e_ref, 2)}. "
-                    "Todas as métricas primitivas M1–M8 e derivadas D1–D10 foram calculadas e normalizadas."
+                    f"Todas as métricas primitivas M1–M8 e derivadas D1–D10 foram calculadas e normalizadas.{qc_desc_suffix}"
                 )
             )
         )
 
         summary = InternalCalibrationSummary(
-            reference_cells_count=len(ref_candidates),
+            reference_cells_count=effective_ref_cells_count,
             median_nuclear_area_um2=round(a_ref, 2),
             median_optical_density=round(od_ref, 2),
             median_chromatin_entropy=round(e_ref, 2),
             is_fallback_used=is_fallback,
             calibration_unit=calib_unit,
             calibration_method=calibration_method,
+            qc_flags=calib_qc_flags,
         )
-        self._last_calibration_summary = summary
-        self._last_calibrated_slide_id = data.slide_id
         return summary
 
     # ==========================================================================
@@ -987,54 +1056,42 @@ class BethesdaDeterministicRuleEngine:
         squamous_cfg = active_thresholds.get("squamous_isolated", {})
         gland_cfg = active_thresholds.get("glandular", {})
 
-        if (
-            calibration_summary is None
-            and getattr(self, "_last_calibration_summary", None) is not None
-            and getattr(self, "_last_calibrated_slide_id", None) == data.slide_id
-        ):
-            calibration_summary = self._last_calibration_summary
-
         a_ref = float(calibration_summary.median_nuclear_area_um2) if calibration_summary else float(
             ref_cell_cfg.get("typical_intermediate_nucleus_area_um2", 35.0)
         )
         a_ref = max(a_ref, 1.0)
-        calib_unit = calibration_summary.calibration_unit if calibration_summary else "um2"
+        scale_ctx = self._resolve_scale_and_profile(data, active_thresholds)
+        calib_unit = calibration_summary.calibration_unit if calibration_summary else scale_ctx["calib_unit"]
         unit_label = "px²" if calib_unit == "px2" else "µm²"
-        is_upstream_extract_payload = len(data.cells) > 0 and any(
-            c.instance_id.startswith(f"{c.patch_id}_C")
-            or c.instance_id.startswith(f"{c.patch_id}_ORPHAN_N")
-            for c in data.cells
+        is_upstream_pipeline = scale_ctx["is_upstream_pipeline"]
+        use_wsi_calibrated_profile = scale_ctx["use_wsi_calibrated_profile"]
+        area_to_um2 = scale_ctx["area_to_um2"]
+        is_ext_calib = bool(
+            calibration_summary is not None
+            and calibration_summary.calibration_method == "external_wsi_calibration"
         )
-        is_upstream_pipeline = bool(
-            calib_unit == "px2"
-            or is_upstream_extract_payload
-            or (
-                getattr(self, "_last_calibrated_slide_id", None) == data.slide_id
-                and getattr(self, "_last_is_upstream_pipeline", False)
-            )
+        is_wsi_calibrated_active = bool(
+            is_ext_calib and is_upstream_pipeline and use_wsi_calibrated_profile
         )
-        has_mpp = bool(data.microns_per_pixel and data.microns_per_pixel > 0)
-        pixel_scale_min_an = float(ref_cell_cfg.get("pixel_scale_detection_min_nuclear_area", 150.0))
-        all_areas_integer_px = len(data.cells) > 0 and all(
-            round(float(c.area_nuclear) * int(c.num_nuclei or 1), 2).is_integer()
-            and (c.area_cell is None or round(float(c.area_cell), 2).is_integer())
-            for c in data.cells
-        )
-        raw_areas_in_px = (
-            len(data.cells) > 0
-            and all_areas_integer_px
-            and min(c.area_nuclear for c in data.cells) >= pixel_scale_min_an
-        )
-        area_to_um2 = (float(data.microns_per_pixel) ** 2) if (has_mpp and raw_areas_in_px) else 1.0
+        px_anchor_resolved = a_ref if is_ext_calib else scale_ctx["default_px_anchor"]
         mature_cytoplasm_rel_min = float(ref_cell_cfg.get("mature_cytoplasm_relative_area_min", 7.0))
 
         px_calib = active_thresholds.get(
             "upstream_pipeline_pixel_calibration",
             self.calibrated_thresholds.get("upstream_pipeline_pixel_calibration", {}),
         )
-        cec_px = px_calib.get("cec", {})
-        hg_px = px_calib.get("high_grade", {})
-        lg_px = px_calib.get("low_grade", {})
+        cec_px = dict(px_calib.get("cec", {}))
+        hg_px = dict(px_calib.get("high_grade", {}))
+        lg_px = dict(px_calib.get("low_grade", {}))
+        if is_wsi_calibrated_active:
+            wsi_calib = active_thresholds.get(
+                "external_wsi_calibration",
+                self.calibrated_thresholds.get("external_wsi_calibration", {}),
+            )
+            if isinstance(wsi_calib, dict):
+                cec_px.update(wsi_calib.get("cec") or {})
+                hg_px.update(wsi_calib.get("high_grade") or {})
+                lg_px.update(wsi_calib.get("low_grade") or {})
         obsc_pct = float(data.obscuration_percentage or 0.0)
 
         ratio_area_ascus_min = float(squamous_cfg.get("ratio_area_ascus_min", 2.5))
@@ -1059,9 +1116,13 @@ class BethesdaDeterministicRuleEngine:
         favor_neoplasia_overlapping_min = float(gland_cfg.get("favor_neoplasia_overlapping_min", 0.40))
         ais_elongation_min = float(gland_cfg.get("ais_elongation_min", 1.80))
 
-        # Parâmetros universais para decisão de alto grau (Regra R5)
+        # Parâmetros universais para decisão de alto e baixo grau (Regra R5)
         universal_cfg = self.universal_constants
         high_grade_cfg = universal_cfg.get("high_grade_count", {})
+        low_grade_cfg = universal_cfg.get("low_grade_count", {})
+        min_mu_area_lsil_without_cytopathy = float(
+            low_grade_cfg.get("min_mu_area_lsil_without_cytopathy", 0.55)
+        )
         min_cells_hsil = int(high_grade_cfg.get("min_cells_for_hsil", 10))
         allow_morpho_unequivocal = bool(high_grade_cfg.get("allow_morphometric_unequivocal_single_cell", False))
         unequivocal_nc_min = float(high_grade_cfg.get("unequivocal_single_cell_nc_min", 0.80))
@@ -1140,7 +1201,7 @@ class BethesdaDeterministicRuleEngine:
                     continue
 
                 ac_val = (cell.area_cell * area_to_um2) if cell.area_cell is not None else 0.0
-                px_anchor = getattr(self, "_last_px_anchor_area", 750.0) if getattr(self, "_last_calibrated_slide_id", None) == data.slide_id else a_ref
+                px_anchor = px_anchor_resolved
                 rel_ac = (ac_val / px_anchor) if (ac_val > 0 and px_anchor > 0) else 10.0
                 ic_c = (
                     cell.irregularity_contour_cell
@@ -1388,12 +1449,18 @@ class BethesdaDeterministicRuleEngine:
                             ratio_area >= float(lg_px.get("hpv_cytopathy_min_ratio_area", 2.60))
                         )
                     )
+                    cv_od_val = float(cell.cv_od) if (cell.cv_od is not None and math.isfinite(cell.cv_od)) else None
+                    lsil_min_cv_od = float(lg_px.get("lsil_min_cv_od", 0.30))
                     is_lsil_px = bool(
                         has_hpv or
                         (
                             ratio_area >= float(lg_px.get("ratio_area_lsil_min", 2.00)) and
                             ratio_od >= float(lg_px.get("lsil_min_ratio_od", 0.74)) and
                             (
+                                # No perfil opt-in upstream_wsi_calibrated sob calibração WSI externa,
+                                # permite cv_od (espaço OD) além de Ic e H_rel forte, reduzindo
+                                # dependência de E_rel ruidoso sob normalização I0.
+                                (is_wsi_calibrated_active and cv_od_val is not None and cv_od_val >= lsil_min_cv_od) or
                                 ratio_ent >= float(lg_px.get("lsil_min_ratio_entropy", 1.08)) or
                                 ic >= float(lg_px.get("lsil_min_irregularity_nucleus", 0.050)) or
                                 ratio_od >= float(lg_px.get("lsil_strong_ratio_od", 0.86))
@@ -1459,6 +1526,7 @@ class BethesdaDeterministicRuleEngine:
                                         "has_perinuclear_halo": cell.has_perinuclear_halo,
                                         "has_classic_hpv_cytopathy": has_hpv,
                                         "H_rel": round(ratio_od, 2),
+                                        "cv_od": round(cv_od_val, 3) if cv_od_val is not None else None,
                                         "mu_area_lsil_D9": mu_area_lsil,
                                     },
                                     operator="AND",
@@ -1520,7 +1588,7 @@ class BethesdaDeterministicRuleEngine:
             )
 
             # --- SUB-RAMO 2A.1: Eixo Basal / Metaplásico (Alto Grau, Invasão e CEC) ---
-            is_high_nc = nc > nc_high_min
+            is_high_nc = nc >= nc_high_min
             has_irregular_contour = (cell.solidity <= solidity_high_max) or (ic >= irreg_high_min)
             is_hyperchromatic = ratio_od >= hyperchromasia_ascus_min
 
@@ -1718,7 +1786,7 @@ class BethesdaDeterministicRuleEngine:
                             )
                         )
                     else:
-                        # Toda célula não-reparativa com N/C > nc_high_min (eixo basal/imaturo) sem critérios
+                        # Toda célula não-reparativa com N/C >= nc_high_min (eixo basal/imaturo) sem critérios
                         # completos de HSIL ou sob incerteza/artefato é retida em ASC-H (monotônico em N/C)
                         candidate_squamous_findings.append({
                             "category": "CANDIDATA_ASC_H",
@@ -1776,11 +1844,11 @@ class BethesdaDeterministicRuleEngine:
             )
             mu_area_lsil = cell.fuzzy_scores.get("mu_area_lsil", 0.0)
             is_borderline_lsil_without_cytopathy = (
-                not has_classic_hpv_cytopathy and mu_area_lsil < 0.55
+                not has_classic_hpv_cytopathy and mu_area_lsil < min_mu_area_lsil_without_cytopathy
             )
 
-            # Critérios morfológicos completos de LSIL (Tabela A.3 / TBS 2014)
-            if ratio_area > ratio_area_lsil_min and is_mature_cytoplasm and nc <= 0.50 and has_lsil_cytopathy:
+            # Critérios morfológicos completos de LSIL (Tabela A.3 / TBS 2014; alinhado com N/C >= nc_high_min em alto grau)
+            if ratio_area > ratio_area_lsil_min and is_mature_cytoplasm and nc < nc_high_min and has_lsil_cytopathy:
                 if cell_has_drying or is_cell_uncertain:
                     # Roteamento determinístico para ASC-US por incerteza / dessecamento (Regra R5 / Tabela 8)
                     candidate_squamous_findings.append({
@@ -1845,7 +1913,7 @@ class BethesdaDeterministicRuleEngine:
                                 "mu_area_lsil_D9": mu_area_lsil,
                             },
                             operator="AND",
-                            threshold_value={"A_rel_min": ratio_area_lsil_min, "nc_max": 0.50},
+                            threshold_value={"A_rel_min": ratio_area_lsil_min, "nc_max": nc_high_min},
                             target_level="INSTANCE",
                             target_id=cell.instance_id,
                             patch_id=cell.patch_id,
@@ -1861,7 +1929,7 @@ class BethesdaDeterministicRuleEngine:
             # Critérios morfológicos completos de ASC-US (inclui cariomegalia madura >= 2.5x mesmo normo/hipocrômica)
             elif (
                 ratio_area >= ratio_area_ascus_min and
-                nc_ascus_min <= nc <= max(nc_ascus_max, nc_high_min) and
+                nc_ascus_min <= nc < max(nc_ascus_max, nc_high_min) and
                 (
                     is_mature_cytoplasm or
                     ratio_od >= hyperchromasia_ascus_min or
@@ -1924,12 +1992,24 @@ class BethesdaDeterministicRuleEngine:
             ):
                 continue
 
-            has_architectural_atypia = (
-                (cluster.is_3d_overlapping or cluster.nuclear_overlapping_ratio >= overlapping_ratio_min) and
-                (cluster.loss_of_honeycomb or cluster.has_palisading or cluster.has_feathering or cluster.has_rosettes)
+            # Distinção clínica entre HCG escamoso (sincício de HSIL) e aglomerado glandular (P0.3)
+            has_3d_overlap = bool(
+                cluster.is_3d_overlapping or cluster.nuclear_overlapping_ratio >= overlapping_ratio_min
             )
-            has_hcg = cluster.is_hyperchromatic_crowded_group
-            has_marked_atypia = cluster.has_marked_nuclear_atypia or cluster.has_macronucleoli
+            has_glandular_arch_signal = bool(
+                cluster.loss_of_honeycomb
+                or cluster.has_palisading
+                or cluster.has_feathering
+                or cluster.has_rosettes
+            )
+            has_explicit_glandular_origin = any(
+                term in (cluster.glandular_origin or "").lower()
+                for term in ("endocervic", "endometrial", "extrauterin")
+            )
+            has_positive_glandular_architecture = bool(
+                (has_3d_overlap and has_glandular_arch_signal) or has_explicit_glandular_origin
+            )
+            has_marked_atypia = bool(cluster.has_marked_nuclear_atypia or cluster.has_macronucleoli)
 
             # Verificação de má preservação, dessecamento ou incerteza do classificador no cluster (Item 6.1)
             cluster_uncertainty_val = getattr(cluster, "classifier_uncertainty", None)
@@ -1951,7 +2031,7 @@ class BethesdaDeterministicRuleEngine:
                 cluster.has_macronucleoli and (cluster.has_dirty_background_diathesis or data.has_tumor_diathesis)
             )
 
-            if has_architectural_atypia or has_hcg or has_marked_atypia:
+            if has_positive_glandular_architecture or has_marked_atypia:
                 # 1. Adenocarcinoma Invasor com especificação formal de origem (Item 5.3 da Auditoria)
                 if cluster.has_macronucleoli and (
                     cluster.has_dirty_background_diathesis or
@@ -2032,8 +2112,19 @@ class BethesdaDeterministicRuleEngine:
                                 )
                             )
                         )
-                # 2. Adenocarcinoma In Situ (AIS)
-                elif cluster.has_mitoses or cluster.has_apoptotic_bodies or cluster.nuclear_elongation_ratio >= ais_elongation_min:
+                # 2. Adenocarcinoma In Situ (AIS): exige arquitetura glandular positiva, nunca apenas alongamento isolado
+                elif (
+                    has_positive_glandular_architecture
+                    or (
+                        (cluster.has_mitoses or cluster.has_apoptotic_bodies)
+                        and has_3d_overlap
+                        and (cluster.loss_of_honeycomb or cluster.has_rosettes or cluster.has_feathering)
+                    )
+                ) and (
+                    cluster.has_mitoses
+                    or cluster.has_apoptotic_bodies
+                    or cluster.nuclear_elongation_ratio >= ais_elongation_min
+                ):
                     if cluster_has_artifact_or_uncertainty and not has_unequivocal_diathesis_and_macronucleoli:
                         candidate_glandular_findings.append({
                             "category": GlandularBethesdaCategory.AGC_FAVOR_NEOPLASIA,
@@ -2842,7 +2933,7 @@ class BethesdaDeterministicRuleEngine:
 
         if len(final_bethesda_categories) == 0:
             final_bethesda_categories = [SquamousBethesdaCategory.NILM.value]
-        elif active_lineages_count >= 2 or len(final_bethesda_categories) >= 2:
+        elif active_lineages_count >= 2:
             rules_trace.append(
                 ActivatedRuleTrace(
                     rule_id="R4_MULTIVALUED_INDEPENDENCE",
@@ -3297,7 +3388,18 @@ class BethesdaDeterministicRuleEngine:
 
             # Incorpora nota de células endometriais >= 45 anos na Nomenclatura Brasileira
             if endometrial_finding_text and data.patient_age is not None:
-                endometrial_inca = format_endometrial_cell_note_inca(data.patient_age)
+                has_endometrial_atypia_cat = (
+                    data.is_endometrial_cytologically_benign is False
+                    or GlandularBethesdaCategory.AGC_ENDOMETRIAL.value in interpretation_categories
+                    or GlandularBethesdaCategory.ADENOCARCINOMA_ENDOMETRIAL.value in interpretation_categories
+                )
+                effective_endo_benign: Optional[bool] = (
+                    False if has_endometrial_atypia_cat else data.is_endometrial_cytologically_benign
+                )
+                endometrial_inca = format_endometrial_cell_note_inca(
+                    data.patient_age,
+                    is_benign=effective_endo_benign,
+                )
                 if endometrial_inca not in inca_list:
                     inca_list.append(endometrial_inca)
 

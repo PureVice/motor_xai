@@ -774,6 +774,11 @@ class Patch:
             nuc_areas = [r["area"] for r in c_nucs]
             nuc_solidities = [r["solidity"] for r in c_nucs]
             nuc_ods = [max(0.0, float(r["od"])) for r in c_nucs]
+            nuc_cv_ods = [
+                max(0.0, float(r["cv_od"]))
+                for r in c_nucs
+                if "cv_od" in r and np.isfinite(r["cv_od"])
+            ]
             nuc_ents = [force_entropy(cel, i) for i in range(k)]
             nuc_circs = [r["circularity"] for r in c_nucs]
             nuc_ratios = [r["ratio"] for r in c_nucs]
@@ -783,6 +788,7 @@ class Patch:
             an = float(max(1e-3, np.mean(nuc_areas)))
             sn = float(np.clip(np.mean(nuc_solidities), 0.0, 1.0))
             od_mean = float(max(0.0, np.mean(nuc_ods)))
+            cv_od_val = round(float(max(0.0, np.mean(nuc_cv_ods))), 4) if nuc_cv_ods else None
             ent_mean = float(max(0.0, np.mean(nuc_ents)))
             ac = float(max(an, cel.area()))
             acyto = float(max(0.0, ac - sum(nuc_areas)))
@@ -869,6 +875,7 @@ class Patch:
                 "solidity": round(sn, 4),
                 "optical_density_mean": round(od_mean, 4),
                 "chromatin_entropy": round(ent_mean, 4),
+                "cv_od": cv_od_val,
                 "area_cell": round(ac, 2),
                 "area_cytoplasmic": round(acyto, 2),
                 "num_nuclei": int(k),
@@ -899,6 +906,8 @@ class Patch:
                 an = float(max(1e-3, orphans.nuc_area(i)))
                 sn = float(np.clip(orphans.nuc_solidity(i), 0.0, 1.0))
                 od_mean = float(max(0.0, orphans.optical_density(i0, i)))
+                cv_od_raw = orphans.cv_od(i0, i)
+                cv_od_val = round(float(max(0.0, cv_od_raw)), 4) if np.isfinite(cv_od_raw) else None
                 ent_mean = force_entropy(orphans, i)
                 circ = orphans.nuc_circularity(i)
                 circ_val = round(float(np.clip(circ, 0.0, 1.0)), 4) if np.isfinite(circ) else 0.90
@@ -921,6 +930,7 @@ class Patch:
                     "solidity": round(sn, 4),
                     "optical_density_mean": round(od_mean, 4),
                     "chromatin_entropy": round(ent_mean, 4),
+                    "cv_od": cv_od_val,
                     "area_cell": None,
                     "area_cytoplasmic": None,
                     "num_nuclei": 1,
@@ -945,8 +955,9 @@ class Patch:
                 })
 
         # 4. Build ClusterInstance items from P5..P10
-        all_masks = []
+        all_props, all_masks = [], []
         for cel in list(cells) + ([orphans] if orphans is not None else []):
+            all_props.extend(cel.nuc_props)
             all_masks.extend(cel.nuc_masks)
         hcg_by_cid = {g["cluster"]: g for g in P["P7"]["groups"]}
         dirty_frac = P["P9"]["dirty_fraction"]
@@ -968,6 +979,16 @@ class Patch:
             elong = round(float(max(1.0, np.median(ratios))), 4) if ratios else 1.0
             ods = [max(0.0, float(nuc_rows[i]["od"])) for i in idx if "od" in nuc_rows[i] and np.isfinite(nuc_rows[i]["od"])]
             od_cluster = round(float(np.mean(ods)), 4) if ods else 1.0
+            cluster_thetas = [
+                float(all_props[i].orientation)
+                for i in idx
+                if i < len(all_props) and np.isfinite(all_props[i].orientation)
+            ]
+            if len(cluster_thetas) >= 3:
+                cluster_coherence = float(np.abs(np.mean(np.exp(2j * np.asarray(cluster_thetas, dtype=float)))))
+            else:
+                cluster_coherence = 0.0
+            has_palisading = bool(len(idx) >= 3 and elong >= 1.50 and cluster_coherence >= 0.65)
 
             cluster_instances.append({
                 "cluster_id": f"{patch_id}_{cid}",
@@ -980,7 +1001,7 @@ class Patch:
                 "loss_of_honeycomb": bool(is_hcg and c_overlap >= cfg["overlap_3d_thr"]),
                 "has_feathering": False,
                 "has_rosettes": False,
-                "has_palisading": bool(elong >= 1.50),
+                "has_palisading": has_palisading,
                 "nuclear_elongation_ratio": elong,
                 "has_dirty_background_diathesis": has_diathesis,
                 "patch_quality_score": q_score,
@@ -1008,8 +1029,16 @@ class Patch:
             "cells": cell_instances,
             "clusters": cluster_instances,
         }
-        if calibration is not None and self.mpp and self.mpp > 0:
-            payload["microns_per_pixel"] = float(self.mpp)
+        if calibration is not None:
+            if self.mpp and self.mpp > 0:
+                payload["microns_per_pixel"] = float(self.mpp)
+            payload.update(
+                _build_calibration_handshake_fields(
+                    calibration=calibration,
+                    mpp=self.mpp,
+                    patch_keys=(patch_id, str(self.image_path), Path(self.image_path).name, Path(self.image_path).stem),
+                )
+            )
         payload.update(slide_kwargs)
 
         if save_path is not None:
@@ -1728,6 +1757,51 @@ class Cel:
 # --------------------------------------------------------------------------------------
 # Standalone SlideInputData JSON contract validation & optional engine_pipeline bridge
 # --------------------------------------------------------------------------------------
+def _build_calibration_handshake_fields(calibration, mpp, patch_keys=None):
+    """Build explicit WSI calibration handshake metadata for SlideInputData JSON."""
+    unit = "um2" if (mpp and mpp > 0) else "px2"
+    out = {
+        "calibration_source": "external_wsi",
+        "measurement_unit": unit,
+        "rule_profile": "upstream_calibrated",
+    }
+    for attr_name, json_key in (
+        ("a_ref", "reference_a_um2"),
+        ("od_ref", "reference_od"),
+        ("e_ref", "reference_entropy"),
+    ):
+        val = getattr(calibration, attr_name, None)
+        if val is not None and np.isfinite(val) and float(val) > 0:
+            out[json_key] = round(float(val), 4)
+
+    ref_count = getattr(calibration, "n_ref_inliers", None)
+    if ref_count is not None and int(ref_count) >= 0:
+        out["reference_cells_count"] = int(ref_count)
+
+    qc_flags = []
+    seen = set()
+    for flag in getattr(calibration, "qc_flags", []) or []:
+        f_str = str(flag)
+        if f_str not in seen:
+            seen.add(f_str)
+            qc_flags.append(f_str)
+
+    patch_bgs = getattr(calibration, "patch_backgrounds", None) or {}
+    if patch_keys is None:
+        bg_iter = patch_bgs.values()
+    else:
+        bg_iter = [patch_bgs[k] for k in patch_keys if k in patch_bgs]
+    for bg in bg_iter:
+        for flag in getattr(bg, "qc_flags", []) or []:
+            f_str = str(flag)
+            if f_str not in seen:
+                seen.add(f_str)
+                qc_flags.append(f_str)
+
+    out["calibration_qc_flags"] = qc_flags
+    return out
+
+
 def validate_slide_input_payload(payload):
     """Validate a SlideInputData JSON dict locally without requiring engine_pipeline.
 
@@ -1756,6 +1830,37 @@ def validate_slide_input_payload(payload):
     for list_key in ("cells", "clusters"):
         if not isinstance(payload.get(list_key), list):
             errors.append(f"{list_key} must be a list")
+
+    # Optional WSI calibration handshake fields
+    mpp_val = payload.get("microns_per_pixel")
+    if mpp_val is not None and (not _is_finite_num(mpp_val) or float(mpp_val) <= 0):
+        errors.append("microns_per_pixel must be > 0 when provided")
+
+    unit_val = payload.get("measurement_unit")
+    if unit_val is not None and unit_val not in ("um2", "px2"):
+        errors.append("measurement_unit must be 'um2' or 'px2' when provided")
+
+    for str_opt in ("rule_profile", "calibration_source"):
+        s_val = payload.get(str_opt)
+        if s_val is not None and (not isinstance(s_val, str) or not s_val.strip()):
+            errors.append(f"{str_opt} must be a non-empty string when provided")
+
+    for pos_opt in ("reference_a_um2", "reference_od", "reference_entropy"):
+        p_val = payload.get(pos_opt)
+        if p_val is not None and (not _is_finite_num(p_val) or float(p_val) <= 0):
+            errors.append(f"{pos_opt} must be a finite number > 0 when provided")
+
+    ref_cnt = payload.get("reference_cells_count")
+    if ref_cnt is not None and (
+        not isinstance(ref_cnt, (int, np.integer)) or isinstance(ref_cnt, bool) or int(ref_cnt) < 0
+    ):
+        errors.append("reference_cells_count must be an integer >= 0 when provided")
+
+    qc_flags = payload.get("calibration_qc_flags")
+    if qc_flags is not None and (
+        not isinstance(qc_flags, list) or not all(isinstance(f, str) for f in qc_flags)
+    ):
+        errors.append("calibration_qc_flags must be a list of strings when provided")
 
     if errors:
         return errors
@@ -1787,6 +1892,7 @@ def validate_slide_input_payload(payload):
             errors.append(f"{prefix}.num_nuclei must be an integer >= 1")
         for opt_num in (
             "chromatin_entropy",
+            "cv_od",
             "nc_ratio",
             "ratio_area_normalized",
             "ratio_od_normalized",
@@ -1798,6 +1904,9 @@ def validate_slide_input_payload(payload):
             val = cell.get(opt_num)
             if val is not None and not _is_finite_num(val):
                 errors.append(f"{prefix}.{opt_num} must be finite when provided")
+        cv_val = cell.get("cv_od")
+        if cv_val is not None and _is_finite_num(cv_val) and float(cv_val) < 0:
+            errors.append(f"{prefix}.cv_od must be >= 0 when provided")
 
     for idx, cl in enumerate(payload["clusters"]):
         prefix = f"clusters[{idx}]"
@@ -1970,8 +2079,11 @@ def patches_to_json(
         "cells": all_cells,
         "clusters": all_clusters,
     }
-    if calibration is not None and patches_list and getattr(patches_list[0], "mpp", 0) and patches_list[0].mpp > 0:
-        payload["microns_per_pixel"] = float(patches_list[0].mpp)
+    if calibration is not None:
+        mpp_val = patches_list[0].mpp if patches_list else 0
+        if mpp_val and mpp_val > 0:
+            payload["microns_per_pixel"] = float(mpp_val)
+        payload.update(_build_calibration_handshake_fields(calibration=calibration, mpp=mpp_val))
     payload.update(slide_kwargs)
 
     if save_path is not None:

@@ -107,11 +107,27 @@ def map_bethesda_list_to_inca(categories: List[str]) -> List[str]:
     return translated
 
 
-def format_endometrial_cell_note_inca(patient_age: int) -> str:
+def format_endometrial_cell_note_inca(
+    patient_age: int,
+    is_benign: Optional[bool] = True,
+) -> str:
     """
     Retorna o texto padronizado do INCA / Bethesda para presença de células endometriais
     em mulheres com 45 anos ou mais (Regra de Idade da Camada D).
     """
+    if is_benign is False:
+        return (
+            f"Nota clínica obrigatória: Presença de células endometriais atípicas em mulher "
+            f"com {patient_age} anos (enquadrada como AGC de origem endometrial; critério normativo: "
+            f"idade ≥ 45 anos). Recomenda-se investigação endometrial direcionada."
+        )
+    if is_benign is None:
+        return (
+            f"Nota clínica obrigatória: Presença de células endometriais (sem confirmação "
+            f"explícita de benignidade) em mulher com {patient_age} anos (critério normativo: "
+            f"idade ≥ 45 anos). Recomenda-se correlação clínica com a data da última menstruação, "
+            f"estado menopausal e terapia hormonal de reposição."
+        )
     return (
         f"Nota clínica obrigatória: Presença de células endometriais citologicamente normais "
         f"em mulher com {patient_age} anos (critério normativo: idade ≥ 45 anos). "

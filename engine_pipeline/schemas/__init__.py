@@ -2,8 +2,10 @@
 from schemas.models import (
     AdequacyStatus,
     GeneralCategorization,
+    SpecimenPreparation,
     SquamousBethesdaCategory,
     GlandularBethesdaCategory,
+    OtherMalignantBethesdaCategory,
     BoundingBox,
     CellInstance,
     ClusterInstance,
@@ -21,8 +23,10 @@ from schemas.models import (
 __all__ = [
     "AdequacyStatus",
     "GeneralCategorization",
+    "SpecimenPreparation",
     "SquamousBethesdaCategory",
     "GlandularBethesdaCategory",
+    "OtherMalignantBethesdaCategory",
     "BoundingBox",
     "CellInstance",
     "ClusterInstance",

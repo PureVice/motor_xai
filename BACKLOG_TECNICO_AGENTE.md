@@ -1,6 +1,26 @@
 # Backlog Técnico Priorizado — Guia de Execução para Agente de Código (`motor_xai`)
 
-Este documento contém orientações técnicas cirúrgicas para um agente de engenharia executar, validar e entregar o backlog priorizado de bugs, integração e documentação do repositório `motor_xai` (baseado no commit `7a7bfce`).
+Este documento contém orientações técnicas cirúrgicas para um agente de engenharia executar, validar e entregar o backlog priorizado de bugs, integração e documentação do repositório `motor_xai` (baseado originalmente no commit `7a7bfce` e atualizado em `2026-12-10`).
+
+---
+
+## Quadro-Resumo de Status do Backlog
+
+| Item | Descrição Resumida | Status | Referência / Observação |
+| :--- | :--- | :--- | :--- |
+| **P0.1** | Segurança clínica na Camada E (`clinical_management.py`) | **[CONCLUÍDO]** | Tarefa 1 (`2026-12-04`) — [`relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) |
+| **P0.2** | Handshake oficial de calibração WSI (`segmentation_pipeline` ↔ `engine_pipeline`) | **[CONCLUÍDO]** | Tarefa 1 (`2026-12-04`) — [`relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) |
+| **P0.3** | Falsos positivos `AGC`/`AIS` no Ramo 2B (HCG escamoso vs. glandular) | **[CONCLUÍDO]** | Tarefa 1 (`2026-12-04`) — [`relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) |
+| **P0.4** | Nota INCA contraditória para células endometriais atípicas ($\ge 45$ anos) | **[CONCLUÍDO]** | Tarefa 1 (`2026-12-04`) — [`relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) |
+| **P1.1** | Web GUI (`app.js` / `index.html`): tabelas, 7 estágios (0–6), XSS e limiares | **[CONCLUÍDO]** | Tarefa 1 (`2026-12-04`) — [`relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) |
+| **P1.2** | Cálculo ordinal de QWK e conclusões atualizadas no Notebook CRIC | **[CONCLUÍDO]** | Tarefa 1 (`2026-12-04`) — [`relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) |
+| **P1.3** | Mascaramento de FPs glandulares e lacunas nas suítes de benchmark | **[CONCLUÍDO]** | Tarefa 1 (`2026-12-04`) — [`relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) |
+| **P1.4** | Eliminação de estado mutável e mutação *in-place* (*thread-safety*) | **[CONCLUÍDO]** | Tarefa 1 (`2026-12-04`) — [`relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) |
+| **P1.5** | Precisão normativa (`R4`, `N/C >= 0,50`, atrofia, `cv_od`, exports e YAML) | **[CONCLUÍDO]** | Tarefa 1 (`2026-12-04`) — [`relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) |
+| **P2.1** | Correção das referências em `engine_pipeline/docs/latex/referencias.bib` | **[CONCLUÍDO — 2026-12-10]** | Sprint documental (verificado diretamente nos PDFs locais) |
+| **P2.2** | Correção e atualização científica de `engine_pipeline/docs/latex/main.tex` | **[CONCLUÍDO — 2026-12-10]** | Sprint documental (TikZ, Proposição 1, §4.4, Seção 6 CRIC/WSI) |
+| **P2.3** | Documentação de API em `segmentation_pipeline/docs/referencia-api.md` | **[CONCLUÍDO — 2026-12-10]** *(parte documental)* | Subitem opcional de performance `Patch.to_json(collected=None)` em `extract.py` mantido como melhoria pendente (sprint estritamente documental) |
+| **P2.4** | Evolução científica (Etapa 2: Cellpose/YOLO por instância, WSI multicêntrica, extratores de clusters, Agregador) | **[ABERTO — Etapa 2 / Escopo Futuro]** | Aguardando dados externos / solicitação explícita do usuário |
 
 ---
 
@@ -37,10 +57,11 @@ Execute sempre que alterar `engine_pipeline/`:
 ```powershell
 $env:PYTHONIOENCODING = "utf-8"
 Push-Location engine_pipeline
-python tests/test_rules_engine.py
-python run_mock_pipeline.py
-python main.py
-python tests/validation/evaluate_groundtruth.py
+python tests/test_rules_engine.py          # 44/44 testes unitários
+python tests/test_clinical_management.py   # 11/11 testes da Camada E (desacoplada)
+python run_mock_pipeline.py                # MOCK_SLIDE_15 -> output/laudo_canonico_output.json
+python main.py                             # Casos Clínicos 1 e 2
+python tests/validation/evaluate_groundtruth.py  # 35/35 lâminas, 287/287 células, 13/13 clusters, 18/18 categorias, 45/45 regras
 Pop-Location
 ```
 
@@ -48,8 +69,8 @@ Execute sempre que alterar `segmentation_pipeline/`:
 ```powershell
 $env:PYTHONIOENCODING = "utf-8"
 Push-Location segmentation_pipeline
-python tests/test_synthetic_extract.py
-python tests/test_calibration.py
+python tests/test_synthetic_extract.py     # 4/4 blocos sintéticos analíticos
+python tests/test_calibration.py           # 7/7 blocos de calibração WSI, handshake P0.2 e P0.3
 Pop-Location
 ```
 
@@ -63,7 +84,9 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 
 ---
 
-### [P0.1] Corrigir falhas silenciosas de segurança clínica na Camada E (`clinical_management.py`)
+### [P0.1] [CONCLUÍDO] Corrigir falhas silenciosas de segurança clínica na Camada E (`clinical_management.py`)
+
+> **Status:** **[CONCLUÍDO]** na Tarefa 1 (`2026-12-04`) — ver [`relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) (`11/11` testes em `engine_pipeline/tests/test_clinical_management.py`).
 
 - **Arquivos-alvo:**
   - `engine_pipeline/guidelines/clinical_management.py` (`L17-L104`)
@@ -95,7 +118,9 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 
 ---
 
-### [P0.2] Implementar Handshake Oficial de Calibração WSI (`segmentation_pipeline` ↔ `engine_pipeline`)
+### [P0.2] [CONCLUÍDO] Implementar Handshake Oficial de Calibração WSI (`segmentation_pipeline` ↔ `engine_pipeline`)
+
+> **Status:** **[CONCLUÍDO]** na Tarefa 1 (`2026-12-04`) — ver [`relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) (`44/44` testes em `test_rules_engine.py`, `35/35` em `evaluate_groundtruth.py`, `7/7` blocos em `test_calibration.py`).
 
 - **Referência obrigatória:** ler `segmentation_pipeline/docs/relatorios/integracao-novo-motor-xai.md` (Seções 3, 5 e 6 — Reclamações #1, #3 e #6).
 - **Arquivos-alvo:**
@@ -140,7 +165,9 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 
 ---
 
-### [P0.3] Corrigir Falsos Positivos de `AGC` / `AIS` no Ramo 2B (HCG Escamoso vs. Glandular)
+### [P0.3] [CONCLUÍDO] Corrigir Falsos Positivos de `AGC` / `AIS` no Ramo 2B (HCG Escamoso vs. Glandular)
+
+> **Status:** **[CONCLUÍDO]** na Tarefa 1 (`2026-12-04`) — ver [`relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md).
 
 - **Referência obrigatória:** `segmentation_pipeline/docs/relatorios/integracao-novo-motor-xai.md` (Seção 2.3 e Seção 6 — Reclamação #2).
 - **Arquivos-alvo:**
@@ -166,7 +193,9 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 
 ---
 
-### [P0.4] Corrigir Nota INCA Contraditória para Células Endometriais Atípicas ($\ge 45$ anos)
+### [P0.4] [CONCLUÍDO] Corrigir Nota INCA Contraditória para Células Endometriais Atípicas ($\ge 45$ anos)
+
+> **Status:** **[CONCLUÍDO]** na Tarefa 1 (`2026-12-04`) — ver [`relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md).
 
 - **Arquivos-alvo:**
   - `engine_pipeline/engine/rules_engine.py` (`L3187-L3192`)
@@ -190,7 +219,9 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 
 ---
 
-### [P1.1] Corrigir `web_gui/app.js` e `web_gui/index.html` (Tabelas Quebradas, Timeline, XSS e Thresholds)
+### [P1.1] [CONCLUÍDO] Corrigir `web_gui/app.js` e `web_gui/index.html` (Tabelas Quebradas, Timeline, XSS e Thresholds)
+
+> **Status:** **[CONCLUÍDO]** na Tarefa 1 (`2026-12-04`) — ver [`relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md).
 
 - **Arquivos-alvo:**
   - `engine_pipeline/web_gui/app.js` (`L367-L606`)
@@ -231,7 +262,9 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 
 ---
 
-### [P1.2] Corrigir Bug do Cálculo de QWK e Conclusões Obsoletas no Notebook CRIC
+### [P1.2] [CONCLUÍDO] Corrigir Bug do Cálculo de QWK e Conclusões Obsoletas no Notebook CRIC
+
+> **Status:** **[CONCLUÍDO]** na Tarefa 1 (`2026-12-04`) — ver [`relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md).
 
 - **Arquivos-alvo:**
   - `engine_pipeline/tests/cric_csv_evaluation/generate_and_run_notebook.py` (`L252`, `L338`, `L362-L365`)
@@ -253,7 +286,9 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 
 ---
 
-### [P1.3] Corrigir Mascaramento de FPs Glandulares e Lacunas nas Suítes de Benchmark
+### [P1.3] [CONCLUÍDO] Corrigir Mascaramento de FPs Glandulares e Lacunas nas Suítes de Benchmark
+
+> **Status:** **[CONCLUÍDO]** na Tarefa 1 (`2026-12-04`) — ver [`relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md).
 
 - **Arquivos-alvo:**
   - `engine_pipeline/tests/cric_csv_evaluation/evaluate_cric_csv_benchmark.py` (`L60-L66`)
@@ -268,7 +303,9 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 
 ---
 
-### [P1.4] Eliminar Estado Mutável e Mutação In-Place em `BethesdaDeterministicRuleEngine`
+### [P1.4] [CONCLUÍDO] Eliminar Estado Mutável e Mutação In-Place em `BethesdaDeterministicRuleEngine`
+
+> **Status:** **[CONCLUÍDO]** na Tarefa 1 (`2026-12-04`) — ver [`relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md).
 
 - **Arquivos-alvo:**
   - `engine_pipeline/engine/rules_engine.py` (`L114-L116`, `L187-L268`, `L540`, `L712`, `L850-L851` e demais leituras de `self._last_*`)
@@ -285,7 +322,9 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 
 ---
 
-### [P1.5] Precisão Normativa, Regras de Borda e Limpeza de Contrato (`rules_engine.py` / `thresholds.yaml`)
+### [P1.5] [CONCLUÍDO] Precisão Normativa, Regras de Borda e Limpeza de Contrato (`rules_engine.py` / `thresholds.yaml`)
+
+> **Status:** **[CONCLUÍDO]** na Tarefa 1 (`2026-12-04`) — ver [`relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md).
 
 - **Arquivos-alvo:**
   - `engine_pipeline/engine/rules_engine.py` (`L135-L171`, `L955`, `L1286`, `L1412`, `L1668`, `L2734`)
@@ -306,7 +345,9 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 
 ---
 
-### [P2.1] Corrigir 8/12 Referências Corrompidas em `engine_pipeline/docs/latex/referencias.bib`
+### [P2.1] [CONCLUÍDO — 2026-12-10] Corrigir 8/12 Referências Corrompidas em `engine_pipeline/docs/latex/referencias.bib`
+
+> **Status:** **[CONCLUÍDO — 2026-12-10]** (sprint de atualização documental; referências auditadas diretamente nos PDFs locais em `engine_pipeline/docs/`).
 
 - **Arquivos-alvo:**
   - `engine_pipeline/docs/latex/referencias.bib`
@@ -329,7 +370,9 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 
 ---
 
-### [P2.2] Corrigir e Atualizar `engine_pipeline/docs/latex/main.tex`
+### [P2.2] [CONCLUÍDO — 2026-12-10] Corrigir e Atualizar `engine_pipeline/docs/latex/main.tex`
+
+> **Status:** **[CONCLUÍDO — 2026-12-10]** (sprint de atualização documental).
 
 - **Arquivos-alvo:**
   - `engine_pipeline/docs/latex/main.tex`
@@ -342,18 +385,20 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 
 ---
 
-### [P2.3] Atualizar Documentação de API e Performance em `segmentation_pipeline/`
+### [P2.3] [CONCLUÍDO — 2026-12-10 (Parte Documental)] Atualizar Documentação de API e Performance em `segmentation_pipeline/`
+
+> **Status:** **[CONCLUÍDO — 2026-12-10]** na **parte documental** (`segmentation_pipeline/docs/referencia-api.md` e documentação relacionada). O subitem opcional de otimização de performance (`2. Patch.to_json(collected=None)` em `segmentation_pipeline/extract.py`) permanece **pendente como melhoria de performance futura**, por esta sprint ser estritamente documental (sem alterações em código Python).
 
 - **Arquivos-alvo:**
   - `segmentation_pipeline/docs/referencia-api.md`
   - `segmentation_pipeline/extract.py`
 - **O que implementar:**
-  1. Documentar em `referencia-api.md`: `validate_slide_input_payload`, `resolve_motor_xai_dir`, parâmetro `i0` em `chromatin_entropy` / `chromatin_relative_heterogeneity`, novos campos do handshake WSI em `to_json()` / `patches_to_json()`, e a API pública de `calibration.py` (`SlideCalibrator`, `SlideCalibration`, `LabPrior`, `PatchSummary`, `measure_patch_background`, `summarize_patch`).
+  1. Documentar em `referencia-api.md`: `validate_slide_input_payload`, `resolve_motor_xai_dir`, parâmetro `i0` em `chromatin_entropy` / `chromatin_relative_heterogeneity`, novos campos do handshake WSI em `to_json()` / `patches_to_json()`, e a API pública de `calibration.py` (`SlideCalibrator`, `SlideCalibration`, `LabPrior`, `PatchBackgroundStats`, `ReferenceMetricEstimate`, `measure_patch_background`, `SlideCalibrator.summarize_patch` — retornando `Dict[str, Any]`).
   2. Em `Patch.to_json()` (`extract.py`): aceitar parâmetro opcional `collected=None` (ou reutilizar resultado de `collect()`) para evitar duplicar o cálculo morfológico em fluxos em lote como `test_extract_cric.py`.
 
 ---
 
-### [P2.4] Evolução Científica (Etapa 2 — Escopo Futuro / NÃO Misturar no Sprint de Correção)
+### [P2.4] [ABERTO — Etapa 2 / Escopo Futuro] Evolução Científica (NÃO Misturar no Sprint de Correção)
 
 Estes itens exigem dados externos ou integração com outros membros do Grupo 1/2 e **só devem ser iniciados mediante solicitação explícita do usuário**:
 - Integrar segmentador automático (**Cellpose `cyto3` / YOLO-seg**) com confiança **por instância** (substituindo o escalar único por patch em `extract.py`).
@@ -382,5 +427,5 @@ Estes itens exigem dados externos ou integração com outros membros do Grupo 1/
 Ao concluir a execução (total ou parcial), o agente deve reportar:
 1. Lista de itens concluídos (`P0.x`, `P1.x`, `P2.x`) com arquivos modificados.
 2. Novos testes de regressão adicionados (especialmente: 18 categorias na Camada E, invariância Cross-Lab `0.55x`/`1.80x`, HCG escamoso sem falso-positivo `AGC`/`AIS`, endometriais atípicas $\ge 45$ anos, não-mutação/thread-safety).
-3. Resultado bruto de execução de todos os comandos da Seção 1 (`test_rules_engine.py`, `evaluate_groundtruth.py`, `test_synthetic_extract.py`, `test_calibration.py`, `run_mock_pipeline.py`, `main.py`).
+3. Resultado bruto de execução de todos os comandos da Seção 1 (`test_rules_engine.py`, `test_clinical_management.py`, `evaluate_groundtruth.py`, `test_synthetic_extract.py`, `test_calibration.py`, `run_mock_pipeline.py`, `main.py`).
 4. Quaisquer divergências remanescentes ou itens dependentes da base CRIC / Etapa 2.

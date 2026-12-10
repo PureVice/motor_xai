@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Motor de Regras Determinístico Bethesda | XAI Citopatologia Cervical</title>
+  
+  <!-- Fontes Modernas: Inter e JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- CABEÇALHO SUPERIOR -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
+          <circle cx="12" cy="12" r="3" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="header-title">XAI Bethesda Engine <span class="badge badge-version" id="engine-version-badge">v2.2.0</span></h1>
+        <p class="header-subtitle">Motor de Regras Determinístico Neurossimbólico | Grupo 1 (Citopatologia Cervical)</p>
+      </div>
+    </div>
+    
+    <div class="header-right">
+      <div class="status-indicator">
+        <span class="pulse-dot"></span>
+        <span id="server-status-text">Pronto para Avaliação</span>
+      </div>
+      <button id="btn-quick-evaluate" class="btn btn-primary" title="Atalho: Ctrl + Enter">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Avaliar Morfometria
+      </button>
+    </div>
+  </header>
+
+  <!-- BARRA DE PRESETS CLÍNICOS RÁPIDOS -->
+  <section class="presets-bar">
+    <span class="presets-label">Exemplos Rápidos:</span>
+    <div class="presets-chips" id="presets-container">
+      <button class="chip chip-preset" data-preset="mock_complete">
+        🧪 Caso Mockado (LSIL + ASC-H)
+      </button>
+      <button class="chip chip-preset" data-preset="unsatisfactory_sample">
+        ⚠️ Amostra Insatisfatória (CPS)
+      </button>
+      <button class="chip chip-preset" data-preset="hsil_confirmed">
+        🔬 HSIL Inequívoco (≥ 10 células)
+      </button>
+      <button class="chip chip-preset" data-preset="nilm_normal">
+        🛡️ NILM Normal (Satisfatória)
+      </button>
+    </div>
+  </section>
+
+  <!-- CONTEÚDO PRINCIPAL (LAYOUT EM DUAS COLUNAS) -->
+  <main class="app-main">
+    
+    <!-- COLUNA DA ESQUERDA: ENTRADA MORFOMÉTRICA -->
+    <section class="panel panel-input">
+      <div class="panel-header">
+        <div class="panel-header-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <h2>Entrada de Morfometria (JSON)</h2>
+        </div>
+        <div class="panel-header-actions">
+          <button id="btn-format-json" class="btn btn-sm btn-ghost" title="Formatar e indentar JSON">Formatar</button>
+          <button id="btn-clear-json" class="btn btn-sm btn-ghost" title="Limpar editor">Limpar</button>
+        </div>
+      </div>
+
+      <!-- ZONA DE DRAG & DROP -->
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file-input" accept=".json" class="file-input-hidden">
+        <div class="dropzone-content">
+          <div class="dropzone-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+            </svg>
+          </div>
+          <p class="dropzone-text"><strong>Arraste e solte seu arquivo .JSON aqui</strong> ou clique para navegar</p>
+          <span class="dropzone-hint">Aceita JSON gerado pelo agente Cellpose cyto3 / Morfometria</span>
+        </div>
+      </div>
+
+      <!-- EDITOR DE TEXTO JSON -->
+      <div class="editor-container">
+        <div class="editor-status-bar">
+          <span id="json-stats">0 caracteres</span>
+          <span id="json-validation-status" class="json-valid">JSON Válido</span>
+        </div>
+        <textarea id="json-editor" class="code-editor" spellcheck="false" placeholder="Cole ou digite seu JSON de morfometria aqui..."></textarea>
+      </div>
+
+      <div class="panel-footer">
+        <button id="btn-submit" class="btn btn-primary btn-block">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Processar no Motor de Regras (Ctrl+Enter)
+        </button>
+      </div>
+    </section>
+
+    <!-- COLUNA DA DIREITA: LAUDO ESTRUTURADO E AUDITORIA XAI -->
+    <section class="panel panel-output">
+      
+      <!-- ESTADO INICIAL / VAZIO -->
+      <div id="output-empty-state" class="empty-state">
+        <div class="empty-state-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+          </svg>
+        </div>
+        <h3>Nenhuma avaliação realizada ainda</h3>
+        <p>Insira ou arraste um arquivo JSON de morfometria à esquerda e clique em <strong>Avaliar Morfometria</strong> ou selecione um dos <strong>Exemplos Rápidos</strong> acima.</p>
+      </div>
+
+      <!-- ESTADO DE CARREGAMENTO -->
+      <div id="output-loading-state" class="loading-state" style="display: none;">
+        <div class="spinner"></div>
+        <p>Executando os 7 Estágios Determinísticos (0–6) do Bethesda...</p>
+      </div>
+
+      <!-- CONTAINER PRINCIPAL DO LAUDO -->
+      <div id="output-content" class="output-content" style="display: none;">
+        
+        <!-- BANNER DE DIAGNÓSTICO PRINCIPAL -->
+        <div class="diagnostic-banner" id="diagnostic-banner">
+          <div class="banner-top">
+            <div class="slide-badge-wrapper">
+              <span class="label-caption">Identificador da Lâmina (WSI)</span>
+              <h3 id="report-slide-id" class="slide-id-text">WSI-0000</h3>
+            </div>
+            <div class="adequacy-badge-wrapper">
+              <span id="report-adequacy-badge" class="badge badge-lg badge-satisfactory">SATISFATÓRIA</span>
+            </div>
+          </div>
+
+          <div class="banner-diagnosis">
+            <span class="label-caption">Categoria(s) Bethesda Ativada(s) (Camada B)</span>
+            <div id="report-bethesda-categories" class="bethesda-categories-list">
+              <!-- Badges injetadas via JS -->
+            </div>
+          </div>
+
+          <div class="banner-inca">
+            <span class="label-caption">Nomenclatura Brasileira (INCA — Tabela 10)</span>
+            <ul id="report-inca-list" class="inca-list">
+              <!-- Itens injetados via JS -->
+            </ul>
+          </div>
+
+          <div id="revocation-alert" class="alert-banner alert-revocation" style="display: none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <div>
+              <strong>Precedência Crítica Aplicada:</strong> A detecção de atipia epitelial revogou deterministicamente o bloqueio por baixa celularidade ou obscurecimento, tornando a amostra <strong>SATISFATÓRIA</strong> para avaliação.
+            </div>
+          </div>
+        </div>
+
+        <!-- DASHBOARD DE CALIBRAÇÃO E QUALIDADE -->
+        <div class="metrics-grid">
+          
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-title">Área Nuclear de Ref. (A_ref)</span>
+              <span class="metric-badge">Estágio 1</span>
+            </div>
+            <div class="metric-value" id="val-aref">35.0 <span class="metric-unit">µm²</span></div>
+            <div class="metric-footer" id="info-aref">Base de calibração interna</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-title">Densidade Óptica (OD_ref)</span>
+              <span class="metric-badge">Estágio 1</span>
+            </div>
+            <div class="metric-value" id="val-odref">1.00 <span class="metric-unit">OD</span></div>
+            <div class="metric-footer" id="info-odref">Referência fotométrica</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-title">Entropia Cromatina (E_ref)</span>
+              <span class="metric-badge">Estágio 1</span>
+            </div>
+            <div class="metric-value" id="val-eref">2.45 <span class="metric-unit">GLCM</span></div>
+            <div class="metric-footer" id="info-eref">Textura da cromatina normal</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-title">Celularidade Escamosa</span>
+              <span class="metric-badge">Camada A</span>
+            </div>
+            <div class="metric-value" id="val-cellularity">7.800</div>
+            <div class="progress-bar-container">
+              <div id="cellularity-progress-bar" class="progress-bar" style="width: 100%;"></div>
+            </div>
+            <div class="metric-footer" id="info-cellularity">Limiar normativo: 5.000 (CML) / 8.000 (CPS)</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-title">Obscurecimento da Amostra</span>
+              <span class="metric-badge">Camada A</span>
+            </div>
+            <div class="metric-value" id="val-obscuration">25.0 <span class="metric-unit">%</span></div>
+            <div class="metric-footer" id="info-obscuration">Normal (&lt; 50%)</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-title">Componente da JEC (ZT)</span>
+              <span class="metric-badge">Camada A</span>
+            </div>
+            <div class="metric-value" id="val-jec">14 <span class="metric-unit">células</span></div>
+            <div class="metric-footer" id="info-jec">Presente (≥ 10 células)</div>
+          </div>
+
+        </div>
+
+        <!-- OS 6 BLOCOS CANÔNICOS DO BETHESDA -->
+        <div class="section-card">
+          <div class="section-card-header">
+            <h3>Estrutura Canônica do Laudo Bethesda (TBS 2014)</h3>
+          </div>
+          
+          <div class="canonical-blocks">
+            
+            <div class="block-item">
+              <div class="block-number">1</div>
+              <div class="block-body">
+                <h4>Tipo de Amostra</h4>
+                <p id="block-specimen-type">Citopatologia Cervical</p>
+              </div>
+            </div>
+
+            <div class="block-item">
+              <div class="block-number">2</div>
+              <div class="block-body">
+                <h4>Adequabilidade da Amostra</h4>
+                <p id="block-adequacy-text">SATISFATÓRIA PARA AVALIAÇÃO</p>
+                <div id="block-adequacy-subnotes" class="subnotes-list"></div>
+              </div>
+            </div>
+
+            <div class="block-item">
+              <div class="block-number">3</div>
+              <div class="block-body">
+                <h4>Categorização Geral</h4>
+                <p id="block-general-cat">Anormalidade em células epiteliais</p>
+              </div>
+            </div>
+
+            <div class="block-item">
+              <div class="block-number">4</div>
+              <div class="block-body">
+                <h4>Interpretação / Resultado</h4>
+                <p id="block-interpretation-summary" class="bold-text">LSIL + ASC-H</p>
+                <div id="block-lineage-details" class="lineage-details"></div>
+              </div>
+            </div>
+
+            <div class="block-item">
+              <div class="block-number">5</div>
+              <div class="block-body">
+                <h4>Testes Auxiliares e Revisão Automatizada</h4>
+                <p id="block-automated-review">Exame triado por Sistema de IA Híbrido Confiável (XAI - Grupo 1 / Grupo 2).</p>
+              </div>
+            </div>
+
+            <div class="block-item">
+              <div class="block-number">6</div>
+              <div class="block-body">
+                <h4>Notas Citopatológicas e Qualificadores (Camada D)</h4>
+                <div id="block-qualifiers-content">
+                  <p>Nenhuma nota clínica adicional.</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- TABELA DE INSTÂNCIAS CELULARES E AGROMERADOS (M1-M8 e P1-P10) -->
+        <div class="section-card">
+          <div class="section-card-header table-card-header">
+            <div>
+              <h3>Inspetor de Instâncias Celulares & Aglomerados</h3>
+              <p class="section-subtitle">Métricas primitivas e derivadas do Subconjunto Mínimo de Morfometria Papanicolau</p>
+            </div>
+            <div class="table-tabs">
+              <button id="tab-cells" class="btn btn-sm btn-tab active">Células Isoladas (<span id="count-cells">0</span>)</button>
+              <button id="tab-clusters" class="btn btn-sm btn-tab">Aglomerados (<span id="count-clusters">0</span>)</button>
+            </div>
+          </div>
+
+          <div class="table-responsive" id="table-cells-wrapper">
+            <table class="data-table" id="cells-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Patch</th>
+                  <th>Área Nuc. (M1)</th>
+                  <th>A_rel (D1)</th>
+                  <th>N/C (D2)</th>
+                  <th>Solidez (M2)</th>
+                  <th>Ic (D4)</th>
+                  <th>H_rel (D3)</th>
+                  <th>E_rel (D5)</th>
+                  <th>Núcleos (M6)</th>
+                  <th>Halo (D7)</th>
+                </tr>
+              </thead>
+              <tbody id="cells-table-body">
+                <!-- Injetado via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-responsive" id="table-clusters-wrapper" style="display: none;">
+            <table class="data-table" id="clusters-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Patch</th>
+                  <th>Nº Células</th>
+                  <th>Sobreposição (P6)</th>
+                  <th>HCG (P7)</th>
+                  <th>Favo de Mel (P8)</th>
+                  <th>Rosetas</th>
+                  <th>Feathering</th>
+                  <th>Paliçada</th>
+                </tr>
+              </thead>
+              <tbody id="clusters-table-body">
+                <!-- Injetado via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- RASTRO DE AUDITORIA E EXPLICABILIDADE XAI (TIMELINE DE REGRAS) -->
+        <div class="section-card">
+          <div class="section-card-header">
+            <div>
+              <h3>Rastro de Auditoria XAI (Regras Ativadas)</h3>
+              <p class="section-subtitle">Explicabilidade formal de todas as decisões tomadas pelo motor determinístico</p>
+            </div>
+            <span id="rules-count-badge" class="badge badge-info">15 regras</span>
+          </div>
+
+          <div class="timeline" id="audit-timeline">
+            <!-- Itens de regras injetados via JS -->
+          </div>
+        </div>
+
+        <!-- BOTÕES DE EXPORTAÇÃO -->
+        <div class="output-actions">
+          <button id="btn-download-json" class="btn btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            Baixar Laudo Canônico (JSON)
+          </button>
+          <button id="btn-copy-summary" class="btn btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copiar Laudo Resumido
+          </button>
+          <button id="btn-print" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Imprimir Laudo
+          </button>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

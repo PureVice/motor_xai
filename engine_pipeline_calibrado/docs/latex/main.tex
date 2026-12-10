@@ -1,0 +1,532 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% --- PACOTES ESSENCIAIS ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[top=2.0cm, bottom=2.0cm, left=1.8cm, right=1.8cm]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, backgrounds, fit, shadows}
+\usepackage{hyperref}
+\usepackage{cite}
+\usepackage{balance}
+
+% --- DEFINIÇÕES DE TEOREMAS E ALGORITMOS ---
+\newtheorem{definition}{Definição}
+\newtheorem{theorem}{Teorema}
+\newtheorem{proposition}{Proposição}
+\newtheorem{rulebox}{Regra Determinística}
+
+% --- CONFIGURAÇÕES DE LINKS E CÓDIGO ---
+\definecolor{primary}{RGB}{15, 76, 129}      % Classic Blue
+\definecolor{secondary}{RGB}{40, 116, 166}  % Soft Slate Blue
+\definecolor{darkslate}{RGB}{30, 41, 59}    % Slate 800
+\definecolor{bgcode}{RGB}{248, 250, 252}    % Neutral light
+\definecolor{accentgreen}{RGB}{22, 101, 52} % Forest green
+\definecolor{accentred}{RGB}{153, 27, 27}   % Deep red
+\definecolor{accentamber}{RGB}{180, 83, 9}  % Deep amber
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=secondary,
+    citecolor=accentgreen,
+    urlcolor=primary,
+    pdftitle={Fundamentos do Motor de Regras Determinístico Bethesda (XAI Citopatologia)},
+    pdfauthor={Grupo 1 - Engenharia XAI Bethesda}
+}
+
+\lstset{
+    backgroundcolor=\color{bgcode},
+    basicstyle=\ttfamily\scriptsize,
+    breaklines=true,
+    captionpos=b,
+    frame=single,
+    rulecolor=\color{gray!30},
+    keywordstyle=\color{primary}\bfseries,
+    commentstyle=\color{gray}\itshape,
+    stringstyle=\color{accentgreen},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=5pt,
+    tabsize=2
+}
+
+% --- CABEÇALHO E TÍTULO ---
+\title{\vspace{-1.0cm}\textbf{\Large Fundamentos Teóricos, Ontológicos e Morfométricos do\\Motor de Regras Determinístico Bethesda}\\[0.2cm]
+\large Uma Abordagem Neurossimbólica e Auditável para Citopatologia Cervical no Pipeline XAI}
+
+\author{
+    \textbf{Grupo 1 — Engenharia de IA Explicável (XAI Citopatologia)}\\
+    \textit{Núcleo de Inteligência Artificial e Engenharia Ontológica}\\
+    \textit{Projeto Integrado de Citopatologia Cervical e Rastreamento de Lesões Intraepiteliais}
+}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent O rastreamento populacional do câncer do colo do útero por meio da citopatologia cervical (exame de Papanicolaou) constitui uma das mais bem-sucedidas intervenções de saúde pública. Contudo, a automação computacional desse diagnóstico através de redes neurais profundas do tipo \textit{end-to-end} padece de limitações severas: opacidade decisória (\textit{black-box}), suscetibilidade a atalhos visuais espúrios, alucinação de diagnósticos raros em agregação de lâmina inteira (\textit{Whole Slide Imaging} -- WSI) e descumprimento das normas internacionais de adequabilidade. Neste artigo, documentam-se os fundamentos teóricos, ontológicos e morfométricos que regem o \textbf{Motor de Regras Determinístico Bethesda}, subsistema responsável pela consolidação do diagnóstico no pipeline multiagente de Inteligência Artificial Explicável (XAI). O motor materializa cinco camadas ontológicas normativas em seis estágios determinísticos: ingere o Subconjunto Mínimo de Morfometria Computacional ($M_1$--$M_8$, $D_1$--$D_{10}$, $P_1$--$P_{10}$); calibra as medidas de forma invariante intra-lâmina tomando o núcleo da célula intermediária normal como gabarito biológico ($\approx 35\,\mu\text{m}^2$); desacopla o espaço de estados entre o eixo epidérmico (lesões de baixo grau) e o eixo basal/metaplásico (lesões de alto grau); mapeia a incerteza probabilística e limiares populacionais na categoria atípica (\textit{ASC-H}); assegura a regra de precedência crítica de adequabilidade revogável; e sintetiza o laudo canônico no Sistema Bethesda 2014 e Nomenclatura Brasileira do INCA acompanhado de um rastro de auditoria formal idempotente ($100\%$ rastreável).
+\end{abstract}
+
+\noindent\textbf{Palavras-chave:} Citopatologia Cervical, Sistema Bethesda, Inteligência Artificial Explicável (XAI), Engenharia Ontológica, Morfometria Computacional, Sistemas Neurossimbólicos.
+
+\section{Introdução}
+
+O carcinoma epidermoide cervical e o adenocarcinoma de colo uterino representam graves desafios de saúde pública global, tendo como agente etiológico necessário a infecção persistente por papilomavírus humano oncogênico (HPV) \cite{nayar2015bethesda, inca2016diretrizes}. Diferente de outras neoplasias de rápida evolução, o câncer cervical apresenta uma história natural estendida ao longo de uma a duas décadas, transitando por lesões intraepiteliais precursoras passíveis de interceptação terapêutica curativa \cite{inca2016diretrizes}.
+
+Historicamente, as iniciativas de diagnóstico assistido por computador (\textit{Computer-Aided Diagnosis} -- CAD) e as recentes arquiteturas baseadas em Aprendizado Profundo (\textit{Deep Learning}) trataram a classificação citológica como um problema estatístico de classificação de imagem supervisionada \cite{chen2022tdcc, lin2021dualpath, zhu2021hybrid}. Não obstante os elevados índices de acurácia reportados em conjuntos de testes com recortes (\textit{crops}) isolados, essa formulação convencional revela fragilidades estruturais quando transposta para lâminas inteiras (\textit{Whole Slide Images} -- WSI):
+\begin{enumerate}
+    \item \textbf{Erro de Agregação por Votação/Média (\textit{Mean Pooling Fallacy}):} Em lâminas WSI com $50.000$ a $300.000$ células, a presença de uma dezena de células neoplásicas de alto grau pode ser estatisticamente diluída por agregações ingênuas de probabilidade, gerando falsos negativos catastróficos \cite{lin2021dualpath, vaickus2019automating}.
+    \item \textbf{Confusão Morfológica entre Área Nuclear e Grau de Lesão:} Redes neurais não guiadas confundem células escamosas atípicas de baixo grau (\textit{LSIL}), que possuem núcleos volumosos e citoplasma maduro, com células de alto grau (\textit{HSIL}), cujo núcleo é frequentemente menor em dimensões absolutas, porém acompanhado de citoplasma diminuto (elevadíssima razão núcleo/citoplasma) \cite{nayar2015bethesda, schmidt2008visual}.
+    \item \textbf{Desrespeito à Normativa de Adequabilidade:} Filtros pré-analíticos cegos descartam preparações hipocelulares contendo lesões inequívocas, violando a regra de ouro citopatológica \cite{nayar2015bethesda, zhu2021hybrid}.
+\end{enumerate}
+
+Para superar tais deficiências, concebeu-se a arquitetura multiagente colaborativa de XAI. Nela, o \textbf{Motor de Regras Determinístico} atua como o núcleo simbólico de verdade biológica e jurídica, intermediando as predições de visão computacional e a redação canônica do laudo clínico.
+
+% --- FIGURA 1: ARQUITETURA MULTIAGENTE TIKZ ---
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+    node distance=1.2cm and 0.8cm,
+    font=\sffamily\scriptsize,
+    box/.style={rectangle, draw=darkslate, rounded corners=3pt, fill=bgcode, text width=2.4cm, minimum height=1.1cm, align=center, thick},
+    g1box/.style={box, draw=primary, fill=blue!5},
+    g2box/.style={box, draw=accentgreen, fill=green!5},
+    ruleengine/.style={box, draw=accentamber, fill=orange!8, line width=1.4pt, text width=2.7cm, minimum height=1.3cm},
+    arrow/.style={-{Latex[scale=0.9]}, thick, color=darkslate},
+    darrow/.style={-{Latex[scale=0.9]}, dashed, thick, color=gray}
+]
+
+% Background Grupos
+\node[g1box, text width=2.2cm] (cellpose) {\textbf{Agente Segmentador}\\\textit{Cellpose cyto3}\\(Máscaras celulares)};
+\node[g1box, right=0.8cm of cellpose, text width=2.3cm] (morpho) {\textbf{Agente de}\\\textbf{Morfometria}\\(M1--M8, P1--P10)};
+\node[ruleengine, right=0.8cm of morpho] (engine) {\textbf{Motor de Regras}\\\textbf{Determinístico}\\\textsc{Bethesda XAI}\\\textit{(6 Estágios Puramente Auditáveis)}};
+\node[g1box, right=0.8cm of engine, text width=2.5cm] (aggregator) {\textbf{Agente Agregador do Objeto de Evidências}\\(Consolidação Grupo 1)};
+
+\node[g2box, below=1.4cm of morpho, text width=2.3cm] (cnn) {\textbf{Classificador}\\\textbf{CNN / ViT}\\(Softmax + Grad-CAM)};
+\node[g2box, below=1.4cm of engine, text width=2.4cm] (rag) {\textbf{Módulo RAG}\\\textbf{Documental}\\(Normativas e Diretrizes)};
+\node[g2box, right=0.8cm of aggregator, text width=2.4cm] (llm) {\textbf{LLM Redator}\\\textbf{de Laudos}\\(Geração Textual)};
+\node[g2box, below=1.4cm of llm, text width=2.4cm] (judge) {\textbf{Avaliador de}\\\textbf{Fidelidade}\\(\textit{LLM-as-a-Judge})};
+
+% Ligações
+\draw[arrow] (cellpose) -- node[above, font=\tiny] {Máscaras} (morpho);
+\draw[arrow] (morpho) -- node[above, font=\tiny] {JSON $M_i, P_i$} (engine);
+\draw[arrow] (engine) -- node[above, font=\tiny] {Rastro XAI + Diagn.} (aggregator);
+\draw[arrow] (morpho) |- node[near end, left, font=\tiny] {Crops} (cnn);
+\draw[arrow] (cnn) -| node[near end, above, font=\tiny] {Grad-CAM + Prob.} (aggregator);
+\draw[arrow] (aggregator) -- node[above, font=\tiny] {Objeto Evidências} (llm);
+\draw[arrow] (rag) -| node[near end, left, font=\tiny] {Contexto} (llm);
+\draw[arrow] (llm) -- (judge);
+
+% Bounding box visual para Grupo 1 e Grupo 2
+\begin{scope}[on background layer]
+    \node[draw=primary!40, fill=primary!2, dashed, rounded corners=6pt, fit=(cellpose)(morpho)(engine)(aggregator), label={[font=\sffamily\bfseries\scriptsize, text=primary, anchor=north west]north west:GRUPO 1: Visão Computacional, Morfometria e Decisão Determinística}] {};
+    \node[draw=accentgreen!40, fill=accentgreen!2, dashed, rounded corners=6pt, fit=(cnn)(rag)(llm)(judge), label={[font=\sffamily\bfseries\scriptsize, text=accentgreen, anchor=south west]south west:GRUPO 2: Aprendizado Profundo, Recuperação Aumentada (RAG) e Redação}] {};
+\end{scope}
+
+\end{tikzpicture}
+\vspace{-0.2cm}
+\caption{Arquitetura global do pipeline multiagente colaborativo de IA Explicável (XAI) para Citopatologia Cervical, destacando o desacoplamento funcional entre o Grupo 1 e o Grupo 2 e a centralidade do Motor de Regras Determinístico como âncora simbólica.}
+\label{fig:multiagent_arch}
+\end{figure*}
+
+\section{Fundamentação Citopatológica e Ontológica}
+
+\subsection{O Sistema Bethesda e a Nomenclatura Brasileira (INCA)}
+
+O Sistema Bethesda (\textit{The Bethesda System for Reporting Cervical Cytology} -- TBS), em sua $3^{\text{a}}$ edição revisada (2014/2015) \cite{nayar2015bethesda}, estabelece o padrão léxico e comunicacional global para esfregaços convencionais (\textit{Conventional Pap Smears} -- CPS) e citologia em meio líquido (\textit{Liquid-Based Cytology} -- LBC). O TBS não constitui um simples catálogo nosológico, mas uma ontologia hierárquica e multimodal estruturada em seis blocos fundamentais:
+\begin{enumerate}
+    \item \textbf{Tipo de Amostra:} Especificação física do espécime (CPS vs. LBC);
+    \item \textbf{Adequabilidade da Amostra:} Estado de suficiência celular e técnica para escrutínio diagnóstico;
+    \item \textbf{Categorização Geral:} Triagem categórica de alto nível (NILM, Anormalidade em Células Epiteliais, Outros);
+    \item \textbf{Interpretação / Resultado:} Classificação nosológica pormenorizada (escamosa e/ou glandular);
+    \item \textbf{Testes Auxiliares e Revisão Automatizada:} Registro de genotipagem molecular e declaração de triagem algorítmica;
+    \item \textbf{Notas Educacionais e Comentários Citopatológicos:} Microbiologia, fenômenos reativos e alertas diferenciais.
+\end{enumerate}
+
+No Brasil, o Ministério da Saúde e o Instituto Nacional de Câncer (INCA) normatizaram a Nomenclatura Brasileira para Laudos Citopatológicos \cite{inca2012nomenclatura, inca2016diretrizes}. Embora fundamentada conceitualmente no Bethesda, a taxonomia do SUS exige mapeamentos explícitos (Tabela \ref{tab:inca_mapping}), incorporando graus lesivos pré-Bethesda e qualificações operacionais compulsórias.
+
+\subsection{As Cinco Camadas Ontológicas}
+
+O motor de regras materializa a ontologia citopatológica através de cinco camadas de abstração funcional:
+
+\paragraph{Camada A (Adequabilidade da Amostra):}
+Avalia o portão pré-analítico de integridade física e os critérios estocásticos de celularidade escamosa mínima ($N_{\text{cel}} \ge 5.000$ em LBC; $N_{\text{cel}} \ge 8.000$ em CPS) e obscurecimento hemático/inflamatório ($\le 75\%$). A presença de células endocervicais ou metaplásicas da Zona de Transformação ($\ge 10$ células) qualifica a integridade da coleta, porém sua ausência \textbf{nunca invalida o exame} \cite{nayar2015bethesda}.
+
+\paragraph{Camada B (Categorização e Hierarquia de Decisão):}
+Estrutura as entidades patológicas em duas linhagens independentes e concorrentes:
+\begin{align}
+    \mathcal{L}_{\text{escamosa}} = \{&\text{NILM} < \text{ASC-US} < \text{LSIL} < \text{ASC-H} \nonumber\\
+    &< \text{HSIL} < \text{HSIL-Inv} < \text{CEC}\} \\
+    \mathcal{L}_{\text{glandular}} = \{&\text{NILM} < \text{AGC-NOS} < \text{AGC-Neo} \nonumber\\
+    &< \text{AIS} < \text{Adenocarcinoma}\}
+\end{align}
+
+\paragraph{Camada C (Morfometria Operacionalizável):}
+Transpõe critérios de microscopia óptica para descritores analíticos invariantes. Resolve a dicotomia fundamental entre o \textit{eixo epidérmico} (células poligonais maduras com citoplasma abundante e aumento de volume nuclear) e o \textit{eixo basal/metaplásico} (células esferoidais imaturas com razão núcleo/citoplasma crítica) \cite{lin2021dualpath}.
+
+\paragraph{Camada D (Qualificadores Independentes):}
+Modela achados celulares paralelos que não rebaixam nem elevam o grau lesivo da Camada B, tais como agentes microbiológicos (\textit{Trichomonas}, \textit{Candida}, vaginose bacteriana, Actinomyces, HSV) e reatividade reparativa inflamatória. Inclui a regra etária estrita da citopatologia ginecológica: presença de células endometriais benignas em mulheres com idade $\ge 45$ anos dispara compulsoriamente nota no laudo, independentemente de atipias epiteliais \cite{nayar2015bethesda}.
+
+\paragraph{Camada E (Conduta Clínica Desacoplada):}
+Recomendações terapêuticas e de seguimento (diretrizes ASCCP / INCA) são deliberadamente isoladas em módulo satélite. Diretrizes de conduta mudam frequentemente em função de variáveis não observáveis na lâmina (histórico obstétrico, paridade, imunossupressão, teste molecular de HPV) \cite{inca2016diretrizes}. Acoplá-las ao motor geométrico comprometeria a perenidade da auditoria diagnóstica.
+
+\subsection{A Regra de Precedência Crítica (Adequabilidade Revogável)}
+
+Uma das falhas mais frequentes em sistemas especialistas simplistas reside na aplicação de filtros de adequabilidade como portas lógicas booleanas antecedentes. No Bethesda, vigora o axioma clínico soberano:
+\begin{equation}
+    \forall \mathcal{S}, \quad (\text{Grau}(\mathcal{S}) > \text{NILM}) \implies \text{Status}(\mathcal{S}) = \text{SATISFATÓRIA}
+\end{equation}
+Isto significa que, mesmo diante de acentuada hipocelularidade ($N_{\text{cel}} < 5.000$) ou de obscurecimento superior a $75\%$, se o algoritmo detectar uma subpopulação patológica atípica (seja ela ASC-US, LSIL, ASC-H, HSIL ou AGC), a condição de inadequabilidade é \textbf{compulsoriamente revogada} (\textit{Revocation Rule}), e a lâmina é classificada como Satisfatória com nota qualificadora de limitação técnica \cite{nayar2015bethesda, zhu2021hybrid}.
+
+% --- FIGURA 2: FLUXOGRAMA DOS 6 ESTÁGIOS TIKZ ---
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+    node distance=0.8cm and 0.5cm,
+    font=\sffamily\scriptsize,
+    stage/.style={rectangle, draw=darkslate, rounded corners=4pt, fill=bgcode, text width=3.8cm, minimum height=1.0cm, align=left, thick},
+    decision/.style={diamond, draw=accentamber, fill=amber!10, text width=1.8cm, align=center, inner sep=1pt, thick},
+    gate/.style={rectangle, draw=accentred, fill=red!10, text width=3.4cm, minimum height=0.8cm, align=center, thick},
+    branch/.style={rectangle, draw=primary, fill=blue!8, text width=3.4cm, minimum height=1.1cm, align=left, thick},
+    arrow/.style={-{Latex[scale=0.9]}, thick, color=darkslate},
+    revarrow/.style={-{Latex[scale=0.9]}, dashed, thick, color=accentred}
+]
+
+% Estágios
+\node[stage, fill=gray!10] (e0) {\textbf{Estágio 0: Portão de Ingestão}\\\textbullet~Validação estrutural Pydantic\\textbullet~Verificação pré-analítica (quebra/ID)};
+\node[decision, right=0.8cm of e0] (d0) {Lâmina\\íntegra?};
+\node[gate, above=0.7cm of d0] (rej) {\textbf{Rejeição Imediata}\\\textit{Amostra Não Processada}};
+
+\node[stage, fill=green!10, right=0.9cm of d0] (e1) {\textbf{Estágio 1: Calibração Interna}\\\textbullet~Filtra células intermediárias\\textbullet~Calcula $A_{\text{ref}}, OD_{\text{ref}}, E_{\text{ref}}$\\textbullet~Normaliza $A_{\text{rel}}, H_{\text{rel}}, E_{\text{rel}}, \mu_k$};
+
+\node[branch, below=1.2cm of e1, xshift=-2.2cm] (e2a) {\textbf{Estágio 2: Ramo 2A (Escamoso)}\\\textbullet~\textbf{Eixo Epidérmico:} $A_{\text{rel}} \in [2.5, 3.0]$ (ASC-US); $A_{\text{rel}} > 3.0$ + halo/bi (LSIL)\\\textbullet~\textbf{Eixo Basal:} $N/C \ge 0.5$, solidez $<0.88$ (Alto Grau / CEC)};
+\node[branch, below=1.2cm of e1, xshift=2.2cm] (e2b) {\textbf{Estágio 2: Ramo 2B (Glandular)}\\\textbullet~Aglomerados 3D ($P_6$ sobreposição)\\\textbullet~Perda favo de mel, rosetas ($P_8$)\\\textbullet~Paliçada, \textit{feathering} (AGC / AIS)};
+
+\node[stage, fill=purple!10, below=1.2cm of $(e2a)!0.5!(e2b)$, text width=6.5cm] (e3) {\textbf{Estágio 3: Incerteza, Contagem e Abstenção (Regra R5)}\\\textbullet~Candidatas a Alto Grau: $n \ge 10 \implies$ \textbf{HSIL Confirmado}\\\textbullet~Candidatas a Alto Grau: $1 \le n < 10 \implies$ \textbf{Rebaixa para ASC-H}\\\textbullet~Exceção: Célula inequívoca isolada ($N/C \ge 0.65, \mu_{\text{nc}} \ge 0.85$) sustenta HSIL};
+
+\node[stage, fill=orange!10, below=0.8cm of e3, text width=6.5cm] (e4) {\textbf{Estágio 4: Agregação Hierárquica de Lâmina}\\\textbullet~\textbf{Regra R1:} Máximo, não maioria ($M \ne \text{mean}$)\\\textbullet~\textbf{Regra R2/R3:} Exclusão intra-linhagem com \textbf{Exceção Legítima} $[\text{LSIL}, \text{ASC-H}]$\\\textbullet~\textbf{Regra R4:} Independência escamosa e glandular multivalorada};
+
+\node[stage, fill=green!10, left=1.2cm of e4, text width=4.0cm] (e5) {\textbf{Estágio 5: Adequabilidade}\\\textbullet~Se Lesão $\implies$ \textbf{SATISFATÓRIA}\\\textbullet~Se NILM $\implies$ Celularidade $< 5.000$ ou Obscurecimento $>75\%$ $\implies$ \textbf{INSATISFATÓRIA}};
+
+\node[stage, fill=blue!10, below=0.8cm of e4, text width=6.5cm] (e6) {\textbf{Estágio 6: Formatação Canônica e Tradução INCA}\\\textbullet~Montagem dos 6 Blocos canônicos do TBS 2014\\\textbullet~Mapeamento terminológico determinístico INCA\\\textbullet~Emissão do Rastro Formal Auditável XAI (\textit{Tuplas Idempotentes})};
+
+% Ligações
+\draw[arrow] (e0) -- (d0);
+\draw[arrow] (d0) -- node[left, font=\tiny] {Não} (rej);
+\draw[arrow] (d0) -- node[above, font=\tiny] {Sim} (e1);
+\draw[arrow] (e1) -| (e2a);
+\draw[arrow] (e1) -| (e2b);
+\draw[arrow] (e2a) |- (e3);
+\draw[arrow] (e2b) |- (e3);
+\draw[arrow] (e3) -- (e4);
+\draw[arrow] (e4) -- (e5);
+\draw[arrow] (e5) |- (e6);
+\draw[revarrow] (e4.west) -| node[above, near start, font=\tiny] {Revoga Inadequabilidade} (e5.north);
+
+\end{tikzpicture}
+\vspace{-0.2cm}
+\caption{Fluxograma operacional dos seis estágios sequenciais determinísticos do Motor Bethesda. Destaque para o paralelismo dos Ramos 2A e 2B, o acoplamento de incerteza da Regra R5 no Estágio 3 e a alça de revogação crítica no Estágio 5.}
+\label{fig:engine_flowchart}
+\end{figure*}
+
+\section{O Subconjunto Mínimo de Morfometria Computacional}
+
+O motor consome instâncias geradas a montante pela segmentação celular (`Cellpose cyto3`) \cite{stringer2021cellpose}. Em consonância com a especificação neurossimbólica de citopatologia, o espaço de características é estritamente restrito ao \textbf{Subconjunto Mínimo de Morfometria Papanicolau}, estruturado em três níveis:
+
+\subsection{Parâmetros Primitivos Celulares ($M_1$ a $M_8$)}
+\begin{enumerate}
+    \item \textbf{M1 -- Área Nuclear ($A_n$):} Área em $\mu\text{m}^2$ contida na máscara do núcleo ($N_{\text{pix}} \times \text{mpp}^2$).
+    \item \textbf{M2 -- Solidez Nuclear ($S_n$):} Razão entre a área nuclear e a área do seu fecho convexo ($S_n = A_n / A_{\text{conv}, n}$). Quedas pronunciadas ($S_n < 0{,}88$) indicam reentrâncias, chanfraduras e sulcos na carioteca.
+    \item \textbf{M3 -- Densidade Óptica Nuclear ($OD_n$):} Medida logarítmica de atenuação luminosa na máscara nuclear:
+    \begin{equation}
+        OD_n = -\frac{1}{N_{\text{pix}}} \sum_{p \in \text{núcleo}} \log_{10}\left(\frac{I(p)}{I_0}\right)
+    \end{equation}
+    \item \textbf{M4 -- Entropia da Cromatina ($E_n$):} Grau de dispersão textural da heterocromatina, medido via coeficiente de variação de absorbância ($CV_{OD} = \sigma_{OD} / OD_n$) ou matriz de coocorrência (GLCM).
+    \item \textbf{M5 -- Área Celular Total ($A_c$):} Área em $\mu\text{m}^2$ compreendendo núcleo e citoplasma ($A_c = A_n + A_{\text{cito}}$).
+    \item \textbf{M6 -- Contagem Nuclear ($n_n$):} Quantidade de núcleos encapsulados pelo mesmo citoplasma. $n_n \ge 2$ define multinucleação/binucleação, marcador patognomônico de efeito citopático do HPV.
+    \item \textbf{M7 -- Excentricidade Celular ($e_c$):} Alongamento geométrico do citoplasma.
+    \item \textbf{M8 -- Solidez Citoplasmática ($S_c$):} Razão $A_c / A_{\text{conv}, c}$.
+\end{enumerate}
+
+\subsection{Parâmetros Derivados Invariantes ($D_1$ a $D_{10}$)}
+\begin{enumerate}
+    \item \textbf{D1 -- Tamanho Nuclear Relativo ($A_{\text{rel}}$):}
+    \begin{equation}
+        A_{\text{rel}} = \frac{A_n}{A_{\text{ref}}}
+    \end{equation}
+    onde $A_{\text{ref}}$ é a área nuclear mediana das células escamosas intermediárias normais da própria lâmina \cite{schmidt2008visual}.
+    \item \textbf{D2 -- Razão Núcleo/Citoplasma ($N/C$):}
+    \begin{equation}
+        N/C = \frac{\sum_{i=1}^{n_n} A_{n, i}}{A_c}
+    \end{equation}
+    \item \textbf{D3 -- Hipercromasia Relativa ($H_{\text{rel}}$):}
+    \begin{equation}
+        H_{\text{rel}} = \frac{OD_n}{OD_{\text{ref}}}
+    \end{equation}
+    \item \textbf{D4 -- Irregularidade de Contorno Nuclear ($I_c$):}
+    \begin{equation}
+        I_c = 1 - S_n \quad \text{e} \quad C = \frac{4\pi A_n}{P_n^2}
+    \end{equation}
+    onde $C$ representa a circularidade e $P_n$ o perímetro nuclear.
+    \item \textbf{D5 -- Heterogeneidade Relativa ($E_{\text{rel}}$):} Razão $E_n / E_{\text{ref}}$.
+    \item \textbf{D6 -- Maturidade Celular ($M_c$):} Inferência estocástica do estrato epitelial (superficial, intermediária, parabasal, basal).
+    \item \textbf{D7 -- Índice de Halo Perinuclear ($Hal$):} Razão de densidade óptica entre o anel citoplasmático perinuclear translúcido e a periferia citoplasmática condensada ($Hal = OD_{\text{anel}} / OD_{\text{perif}}$), quantificando a coilocitose.
+    \item \textbf{D8 -- Massa Óptica Integrada ($IOD_p$):} Proxy de conteúdo de DNA ($IOD_p = A_n \times OD_n$).
+    \item \textbf{D9 -- Pertinência Fuzzy Sigmoidal ($\mu_k(x)$):}
+    \begin{equation}
+        \mu_k(x) = \frac{1}{1 + \exp\left(-\frac{x - t_k}{s_k}\right)}
+    \end{equation}
+    onde $t_k$ expressa o limiar de transição e $s_k$ a suavidade da curva para variáveis contínuas ($N/C$, $A_{\text{rel}}$, irregularidade) \cite{zadeh1965fuzzy}.
+    \item \textbf{D10 -- Irregularidade Celular ($I_{\text{cel}}$):} $I_{\text{cel}} = 1 - S_c$.
+\end{enumerate}
+
+\subsection{Parâmetros de Patch e Aglomerados ($P_1$ a $P_{10}$)}
+Para agrupamentos e lesões glandulares, avaliam-se: densidade celular de patch ($P_1$); gabaritos locais ($P_2$); taxa de sobreposição tridimensional ($P_6 = \sum A_{\text{interseção}} / \sum A_n$); grupos hipercromáticos aglomerados ($P_7$ -- HCG); arquitetura glandular ($P_8$: perda de favo de mel, franjas/\textit{feathering}, rosetas com luz central e paliçada); diátese tumoral necrótica de fundo ($P_9$); e escores de nitidez óptica e confiança de segmentação ($P_{10}$).
+
+% --- FIGURA 3: ESPAÇO DE FASES MORFOLÓGICO TIKZ ---
+\begin{figure}[!b]
+\centering
+\begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    scale=0.85
+]
+% Eixos
+\draw[thick, ->] (0,0) -- (7.5,0) node[below right] {$A_{\text{rel}} = A_n / A_{\text{ref}}$ (Aumento Nuclear)};
+\draw[thick, ->] (0,0) -- (0,5.5) node[above left] {$N/C$ (Razão Núcleo/Citoplasma)};
+
+% Linhas de limiar
+\draw[dashed, color=gray] (2.5,0) -- (2.5,5.0) node[below, at start] {2.5x};
+\draw[dashed, color=gray] (3.0,0) -- (3.0,5.0) node[below, at start] {3.0x};
+\draw[dashed, color=gray] (0,2.5) -- (7.0,2.5) node[left, at start] {0.50};
+\draw[dashed, color=gray] (0,3.25) -- (7.0,3.25) node[left, at start] {0.65};
+
+% Regiões
+\fill[blue!10, opacity=0.7] (0.8,0.3) rectangle (1.2,0.8);
+\node[align=center, color=primary] at (1.0, 0.55) {\textbf{NILM}\\\textit{Normal}};
+
+\fill[yellow!20, opacity=0.7] (2.5,0.4) rectangle (3.0,1.8);
+\node[align=center, color=accentamber] at (2.75, 1.1) {\textbf{ASC-US}\\\textit{Baixo Grau Indet.}};
+
+\fill[orange!25, opacity=0.7] (3.0,0.5) rectangle (6.8,2.2);
+\node[align=center, color=accentamber] at (4.9, 1.35) {\textbf{LSIL}\\\textbf{(Eixo Epidérmico)}\\Citopl. maduro amplo\\Núcleo $>3\times A_{\text{ref}}$};
+
+\fill[red!20, opacity=0.7] (1.2,2.5) rectangle (3.5,5.2);
+\node[align=center, color=accentred] at (2.35, 3.85) {\textbf{ASC-H / HSIL}\\\textbf{(Eixo Basal)}\\Núcleo pequeno/mod.\\$N/C \ge 0.50 \text{ e } 0.65$};
+
+\fill[red!40, opacity=0.7] (3.5,3.25) rectangle (7.0,5.2);
+\node[align=center, color=accentred] at (5.25, 4.225) {\textbf{HSIL / CEC}\\\textit{Pleomórfico}\\Diátese tumoral};
+
+% Trajetória conceitual
+\draw[thick, primary, ->, line width=1.2pt] (1.2, 0.6) .. controls (2.0, 0.7) and (2.5, 0.9) .. (4.5, 1.1) node[midway, below=2pt, font=\tiny\bfseries] {Diferenciação Epidérmica (HPV / LSIL)};
+\draw[thick, accentred, ->, line width=1.2pt] (1.0, 0.8) .. controls (1.1, 2.0) and (1.5, 3.0) .. (2.3, 4.2) node[midway, left=2pt, font=\tiny\bfseries, text width=1.5cm, align=right] {Proliferação Basal (HSIL)};
+
+\end{tikzpicture}
+\vspace{-0.2cm}
+\caption{Espaço de fases morfométrico discriminante: a evolução para LSIL segue o vetor de maturação citoplasmática com cariomegalia marcante ($A_{\text{rel}} > 3.0$ e baixa $N/C$), ao passo que HSIL segue o vetor basal/metaplásico indiferenciado ($N/C \ge 0.50$ e $\ge 0.65$), invalidando classificadores que se apoiam unicamente na área nuclear absoluta.}
+\label{fig:phase_space}
+\end{figure}
+
+\section{Os Seis Estágios do Pipeline Sequencial}
+
+A execução do motor é dividida em seis fases determinísticas encadeadas (Figura \ref{fig:engine_flowchart}):
+
+\subsection{Estágio 0: Portão de Ingestão e Validação Estruturada}
+O sistema consome o arquivo JSON de morfometria e valida-o através dos modelos Pydantic (`SlideInputData`). Executa a triagem pré-analítica de amostra: casos de quebra irreparável de lâmina (`is_broken == True`) ou ausência de identificação biunívoca da paciente na requisição geram imediata emissão de laudo no estado terminativo: \textbf{``INSATISFATÓRIA PARA AVALIAÇÃO -- AMOSTRA REJEITADA / NÃO PROCESSADA''}, abortando etapas computacionais subsequentes.
+
+\subsection{Estágio 1: Calibração Intra-Lâmina Invariante}
+Variações nas etapas de fixação, coloração de Papanicolaou e diferentes resoluções óticas de escâneres digitais ($0{,}25$ vs. $0{,}50\,\mu\text{m/pixel}$) tornam os limiares absolutos em micrômetros instáveis entre centros clínicos \cite{schmidt2008visual}.
+Inspirado nas formulações biológicas de Schmidt et al. \cite{schmidt2008visual} e na metodologia de comparação celular do TDCC-Net \cite{chen2022tdcc}, o motor filtra a população residente de células escamosas intermediárias normais na própria lâmina e calcula a mediana amostral dos gabaritos de calibração:
+\begin{align}
+    A_{\text{ref}} &= \mathrm{mediana}\left(\{A_n^{(i)} \mid c_i \in \text{IntermNormais}\}\right) \\
+    OD_{\text{ref}} &= \mathrm{mediana}\left(\{OD_n^{(i)} \mid c_i \in \text{IntermNormais}\}\right) \\
+    E_{\text{ref}} &= \mathrm{mediana}\left(\{E_n^{(i)} \mid c_i \in \text{IntermNormais}\}\right)
+\end{align}
+Na ausência de anotações prévias, o algoritmo emprega um filtro morfológico robusto (células poligonais com $A_n \in [15, 65]\,\mu\text{m}^2$ e $S_n \ge 0{,}94$). Se o número de células de referência for inferior a $5$, adota-se o gabarito normativo de segurança ($35\,\mu\text{m}^2$) com registro compulsório no log de auditoria. Todas as medidas de células e aglomerados são subsequentemente normalizadas em $A_{\text{rel}}$, $H_{\text{rel}}$ e $E_{\text{rel}}$, tornando as decisões imunes a fatores de ampliação microscópica.
+
+\subsection{Estágio 2: Morfometria Operacionalizável (Camada C)}
+O motor paraleliza a avaliação morfológica em dois ramos biológicos especializados:
+
+\paragraph{Ramo 2A (Células Isoladas -- Linhagem Escamosa):}
+Separa o espaço fenotípico celular em dois eixos mutuamente exclusivos (Figura \ref{fig:phase_space}):
+\begin{itemize}
+    \item \textbf{Eixo Epidérmico (Baixo Grau / Maduro):} Citoplasma poligonal abundante. Se $2{,}5 \le A_{\text{rel}} < 3{,}0$ e contorno regular ($I_c \le 0{,}12$), ativa candidato a \textbf{ASC-US}. Se $A_{\text{rel}} \ge 3{,}0$ com cromatina distribuída, reforçado por multinucleação ($n_n \ge 2$) ou halo perinuclear patognomônico ($Hal$), ativa candidato a \textbf{LSIL}.
+    \item \textbf{Eixo Basal / Metaplásico (Alto Grau / Imaturo):} Célula parabasal ou metaplásica de citoplasma escasso. Se $N/C \ge 0{,}50$ (frequentemente $\ge 0{,}65$) e irregularidade nuclear acentuada ($I_c \ge 0{,}12$ ou solidez $S_n < 0{,}88$), ativa candidato a \textbf{Alto Grau}. Se coexistirem macronucléolos proeminentes, pleomorfismo bizarro em fibra/girino ou diátese tumoral granular ($P_9$), ativa candidato a \textbf{CEC} (Carcinoma Epidermoide).
+\end{itemize}
+
+\paragraph{Ramo 2B (Aglomerados Celulares -- Linhagem Glandular):}
+Critérios glandulares dependem fundamentalmente da conformação tecidual 3D do grupo e não de células isoladas \cite{nayar2015bethesda}. Consome as variáveis $P_6$ a $P_8$ dos clusters: sobreposição tridimensional ($P_6 \ge 0{,}30$); perda do arranjo em favo de mel; projeções nucleares em franja (\textit{feathering}); disposição concêntrica em roseta; e estratificação nuclear em paliçada nas bordas, ativando categorias de atipia glandular (\textbf{AGC}), \textbf{AGC favorecendo neoplasia} e adenocarcinoma \textit{in situ} (\textbf{AIS}).
+
+\subsection{Estágio 3: Incerteza, Contagem e Abstenção (Regra R5)}
+
+A categoria citopatológica \textit{ASC} (\textit{Atypical Squamous Cells}) não representa uma entidade biológica discreta, mas sim a manifestação léxica da \textbf{incerteza morfológica e quantitativa} \cite{nayar2015bethesda}. Inspirando-se no trabalho de automação de citopatologia urinária de Vaickus et al. \cite{vaickus2019automating} e no sistema AutoParis-X \cite{levy2023large}, o Estágio 3 acopla a contagem populacional de células lesivas à abstenção de certeza diagnóstica:
+
+\begin{rulebox}[Regra R5 -- Resolução de Incerteza de Alto Grau]
+Seja $N_{\text{HG}}$ a contagem total de células classificadas como candidatas a Alto Grau na lâmina inteira:
+\begin{enumerate}
+    \item \textbf{Confirmação Populacional de HSIL:} Se $N_{\text{HG}} \ge 10$, a evidência acumulada é estatisticamente suficiente, confirmando o laudo definitivo de \textbf{HSIL}.
+    \item \textbf{Rebaixamento por Insuficiência Quantitativa (ASC-H):} Se $1 \le N_{\text{HG}} < 10$, a escassez de células na lâmina impede a condenação definitiva, rebaixando deterministicamente a categoria para \textbf{ASC-H} (\textit{Atypical Squamous Cells, cannot exclude HSIL}).
+    \item \textbf{Rebaixamento por Insuficiência Qualitativa:} Células com contorno nuclear sugestivo de alto grau que apresentem má preservação citológica, artefato de dessecamento ao ar ou abstenção por alta incerteza no classificador a montante são igualmente confinadas na categoria \textbf{ASC-H}.
+    \item \textbf{A Exceção da Célula Inequívoca Isolada:} Uma única célula ($N_{\text{HG}} = 1$) que apresente razão $N/C \ge 0{,}65$, grau de pertinência sigmoidal $\mu_{\text{nc}} \ge 0{,}85$, hipercromasia acentuada ($H_{\text{rel}} \ge 1{,}40$) e solidez profundamente deprimida ($S_n \le 0{,}85$) é considerada \textit{biologicamente inequívoca}, sustentando o laudo de \textbf{HSIL} mesmo em contagem isolada.
+\end{enumerate}
+\end{rulebox}
+
+\subsection{Estágio 4: Agregação de Lâmina e Hierarquia de Decisão (Camada B)}
+
+O Estágio 4 recebe as predições validadas e consolida o diagnóstico de lâmina inteira aplicando as regras formais $R_1$ a $R_4$:
+
+\begin{rulebox}[Regra R1 -- Máximo, não Maioria]
+A gravidade da lâmina é definida pelo elemento mais lesivo detectado, e não pela média ou voto majoritário:
+\begin{equation}
+    \mathrm{Diagnóstico}(\mathcal{S}) = \max_{c \in \mathcal{S}} \mathrm{Gravidade}(c)
+\end{equation}
+Uma única célula maligna em meio a $100.000$ intermediárias normais comanda o laudo, invalidando camadas de \textit{mean pooling} de redes neurais.
+\end{rulebox}
+
+\begin{rulebox}[Regra R2 -- Supressão Intra-Linhagem]
+Categorias superiores dentro da mesma linhagem suprimem categorias inferiores preliminares. A confirmação de HSIL suprime ASC-US e ASC-H.
+\end{rulebox}
+
+\begin{rulebox}[Regra R3 -- A Exceção Legítima à Regra R2]
+Modelos estritamente matemáticos aplicam um $\max()$ cego e descartam o diagnóstico de LSIL quando ASC-H está presente. Contudo, em citopatologia clínica, lesões escamosas superficiais de baixo grau por HPV induzido frequentemente coexistem com focos metaplásicos imaturos atípicos sob suspeita de transformação de alto grau \cite{nayar2015bethesda}. O motor implementa explicitamente a exceção:
+\begin{align}
+    \text{Se } &(\text{LSIL} \in \mathcal{A}) \land (\text{ASC-H} \in \mathcal{A}) \land (\text{HSIL} \notin \mathcal{A}) \nonumber\\
+    &\implies \mathrm{Laudo}_{\text{escamoso}} = [\text{LSIL}, \text{ASC-H}]
+\end{align}
+\end{rulebox}
+
+\begin{rulebox}[Regra R4 -- Independência Entre Linhagens]
+As linhagens escamosa e glandular originam-se em nichos teciduais independentes (ectocérvice e endocérvice). Lesões síncronas são emitidas como conjunto multivalorado no bloco de interpretação (ex.: $[\text{HSIL}, \text{AGC}]$).
+\end{rulebox}
+
+\subsection{Estágio 5: Adequabilidade Revogável e Qualificadores}
+Aplica a Regra de Precedência Crítica descrita na Subseção 2.3. Se o Estágio 4 emitiu qualquer diagnóstico lesivo superior a NILM, a amostra é consagrada como \textbf{SATISFATÓRIA PARA AVALIAÇÃO}, revogando parâmetros técnicos de celularidade escamosa.
+Caso a lâmina permaneça estritamente NILM, acionam-se os limiares numéricos dinâmicos por tipo de preparo ($N_{\min} = 8.000$ em CPS; $N_{\min} = 5.000$ em LBC ou fallback):
+\begin{equation}
+    \text{Adequabilidade} = \begin{cases}
+        \text{INSATISFATÓRIA}, & \text{se } N_{\text{esc}} < N_{\min} \lor \text{Obsc} > 75\% \\
+        \text{SATISFATÓRIA}, & \text{caso contrário}
+    \end{cases}
+\end{equation}
+Para obscurecimento entre $50\%$ e $75\%$, emite-se nota de obscurecimento parcial. Anexam-se os qualificadores da Camada D: microrganismos, reparo e presença de células endometriais normais se idade $\ge 45$ anos.
+
+\subsection{Estágio 6: Formatação Canônica, Mapeamento INCA e Auditoria XAI}
+O motor sintetiza os seis blocos formais exigidos pelo TBS 2014, mapeia o vetor de interpretação para a Nomenclatura Brasileira do INCA e constrói o objeto auditável `AuditLog`.
+
+% --- TABELA: MAPEAMENTO INCA ---
+\begin{table}[!t]
+\centering
+\caption{Mapeamento terminológico determinístico: Sistema Bethesda 2014 $\to$ Nomenclatura Brasileira do INCA (Tabela 10).}
+\label{tab:inca_mapping}
+\scriptsize
+\begin{tabularx}{\columnwidth}{lX}
+\toprule
+\textbf{Categoria Bethesda 2014} & \textbf{Terminologia Oficial INCA (2012/2016)} \\
+\midrule
+NILM & Negativo para lesão intraepitelial ou malignidade \\
+ASC-US & Células escamosas atípicas de significado indeterminado, possivelmente não neoplásicas (ASC-US) \\
+LSIL & Lesão intraepitelial escamosa de baixo grau (LSIL / NIC 1) \\
+ASC-H & Células escamosas atípicas de significado indeterminado, não se podendo excluir lesão de alto grau (ASC-H) \\
+HSIL & Lesão intraepitelial escamosa de alto grau (HSIL / NIC 2 e NIC 3) \\
+HSIL c/ susp. invasão & Lesão intraepitelial escamosa de alto grau com características suspeitas de microinvasão \\
+CEC & Carcinoma epidermoide invasor \\
+AGC (NOS / Endocervical) & Células glandulares atípicas de significado indeterminado, sem outra especificação ou de origem endocervical \\
+AGC favorece neoplasia & Células glandulares atípicas de significado indeterminado, favorecendo neoplasia \\
+AIS & Adenocarcinoma \textit{in situ} \\
+Adenocarcinoma & Adenocarcinoma invasor (endocervical, endometrial, extrauterino ou sem outra especificação) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Formalismo Matemático e Rastreabilidade Explicável (XAI)}
+
+\subsection{A Tupla Formal de Auditoria}
+
+A explicabilidade no motor de regras transcende mapas de calor aproximados ou gradientes estocásticos (como Grad-CAM), fornecendo fundamentação lógica e contrafactual \cite{tutac2008knowledge}. Para cada ativação no pipeline, instancia-se a tupla de auditoria formal:
+\begin{equation}
+    \mathcal{T}_{\text{XAI}} = \langle \text{id}, s, \mathcal{V}, v_{\text{obs}}, \odot, \theta, \tau, \mathbf{b}, \mathcal{D} \rangle
+\end{equation}
+onde:
+\begin{itemize}
+    \item $\text{id} \in \Sigma^*$ é o identificador único da regra no catálogo normativo (ex.: `R3_EXCEPTION_LSIL_ASCH`);
+    \item $s \in \{0, 1, 2, 3, 4, 5, 6\}$ define o estágio de execução;
+    \item $\mathcal{V}$ indica a variável morfométrica avaliada (ex.: `nc_ratio`, `ratio_area_normalized`);
+    \item $v_{\text{obs}} \in \mathbb{R}^k \cup \{\text{True}, \text{False}\}$ expressa o valor computado;
+    \item $\odot \in \{<, \le, >, \ge, ==, \text{BETWEEN}, \text{FUZZY}\}$ denota o operador relacional;
+    \item $\theta$ representa o limiar configurado no arquivo versionado `thresholds.yaml`;
+    \item $\tau \in \{\text{SLIDE}, \text{INSTANCE}, \text{CLUSTER}\}$ identifica o nível hierárquico;
+    \item $\mathbf{b} = (y_{\min}, x_{\min}, y_{\max}, x_{\max})$ são as coordenadas da caixa delimitadora (\textit{bounding box}) no referencial espacial da lâmina;
+    \item $\mathcal{D}$ constitui a justificativa clínica em linguagem natural canônica.
+\end{itemize}
+
+\subsection{Determinismo e Idempotência}
+
+\begin{proposition}[Idempotência Algorítmica]
+Seja $\mathcal{R}: \mathcal{I} \to \mathcal{O}$ a função de transformação realizada pelo Motor de Regras Bethesda. Para qualquer entrada estruturada de morfometria $\mathcal{S} \in \mathcal{I}$:
+\begin{equation}
+    \forall \mathcal{S}, \quad \mathcal{R}(\mathcal{S}) \equiv \mathcal{R}(\mathcal{S})
+\end{equation}
+e o processo é estritamente idempotente sob avaliações repetidas:
+\begin{equation}
+    \mathcal{R}(\mathcal{R}(\mathcal{S})) = \mathcal{R}(\mathcal{S})
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Todas as operações de agregação apoiam-se em operadores de ordem parcial $(\le)$, medianas amostrais com critério de desempate determinístico em ponto flutuante, tabelas de precedência fixadas em tipos enumerados estritos (`Enum`) e travamento de chaves estruturais no Pydantic. Diferente de geradores neurais autoregressivos, não existem variáveis estocásticas latentes, sementes aleatórias ou termos estocásticos no ciclo avaliativo do motor.
+\end{proof}
+
+\section{Resultados de Verificação e Validação Experimental}
+
+A integridade do motor foi homologada através de uma suíte formal de testes automatizados com cobertura total de ramos e condições patológicas ($38/38$ testes unitários aprovados com $100\%$ de sucesso):
+
+\paragraph{Caso Clínico 1 -- Hipocelularidade e Coexistência (Regra R3 e Precedência):}
+Submeteu-se uma lâmina com hipocelularidade extrema ($N_{\text{esc}} = 2.500$ células, inferior ao limiar mínimo de $5.000$), com $80\%$ de obscurecimento inflamatório, contendo $15$ células de LSIL e $4$ células basais imaturas atípicas ($N/C = 0{,}73$, $S_n = 0{,}82$).
+\begin{itemize}
+    \item \textbf{Resultado:} As $4$ células dispararam candidatas a alto grau, mas foram deterministicamente rebaixadas pela Regra R5 para ASC-H ($n < 10$).
+    \item \textbf{Ativação da Regra R3:} O motor evitou a supressão cega de LSIL, emitindo o vetor conjunto: $[\text{LSIL}, \text{ASC-H}]$.
+    \item \textbf{Precedência de Adequabilidade:} A presença de anormalidade atípica revogou a inadequabilidade técnica, cravando a amostra como \textbf{SATISFATÓRIA PARA AVALIAÇÃO} acompanhada da nota qualificadora de hipocelularidade.
+\end{itemize}
+
+\paragraph{Caso Clínico 2 -- Lâmina Negativa Hipocelular (NILM Puro):}
+Submeteu-se lâmina sem células lesivas contendo apenas $3.500$ células escamosas intermediárias normais.
+\begin{itemize}
+    \item \textbf{Resultado:} O motor identificou ausência de lesão (NILM preliminar). Na ausência de atipia epitelial que justificasse revogação, o Estágio 5 bloqueou a amostra e emitiu o veredito canônico: \textbf{``INSATISFATÓRIA PARA AVALIAÇÃO -- Celularidade escamosa insuficiente ($< 5.000$ células)''}, com o campo de Categorização Geral nulo (`None`), impedindo falsos negativos de rastreamento.
+\end{itemize}
+
+\paragraph{Caso Clínico 3 -- Confirmação Inequívoca de HSIL sob a Regra R5:}
+Avaliou-se uma lâmina contendo uma única célula atípica ($n=1$), porém com índice $N/C = 0{,}81$, grau fuzzy $\mu_{\text{nc}} = 0{,}98$, hipercromasia $H_{\text{rel}} = 1{,}65$ e solidez $S_n = 0{,}78$.
+\begin{itemize}
+    \item \textbf{Resultado:} O motor disparou a cláusula de célula inequívoca da Regra R5, confirmando \textbf{HSIL} diretamente e impedindo o rebaixamento equivocado para ASC-H.
+\end{itemize}
+
+\section{Discussão e Trabalhos Relacionados}
+
+A abordagem implementada contrasta marcadamente com os modelos contemporâneos da literatura. No sistema AIATBS proposto por Zhu et al. \cite{zhu2021hybrid}, as redes convolucionais operam em arquitetura de cascata diretamente nas lâminas, delegando a uma camada final densa a fusão das predições, o que impede a auditoria analítica dos limiares de decisão pelo citotécnico.
+
+No modelo DP-Net de Lin et al. \cite{lin2021dualpath}, concebeu-se a dualidade de caminhos morfológicos (epidérmico vs. basal), mas a agregação de lâmina adotou um operador rígido de máxima gravidade sobre todas as classes, gerando o erro de apagar laudos de LSIL quando em presença de ASC-H. O presente motor corrige essa distorção mediante a introdução formal da Regra R3.
+
+Ademais, ao incorporar o paradigma de invariância por referência interna de Schmidt et al. \cite{schmidt2008visual} e o acoplamento de incerteza por contagem celular derivado do AutoParis-X \cite{vaickus2019automating, levy2023large}, o motor estabelece um arcabouço computacional robusto para operar em harmonia com os classificadores estatísticos do Grupo 2 e com os sistemas de Prontuário Eletrônico do SUS.
+
+\section{Conclusão}
+
+O Motor de Regras Determinístico Bethesda consolida a transição de modelos de Inteligência Artificial puramente empíricos para uma arquitetura neurossimbólica rigorosa, reprodutível e clinicamente fundamentada. Ao articular as cinco camadas ontológicas normativas, o Subconjunto Mínimo de Morfometria Computacional ($M_1$--$M_8$, $D_1$--$D_{10}$, $P_1$--$P_{10}$) e o ciclo sequencial em seis estágios auditáveis, o sistema assegura a preservação estrita das regras biológicas de rastreamento do câncer do colo do útero. A rastreabilidade total provida pelas tuplas explicativas de auditoria oferece aos patologistas e aos agentes redatores de linguagem natural uma base determinística transparente, eliminando alucinações estocásticas e promovendo a segurança diagnóstica necessária para a prática médica e para os sistemas de saúde pública.
+
+% --- REFERÊNCIAS BIBLIOGRÁFICAS ---
+% Utilização estrita das referências externas fundamentadas no código e no projeto
+\balance
+\bibliographystyle{ieeetr}
+\bibliography{referencias}
+
+\end{document}

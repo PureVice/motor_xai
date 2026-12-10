@@ -1,0 +1,1085 @@
+{
+  "summary": {
+    "total_slides": 35,
+    "total_cells": 287,
+    "total_clusters": 13,
+    "slide_full_accuracy": 1.0,
+    "slide_categories_accuracy": 1.0,
+    "slide_adequacy_accuracy": 1.0,
+    "slide_qwk": 1.0,
+    "cell_stage2_accuracy": 1.0,
+    "cell_stage3_accuracy": 1.0,
+    "cell_macro_f1": 1.0,
+    "cell_mcc": 1.0,
+    "cell_qwk": 1.0,
+    "cluster_accuracy": 1.0,
+    "bethesda_categories_coverage": "18/18",
+    "engine_rules_coverage": "45/45"
+  },
+  "cell_metrics_stage2": {
+    "n": 287,
+    "exact_matches": 287,
+    "accuracy": 1.0,
+    "accuracy_ci95": [
+      0.9868,
+      1.0
+    ],
+    "macro_recall": 1.0,
+    "macro_precision": 1.0,
+    "macro_specificity": 1.0,
+    "macro_f1": 1.0,
+    "mcc": 1.0,
+    "qwk": 1.0,
+    "per_class": {
+      "NILM": {
+        "support": 174,
+        "predicted": 174,
+        "TP": 174,
+        "FP": 0,
+        "FN": 0,
+        "TN": 113,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1_score": 1.0
+      },
+      "ASC-US": {
+        "support": 11,
+        "predicted": 11,
+        "TP": 11,
+        "FP": 0,
+        "FN": 0,
+        "TN": 276,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1_score": 1.0
+      },
+      "LSIL": {
+        "support": 21,
+        "predicted": 21,
+        "TP": 21,
+        "FP": 0,
+        "FN": 0,
+        "TN": 266,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1_score": 1.0
+      },
+      "ASC-H": {
+        "support": 3,
+        "predicted": 3,
+        "TP": 3,
+        "FP": 0,
+        "FN": 0,
+        "TN": 284,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1_score": 1.0
+      },
+      "HSIL": {
+        "support": 61,
+        "predicted": 61,
+        "TP": 61,
+        "FP": 0,
+        "FN": 0,
+        "TN": 226,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1_score": 1.0
+      },
+      "CEC": {
+        "support": 17,
+        "predicted": 17,
+        "TP": 17,
+        "FP": 0,
+        "FN": 0,
+        "TN": 270,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1_score": 1.0
+      }
+    },
+    "matrix": [
+      [
+        174,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        11,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        21,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        61,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        17
+      ]
+    ]
+  },
+  "cell_metrics_stage3": {
+    "n": 287,
+    "exact_matches": 287,
+    "accuracy": 1.0,
+    "accuracy_ci95": [
+      0.9868,
+      1.0
+    ],
+    "macro_recall": 1.0,
+    "macro_precision": 1.0,
+    "macro_specificity": 1.0,
+    "macro_f1": 1.0,
+    "mcc": 1.0,
+    "qwk": 1.0,
+    "per_class": {
+      "NILM": {
+        "support": 174,
+        "predicted": 174,
+        "TP": 174,
+        "FP": 0,
+        "FN": 0,
+        "TN": 113,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1_score": 1.0
+      },
+      "ASC-US": {
+        "support": 12,
+        "predicted": 12,
+        "TP": 12,
+        "FP": 0,
+        "FN": 0,
+        "TN": 275,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1_score": 1.0
+      },
+      "LSIL": {
+        "support": 20,
+        "predicted": 20,
+        "TP": 20,
+        "FP": 0,
+        "FN": 0,
+        "TN": 267,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1_score": 1.0
+      },
+      "ASC-H": {
+        "support": 16,
+        "predicted": 16,
+        "TP": 16,
+        "FP": 0,
+        "FN": 0,
+        "TN": 271,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1_score": 1.0
+      },
+      "HSIL": {
+        "support": 48,
+        "predicted": 48,
+        "TP": 48,
+        "FP": 0,
+        "FN": 0,
+        "TN": 239,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1_score": 1.0
+      },
+      "CEC": {
+        "support": 17,
+        "predicted": 17,
+        "TP": 17,
+        "FP": 0,
+        "FN": 0,
+        "TN": 270,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1_score": 1.0
+      }
+    },
+    "matrix": [
+      [
+        174,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        12,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        20,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        16,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        48,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        17
+      ]
+    ]
+  },
+  "clinical_cutoffs": {
+    "corte_1_triagem_ge_ascus": {
+      "TP": 30,
+      "FP": 0,
+      "FN": 0,
+      "TN": 3,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "ppv": 1.0,
+      "npv": 1.0,
+      "f1": 1.0
+    },
+    "corte_2_lesao_ge_lsil": {
+      "TP": 28,
+      "FP": 0,
+      "FN": 0,
+      "TN": 5,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "ppv": 1.0,
+      "npv": 1.0,
+      "f1": 1.0
+    },
+    "corte_3_alto_grau_ge_asch": {
+      "TP": 25,
+      "FP": 0,
+      "FN": 0,
+      "TN": 8,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "ppv": 1.0,
+      "npv": 1.0,
+      "f1": 1.0
+    },
+    "corte_4_glandular": {
+      "TP": 10,
+      "FP": 0,
+      "FN": 0,
+      "TN": 23,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "ppv": 1.0,
+      "npv": 1.0,
+      "f1": 1.0
+    }
+  },
+  "slides_audit": [
+    {
+      "sample_index": 1,
+      "slide_id": "MOCK_SLIDE_01",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E1_ADEQUABILIDADE_E_NILM",
+      "title": "NILM Clássico em Citologia de Meio Líquido (CML)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "NILM"
+      ],
+      "predicted_categories": [
+        "NILM"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 2,
+      "slide_id": "MOCK_SLIDE_02",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E1_ADEQUABILIDADE_E_NILM",
+      "title": "NILM em Convencional (CPS) com Reparo Típico e Microbiologia",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "NILM"
+      ],
+      "predicted_categories": [
+        "NILM"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 3,
+      "slide_id": "MOCK_SLIDE_03",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E1_ADEQUABILIDADE_E_NILM",
+      "title": "NILM com Células Endometriais Benignas em Mulher >= 45 Anos",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "NILM"
+      ],
+      "predicted_categories": [
+        "NILM"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 4,
+      "slide_id": "MOCK_SLIDE_04",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E1_ADEQUABILIDADE_E_NILM",
+      "title": "Amostra Insatisfatória por Hipocelularidade e Obscurecimento (Sem Atipia)",
+      "expected_adequacy": "INSATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "INSATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [],
+      "predicted_categories": [],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 5,
+      "slide_id": "MOCK_SLIDE_05",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E1_ADEQUABILIDADE_E_NILM",
+      "title": "Amostra Rejeitada no Portão Pré-Analítico (Lâmina Quebrada)",
+      "expected_adequacy": "INSATISFATÓRIA PARA AVALIAÇÃO — AMOSTRA REJEITADA / NÃO PROCESSADA",
+      "predicted_adequacy": "INSATISFATÓRIA PARA AVALIAÇÃO — AMOSTRA REJEITADA / NÃO PROCESSADA",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [],
+      "predicted_categories": [],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 6,
+      "slide_id": "MOCK_SLIDE_06",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E2_EPIDERMICO_BAIXO_GRAU",
+      "title": "ASC-US Clássico por Cariomegalia Moderada (2.5x a 3.0x A_ref)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "ASC-US"
+      ],
+      "predicted_categories": [
+        "ASC-US"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 7,
+      "slide_id": "MOCK_SLIDE_07",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E2_EPIDERMICO_BAIXO_GRAU",
+      "title": "ASC-US por Roteamento de Dessecamento/Incerteza em Célula Aumentada (Regra R5)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "ASC-US"
+      ],
+      "predicted_categories": [
+        "ASC-US"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 8,
+      "slide_id": "MOCK_SLIDE_08",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E2_EPIDERMICO_BAIXO_GRAU",
+      "title": "LSIL Clássico com Coilocitose e Binucleação por HPV",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "LSIL"
+      ],
+      "predicted_categories": [
+        "LSIL"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 9,
+      "slide_id": "MOCK_SLIDE_09",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E2_EPIDERMICO_BAIXO_GRAU",
+      "title": "LSIL com Supressão Hierárquica de ASC-US Concomitante (Regra R2)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "LSIL"
+      ],
+      "predicted_categories": [
+        "LSIL"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 10,
+      "slide_id": "MOCK_SLIDE_10",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E2_EPIDERMICO_BAIXO_GRAU",
+      "title": "LSIL em Amostra Hipocelular/Obscurecida com Revogação de Insatisfatoriedade (Camada A)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": true,
+      "predicted_revocation": true,
+      "revocation_match": true,
+      "expected_categories": [
+        "LSIL"
+      ],
+      "predicted_categories": [
+        "LSIL"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 11,
+      "slide_id": "MOCK_SLIDE_11",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E3_BASAL_ASCH_E_REGRA_R3",
+      "title": "ASC-H por Insuficiência Quantitativa na Regra R5 (4 células < 10)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "ASC-H"
+      ],
+      "predicted_categories": [
+        "ASC-H"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 12,
+      "slide_id": "MOCK_SLIDE_12",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E3_BASAL_ASCH_E_REGRA_R3",
+      "title": "ASC-H por Metaplasia Escamosa Imatura Atípica (Imitador Morfológico)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "ASC-H"
+      ],
+      "predicted_categories": [
+        "ASC-H"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 13,
+      "slide_id": "MOCK_SLIDE_13",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E3_BASAL_ASCH_E_REGRA_R3",
+      "title": "ASC-H em Lâmina Atrófica sem Certeza Inequívoca (Blindagem contra Falso HSIL)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "ASC-H"
+      ],
+      "predicted_categories": [
+        "ASC-H"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 14,
+      "slide_id": "MOCK_SLIDE_14",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E3_BASAL_ASCH_E_REGRA_R3",
+      "title": "ASC-H por Qualidade Limítrofe + Supressão de ASC-US (Regra R2)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "ASC-H"
+      ],
+      "predicted_categories": [
+        "ASC-H"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 15,
+      "slide_id": "MOCK_SLIDE_15",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E3_BASAL_ASCH_E_REGRA_R3",
+      "title": "Coexistência Legítima LSIL + ASC-H na Mesma Lâmina (Regra R3)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "LSIL",
+        "ASC-H"
+      ],
+      "predicted_categories": [
+        "LSIL",
+        "ASC-H"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 16,
+      "slide_id": "MOCK_SLIDE_16",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E4_ALTO_GRAU_HSIL",
+      "title": "HSIL Confirmado por Contagem Populacional Consolidada (11 células >= 10)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "HSIL"
+      ],
+      "predicted_categories": [
+        "HSIL"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 17,
+      "slide_id": "MOCK_SLIDE_17",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E4_ALTO_GRAU_HSIL",
+      "title": "HSIL Confirmado por Célula Inequívoca em Baixa Contagem (Regra R5 Situação 1)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "HSIL"
+      ],
+      "predicted_categories": [
+        "HSIL"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 18,
+      "slide_id": "MOCK_SLIDE_18",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E4_ALTO_GRAU_HSIL",
+      "title": "HSIL Suprimindo LSIL e ASC-US Concomitantes (Regra R1/R2)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "HSIL"
+      ],
+      "predicted_categories": [
+        "HSIL"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 19,
+      "slide_id": "MOCK_SLIDE_19",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E4_ALTO_GRAU_HSIL",
+      "title": "HSIL em Preparo Convencional Hipocelular com Revogação de Insatisfatoriedade",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": true,
+      "predicted_revocation": true,
+      "revocation_match": true,
+      "expected_categories": [
+        "HSIL"
+      ],
+      "predicted_categories": [
+        "HSIL"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 20,
+      "slide_id": "MOCK_SLIDE_20",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E4_ALTO_GRAU_HSIL",
+      "title": "HSIL com Características Suspeitas de Invasão (Fundo de Diátese s/ Macronucléolo)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "HSIL com características suspeitas de invasão"
+      ],
+      "predicted_categories": [
+        "HSIL com características suspeitas de invasão"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 21,
+      "slide_id": "MOCK_SLIDE_21",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E5_CARCINOMA_EPIDERMOIDE_CEC",
+      "title": "CEC Não-Queratinizante Clássico (Macronucléolos + Diátese Tumoral)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "CEC"
+      ],
+      "predicted_categories": [
+        "CEC"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 22,
+      "slide_id": "MOCK_SLIDE_22",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E5_CARCINOMA_EPIDERMOIDE_CEC",
+      "title": "CEC Queratinizante Clássico (Células em Fibra/Girino com Aspect Ratio >= 2.2)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "CEC"
+      ],
+      "predicted_categories": [
+        "CEC"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 23,
+      "slide_id": "MOCK_SLIDE_23",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E5_CARCINOMA_EPIDERMOIDE_CEC",
+      "title": "CEC Suprimindo HSIL e LSIL na Mesma Lâmina (Topo da Hierarquia Escamosa)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "CEC"
+      ],
+      "predicted_categories": [
+        "CEC"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 24,
+      "slide_id": "MOCK_SLIDE_24",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E5_CARCINOMA_EPIDERMOIDE_CEC",
+      "title": "CEC em Lâmina com 88% de Obscurecimento Hemorrágico (Revogação Camada A)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": true,
+      "predicted_revocation": true,
+      "revocation_match": true,
+      "expected_categories": [
+        "CEC"
+      ],
+      "predicted_categories": [
+        "CEC"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 25,
+      "slide_id": "MOCK_SLIDE_25",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E5_CARCINOMA_EPIDERMOIDE_CEC",
+      "title": "CEC Misto (Queratinizante + Não-Queratinizante com Diátese)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "CEC"
+      ],
+      "predicted_categories": [
+        "CEC"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 26,
+      "slide_id": "MOCK_SLIDE_26",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E6_GLANDULAR_E_SINCRONICAS_R4",
+      "title": "AGC Favorecendo Neoplasia Isolado (Cluster 3D com Atipia Marcante)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "AGC favorecendo neoplasia"
+      ],
+      "predicted_categories": [
+        "AGC favorecendo neoplasia"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 27,
+      "slide_id": "MOCK_SLIDE_27",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E6_GLANDULAR_E_SINCRONICAS_R4",
+      "title": "Adenocarcinoma In Situ Endocervical (AIS — Feathering, Mitoses e Alongamento)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "AIS"
+      ],
+      "predicted_categories": [
+        "AIS"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 28,
+      "slide_id": "MOCK_SLIDE_28",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E6_GLANDULAR_E_SINCRONICAS_R4",
+      "title": "Adenocarcinoma Endocervical Invasor (Macronucléolos + Diátese em Cluster 3D)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "Adenocarcinoma endocervical"
+      ],
+      "predicted_categories": [
+        "Adenocarcinoma endocervical"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 29,
+      "slide_id": "MOCK_SLIDE_29",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E6_GLANDULAR_E_SINCRONICAS_R4",
+      "title": "Lesão Mista Sincrônica: LSIL + AGC Endocervical (Regra R4)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "LSIL",
+        "AGC (origem endocervical)"
+      ],
+      "predicted_categories": [
+        "LSIL",
+        "AGC (origem endocervical)"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 30,
+      "slide_id": "MOCK_SLIDE_30",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E6_GLANDULAR_E_SINCRONICAS_R4",
+      "title": "Lesão Mista Sincrônica de Alto Grau: HSIL + AIS (Regra R4 Duplo Alto Grau)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "HSIL",
+        "AIS"
+      ],
+      "predicted_categories": [
+        "HSIL",
+        "AIS"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 31,
+      "slide_id": "MOCK_SLIDE_31",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E7_COMPLETUDE_TAXONOMICA_RARA",
+      "title": "AGC NOS + Rebaixamento de LSIL s/ HPV Limítrofe p/ ASC-US (R5) + Preparo Não Especificado",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "ASC-US",
+        "AGC (sem outra especificação / NOS)"
+      ],
+      "predicted_categories": [
+        "ASC-US",
+        "AGC (sem outra especificação / NOS)"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 32,
+      "slide_id": "MOCK_SLIDE_32",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E7_COMPLETUDE_TAXONOMICA_RARA",
+      "title": "AGC de Origem Endometrial (Cluster + Endometriais Atípicas) + Células Glandulares Pós-Histerectomia",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "AGC (origem endometrial)"
+      ],
+      "predicted_categories": [
+        "AGC (origem endometrial)"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 33,
+      "slide_id": "MOCK_SLIDE_33",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E7_COMPLETUDE_TAXONOMICA_RARA",
+      "title": "Coexistência de Adenocarcinoma Endometrial e Extrauterino + Endometriais Fisiológicas na Menstruação",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "Adenocarcinoma endometrial",
+        "Adenocarcinoma extrauterino"
+      ],
+      "predicted_categories": [
+        "Adenocarcinoma endometrial",
+        "Adenocarcinoma extrauterino"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 34,
+      "slide_id": "MOCK_SLIDE_34",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E7_COMPLETUDE_TAXONOMICA_RARA",
+      "title": "Adenocarcinoma Invasor Genérico + Outras Neoplasias Malignas Não-Epiteliais (Regra R4)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "Adenocarcinoma",
+        "Outras neoplasias malignas"
+      ],
+      "predicted_categories": [
+        "Adenocarcinoma",
+        "Outras neoplasias malignas"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    },
+    {
+      "sample_index": 35,
+      "slide_id": "MOCK_SLIDE_35",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E7_COMPLETUDE_TAXONOMICA_RARA",
+      "title": "Adenocarcinoma NOS + Células Endometriais Benignas Fisiológicas em Fase Menstrual (>= 45 anos)",
+      "expected_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "predicted_adequacy": "SATISFATÓRIA PARA AVALIAÇÃO",
+      "adequacy_match": true,
+      "expected_revocation": false,
+      "predicted_revocation": false,
+      "revocation_match": true,
+      "expected_categories": [
+        "Adenocarcinoma (sem outra especificação / NOS)"
+      ],
+      "predicted_categories": [
+        "Adenocarcinoma (sem outra especificação / NOS)"
+      ],
+      "categories_match": true,
+      "full_slide_match": true
+    }
+  ],
+  "cell_mismatches": []
+}

@@ -1,0 +1,2475 @@
+{
+  "metadata": {
+    "dataset": "Synthetic Stratified Bethesda Morphometry Benchmark (30 Slides)",
+    "normative_reference": "The Bethesda System for Reporting Cervical Cytology (3rd ed., TBS 2014) & INCA (2012)",
+    "random_seed": 2026,
+    "total_slides": 35,
+    "total_cells": 287,
+    "total_clusters": 13,
+    "splits": {
+      "DEV_CALIBRATION": 14,
+      "TEST_HOLDOUT": 21
+    },
+    "strata_counts": {
+      "E1_ADEQUABILIDADE_E_NILM": 5,
+      "E2_EPIDERMICO_BAIXO_GRAU": 5,
+      "E3_BASAL_ASCH_E_REGRA_R3": 5,
+      "E4_ALTO_GRAU_HSIL": 5,
+      "E5_CARCINOMA_EPIDERMOIDE_CEC": 5,
+      "E6_GLANDULAR_E_SINCRONICAS_R4": 5,
+      "E7_COMPLETUDE_TAXONOMICA_RARA": 5
+    }
+  },
+  "samples": [
+    {
+      "sample_index": 1,
+      "slide_id": "MOCK_SLIDE_01",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_01.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E1_ADEQUABILIDADE_E_NILM",
+      "title": "NILM Clássico em Citologia de Meio Líquido (CML)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "clinical_rationale": "Lâmina CML com 7.200 células (>= 5.000), ZT representada (18 células) e 6 células intermediárias normais de referência sem atipias."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_01_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_01_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_01_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_01_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_01_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_01_CELL_006_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 2,
+      "slide_id": "MOCK_SLIDE_02",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_02.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E1_ADEQUABILIDADE_E_NILM",
+      "title": "NILM em Convencional (CPS) com Reparo Típico e Microbiologia",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "clinical_rationale": "Amostra convencional satisfatória (9.600 >= 8.000) com organismos e 2 células em reparo típico (is_reparative=True), que não devem gerar falso-positivo neoplásico."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_02_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_02_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_02_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_02_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_02_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_02_CELL_006_REPAIR_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "REPAIR_NILM"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_02_CELL_007_REPAIR_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "REPAIR_NILM"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 3,
+      "slide_id": "MOCK_SLIDE_03",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_03.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E1_ADEQUABILIDADE_E_NILM",
+      "title": "NILM com Células Endometriais Benignas em Mulher >= 45 Anos",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "NILM"
+        ],
+        "clinical_rationale": "Mulher de 54 anos (>= 45) com células endometriais citologicamente benignas. Emite NILM com categorização geral OUTRO (endometriais >= 45 anos)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_03_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_03_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_03_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_03_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_03_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_03_CELL_006_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 4,
+      "slide_id": "MOCK_SLIDE_04",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_04.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E1_ADEQUABILIDADE_E_NILM",
+      "title": "Amostra Insatisfatória por Hipocelularidade e Obscurecimento (Sem Atipia)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "INSATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [],
+        "clinical_rationale": "Amostra puramente normal (NILM) com celularidade escamosa insuficiente (1.950 < 5.000) e obscurecimento > 75% (84%). Bloqueada na Camada A como INSATISFATÓRIA."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_04_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_04_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_04_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_04_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_04_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 5,
+      "slide_id": "MOCK_SLIDE_05",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_05.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E1_ADEQUABILIDADE_E_NILM",
+      "title": "Amostra Rejeitada no Portão Pré-Analítico (Lâmina Quebrada)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "INSATISFATÓRIA PARA AVALIAÇÃO — AMOSTRA REJEITADA / NÃO PROCESSADA",
+        "revocation_applied": false,
+        "bethesda_categories": [],
+        "clinical_rationale": "Lâmina danificada irreparavelmente no recebimento (is_broken=True). Rejeitada no Estágio 0 sem processamento morfológico."
+      },
+      "expected_cells_ground_truth": [],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 6,
+      "slide_id": "MOCK_SLIDE_06",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_06.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E2_EPIDERMICO_BAIXO_GRAU",
+      "title": "ASC-US Clássico por Cariomegalia Moderada (2.5x a 3.0x A_ref)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "ASC-US"
+        ],
+        "clinical_rationale": "Presença de 3 células escamosas maduras com aumento nuclear entre 2.5x e 3.0x A_ref, razão N/C discreta e hipercromasia leve (TBS 2014, Cap. 5)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_06_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_06_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_06_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_06_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_06_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_06_CELL_006_ASCUS",
+          "expected_stage2_class": "ASC-US",
+          "expected_stage3_class": "ASC-US",
+          "cell_role": "ASC-US"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_06_CELL_007_ASCUS",
+          "expected_stage2_class": "ASC-US",
+          "expected_stage3_class": "ASC-US",
+          "cell_role": "ASC-US"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_06_CELL_008_ASCUS",
+          "expected_stage2_class": "ASC-US",
+          "expected_stage3_class": "ASC-US",
+          "cell_role": "ASC-US"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 7,
+      "slide_id": "MOCK_SLIDE_07",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_07.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E2_EPIDERMICO_BAIXO_GRAU",
+      "title": "ASC-US por Roteamento de Dessecamento/Incerteza em Célula Aumentada (Regra R5)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "ASC-US"
+        ],
+        "clinical_rationale": "Duas células maduras com A_rel > 3.0x, porém afetadas por artefato de dessecamento e incerteza do classificador. Roteadas deterministicamente para ASC-US."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_07_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_07_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_07_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_07_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_07_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_07_CELL_006_ASCUS",
+          "expected_stage2_class": "ASC-US",
+          "expected_stage3_class": "ASC-US",
+          "cell_role": "ASC-US_DRYING"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_07_CELL_007_ASCUS",
+          "expected_stage2_class": "ASC-US",
+          "expected_stage3_class": "ASC-US",
+          "cell_role": "ASC-US_DRYING"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 8,
+      "slide_id": "MOCK_SLIDE_08",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_08.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E2_EPIDERMICO_BAIXO_GRAU",
+      "title": "LSIL Clássico com Coilocitose e Binucleação por HPV",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "LSIL"
+        ],
+        "clinical_rationale": "Quatro células maduras exibindo cariomegalia acentuada (A_rel > 3.3x), halo perinuclear típico (coilocitose) e binucleação (TBS 2014, Cap. 6)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_08_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_08_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_08_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_08_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_08_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_08_CELL_006_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_08_CELL_007_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_08_CELL_008_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_08_CELL_009_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 9,
+      "slide_id": "MOCK_SLIDE_09",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_09.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E2_EPIDERMICO_BAIXO_GRAU",
+      "title": "LSIL com Supressão Hierárquica de ASC-US Concomitante (Regra R2)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "LSIL"
+        ],
+        "clinical_rationale": "Coexistência de 2 células ASC-US e 3 células LSIL francas (A_rel > 3.4x e H_rel > 1.40). Pela Regra R2, LSIL suprime ASC-US no laudo final."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_09_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_09_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_09_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_09_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_09_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_09_CELL_006_ASCUS",
+          "expected_stage2_class": "ASC-US",
+          "expected_stage3_class": "ASC-US",
+          "cell_role": "ASC-US"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_09_CELL_007_ASCUS",
+          "expected_stage2_class": "ASC-US",
+          "expected_stage3_class": "ASC-US",
+          "cell_role": "ASC-US"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_09_CELL_008_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_NO_HALO"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_09_CELL_009_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_NO_HALO"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_09_CELL_010_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_NO_HALO"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 10,
+      "slide_id": "MOCK_SLIDE_10",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_10.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E2_EPIDERMICO_BAIXO_GRAU",
+      "title": "LSIL em Amostra Hipocelular/Obscurecida com Revogação de Insatisfatoriedade (Camada A)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": true,
+        "bethesda_categories": [
+          "LSIL"
+        ],
+        "clinical_rationale": "Apesar da celularidade < 5.000 (1.600) e obscurecimento de 82%, a detecção de células de LSIL revoga a insatisfatoriedade (TBS 2014, Cap. 1)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_10_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_10_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_10_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_10_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_10_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_10_CELL_006_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_10_CELL_007_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_10_CELL_008_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 11,
+      "slide_id": "MOCK_SLIDE_11",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_11.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E3_BASAL_ASCH_E_REGRA_R3",
+      "title": "ASC-H por Insuficiência Quantitativa na Regra R5 (4 células < 10)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "clinical_rationale": "Quatro células com morfologia de alto grau (N/C > 0.58, solidez <= 0.85, H_rel >= 1.52), mas abaixo do limiar populacional (4 < 10) e sem flag inequívoca -> rebaixadas para ASC-H (Regra R5)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_11_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_11_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_11_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_11_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_11_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_11_CELL_006_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "HG_CAND_TO_ASCH"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_11_CELL_007_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "HG_CAND_TO_ASCH"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_11_CELL_008_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "HG_CAND_TO_ASCH"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_11_CELL_009_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "HG_CAND_TO_ASCH"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 12,
+      "slide_id": "MOCK_SLIDE_12",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_12.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E3_BASAL_ASCH_E_REGRA_R3",
+      "title": "ASC-H por Metaplasia Escamosa Imatura Atípica (Imitador Morfológico)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "clinical_rationale": "Três células metaplásicas imaturas atípicas com N/C > 0.55. Enquadradas em ASC-H com alerta de diagnóstico diferencial contra metaplasia imatura."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_12_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_12_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_12_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_12_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_12_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_12_CELL_006_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "ASCH_METAPLASTIC"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_12_CELL_007_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "ASCH_METAPLASTIC"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_12_CELL_008_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "ASCH_METAPLASTIC"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 13,
+      "slide_id": "MOCK_SLIDE_13",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_13.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E3_BASAL_ASCH_E_REGRA_R3",
+      "title": "ASC-H em Lâmina Atrófica sem Certeza Inequívoca (Blindagem contra Falso HSIL)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "clinical_rationale": "Fundo atrófico (is_atrophic=True) com 3 células de alta razão N/C sem estigma inequívoco. Retido em ASC-H com alerta de atrofia mimetizadora."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_13_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_13_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_13_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_13_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_13_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_13_CELL_006_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "HG_CAND_TO_ASCH"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_13_CELL_007_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "HG_CAND_TO_ASCH"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_13_CELL_008_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "HG_CAND_TO_ASCH"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 14,
+      "slide_id": "MOCK_SLIDE_14",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_14.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E3_BASAL_ASCH_E_REGRA_R3",
+      "title": "ASC-H por Qualidade Limítrofe + Supressão de ASC-US (Regra R2)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "ASC-H"
+        ],
+        "clinical_rationale": "Presença simultânea de 2 células ASC-US e 3 células ASC-H qualitativas. Pela Regra R2, ASC-H suprime ASC-US no laudo final."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_14_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_14_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_14_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_14_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_14_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_14_CELL_006_ASCUS",
+          "expected_stage2_class": "ASC-US",
+          "expected_stage3_class": "ASC-US",
+          "cell_role": "ASC-US"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_14_CELL_007_ASCUS",
+          "expected_stage2_class": "ASC-US",
+          "expected_stage3_class": "ASC-US",
+          "cell_role": "ASC-US"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_14_CELL_008_ASCH_CAND",
+          "expected_stage2_class": "ASC-H",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "ASCH_BORDERLINE"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_14_CELL_009_ASCH_CAND",
+          "expected_stage2_class": "ASC-H",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "ASCH_BORDERLINE"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_14_CELL_010_ASCH_CAND",
+          "expected_stage2_class": "ASC-H",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "ASCH_BORDERLINE"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 15,
+      "slide_id": "MOCK_SLIDE_15",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_15.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E3_BASAL_ASCH_E_REGRA_R3",
+      "title": "Coexistência Legítima LSIL + ASC-H na Mesma Lâmina (Regra R3)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "LSIL",
+          "ASC-H"
+        ],
+        "clinical_rationale": "Exceção legítima obrigatória da Regra R3: população de LSIL clássica acompanhada de foco suspeito de alto grau (ASC-H). Ambas devem constar no laudo."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_15_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_15_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_15_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_15_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_15_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_15_CELL_006_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_15_CELL_007_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_15_CELL_008_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_15_CELL_009_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "HG_CAND_TO_ASCH"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_15_CELL_010_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "HG_CAND_TO_ASCH"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_15_CELL_011_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "ASC-H",
+          "cell_role": "HG_CAND_TO_ASCH"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 16,
+      "slide_id": "MOCK_SLIDE_16",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_16.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E4_ALTO_GRAU_HSIL",
+      "title": "HSIL Confirmado por Contagem Populacional Consolidada (11 células >= 10)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "HSIL"
+        ],
+        "clinical_rationale": "Onze células com morfometria clássica de alto grau (N/C > 0.58, solidez <= 0.85, H_rel >= 1.52). Atinge o limiar populacional >= 10 da Regra R5, confirmando HSIL."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_006_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_007_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_008_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_009_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_010_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_011_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_012_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_013_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_014_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_015_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_16_CELL_016_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 17,
+      "slide_id": "MOCK_SLIDE_17",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_17.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E4_ALTO_GRAU_HSIL",
+      "title": "HSIL Confirmado por Célula Inequívoca em Baixa Contagem (Regra R5 Situação 1)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "HSIL"
+        ],
+        "clinical_rationale": "Apenas 2 células de alto grau, porém com estigma morfológico inequívoco (is_unequivocal_high_grade=True, N/C > 0.72, solidez < 0.80). Confirma HSIL diretamente."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_17_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_17_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_17_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_17_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_17_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_17_CELL_006_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_UNEQUIVOCAL"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_17_CELL_007_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_UNEQUIVOCAL"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 18,
+      "slide_id": "MOCK_SLIDE_18",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_18.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E4_ALTO_GRAU_HSIL",
+      "title": "HSIL Suprimindo LSIL e ASC-US Concomitantes (Regra R1/R2)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "HSIL"
+        ],
+        "clinical_rationale": "Presença de ASC-US, LSIL e 10 células de HSIL. Pelas Regras R1 e R2, HSIL domina a linhagem escamosa e suprime as lesões de menor grau."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_006_ASCUS",
+          "expected_stage2_class": "ASC-US",
+          "expected_stage3_class": "ASC-US",
+          "cell_role": "ASC-US"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_007_ASCUS",
+          "expected_stage2_class": "ASC-US",
+          "expected_stage3_class": "ASC-US",
+          "cell_role": "ASC-US"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_008_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_009_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_010_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_011_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_012_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_013_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_014_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_015_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_016_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_017_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_018_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_18_CELL_019_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 19,
+      "slide_id": "MOCK_SLIDE_19",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_19.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E4_ALTO_GRAU_HSIL",
+      "title": "HSIL em Preparo Convencional Hipocelular com Revogação de Insatisfatoriedade",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": true,
+        "bethesda_categories": [
+          "HSIL"
+        ],
+        "clinical_rationale": "Preparo convencional com 3.800 células (< 8.000 exigidos para CPS), porém com 10 células de HSIL. Revoga insatisfatoriedade e confirma HSIL."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_006_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_007_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_008_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_009_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_010_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_011_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_012_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_013_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_014_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_19_CELL_015_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 20,
+      "slide_id": "MOCK_SLIDE_20",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_20.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E4_ALTO_GRAU_HSIL",
+      "title": "HSIL com Características Suspeitas de Invasão (Fundo de Diátese s/ Macronucléolo)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "HSIL com características suspeitas de invasão"
+        ],
+        "clinical_rationale": "Células de alto grau (N/C > 0.58, contorno irregular e hipercromasia) em fundo com diátese tumoral, mas sem macronucléolos nem pleomorfismo em fibra/girino (TBS 2014, Seção 6.1)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_20_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_20_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_20_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_20_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_20_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_20_CELL_006_HSIL_SUSP_INV",
+          "expected_stage2_class": "HSIL com características suspeitas de invasão",
+          "expected_stage3_class": "HSIL com características suspeitas de invasão",
+          "cell_role": "HSIL_SUSPECT_INV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_20_CELL_007_HSIL_SUSP_INV",
+          "expected_stage2_class": "HSIL com características suspeitas de invasão",
+          "expected_stage3_class": "HSIL com características suspeitas de invasão",
+          "cell_role": "HSIL_SUSPECT_INV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_20_CELL_008_HSIL_SUSP_INV",
+          "expected_stage2_class": "HSIL com características suspeitas de invasão",
+          "expected_stage3_class": "HSIL com características suspeitas de invasão",
+          "cell_role": "HSIL_SUSPECT_INV"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 21,
+      "slide_id": "MOCK_SLIDE_21",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_21.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E5_CARCINOMA_EPIDERMOIDE_CEC",
+      "title": "CEC Não-Queratinizante Clássico (Macronucléolos + Diátese Tumoral)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "CEC"
+        ],
+        "clinical_rationale": "Quatro células malignas com alta razão N/C, macronucléolos proeminentes e diátese tumoral de fundo (TBS 2014, Seção 6.2)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_21_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_21_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_21_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_21_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_21_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_21_CELL_006_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_NON_KERAT"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_21_CELL_007_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_NON_KERAT"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_21_CELL_008_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_NON_KERAT"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_21_CELL_009_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_NON_KERAT"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 22,
+      "slide_id": "MOCK_SLIDE_22",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_22.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E5_CARCINOMA_EPIDERMOIDE_CEC",
+      "title": "CEC Queratinizante Clássico (Células em Fibra/Girino com Aspect Ratio >= 2.2)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "CEC"
+        ],
+        "clinical_rationale": "Três células com pleomorfismo bizarro em fibra/girino (is_pleomorphic=True, aspect_ratio >= 2.45) e N/C > 0.50, diagnóstico de CEC queratinizante mesmo sem diátese."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_22_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_22_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_22_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_22_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_22_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_22_CELL_006_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_KERAT"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_22_CELL_007_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_KERAT"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_22_CELL_008_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_KERAT"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 23,
+      "slide_id": "MOCK_SLIDE_23",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_23.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E5_CARCINOMA_EPIDERMOIDE_CEC",
+      "title": "CEC Suprimindo HSIL e LSIL na Mesma Lâmina (Topo da Hierarquia Escamosa)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "CEC"
+        ],
+        "clinical_rationale": "Presença simultânea de LSIL, HSIL inequívoco e CEC. Pelas Regras R1 e R2, o grau máximo invasor (CEC) suprime todas as lesões precursoras intraepiteliais."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_23_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_23_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_23_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_23_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_23_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_23_CELL_006_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_23_CELL_007_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_23_CELL_008_HSIL_CAND",
+          "expected_stage2_class": "HSIL com características suspeitas de invasão",
+          "expected_stage3_class": "HSIL com características suspeitas de invasão",
+          "cell_role": "HSIL_UNEQUIVOCAL"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_23_CELL_009_HSIL_CAND",
+          "expected_stage2_class": "HSIL com características suspeitas de invasão",
+          "expected_stage3_class": "HSIL com características suspeitas de invasão",
+          "cell_role": "HSIL_UNEQUIVOCAL"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_23_CELL_010_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_NON_KERAT"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_23_CELL_011_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_NON_KERAT"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_23_CELL_012_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_NON_KERAT"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 24,
+      "slide_id": "MOCK_SLIDE_24",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_24.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E5_CARCINOMA_EPIDERMOIDE_CEC",
+      "title": "CEC em Lâmina com 88% de Obscurecimento Hemorrágico (Revogação Camada A)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": true,
+        "bethesda_categories": [
+          "CEC"
+        ],
+        "clinical_rationale": "Amostra com sangramento maciço (88% de obscurecimento) e celularidade reduzida, porém com 3 células francas de CEC. Revoga insatisfatoriedade para não omitir câncer invasor."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_24_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_24_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_24_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_24_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_24_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_24_CELL_006_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_NON_KERAT"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_24_CELL_007_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_NON_KERAT"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_24_CELL_008_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_NON_KERAT"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 25,
+      "slide_id": "MOCK_SLIDE_25",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_25.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E5_CARCINOMA_EPIDERMOIDE_CEC",
+      "title": "CEC Misto (Queratinizante + Não-Queratinizante com Diátese)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "CEC"
+        ],
+        "clinical_rationale": "Combinação de células em girino queratinizantes e células com macronucléolo em diátese tumoral, fechando CEC de forma unânime."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_25_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_25_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_25_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_25_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_25_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_25_CELL_006_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_KERAT"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_25_CELL_007_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_KERAT"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_25_CELL_008_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_NON_KERAT"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_25_CELL_009_CEC",
+          "expected_stage2_class": "CEC",
+          "expected_stage3_class": "CEC",
+          "cell_role": "CEC_NON_KERAT"
+        }
+      ],
+      "expected_clusters_ground_truth": []
+    },
+    {
+      "sample_index": 26,
+      "slide_id": "MOCK_SLIDE_26",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_26.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E6_GLANDULAR_E_SINCRONICAS_R4",
+      "title": "AGC Favorecendo Neoplasia Isolado (Cluster 3D com Atipia Marcante)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "AGC favorecendo neoplasia"
+        ],
+        "clinical_rationale": "Células escamosas normais + 3 clusters glandulares convergindo para AGC favorecendo neoplasia (incluindo retenções de segurança R2B_GLAND_ARTIFACT_UNCERTAINTY_DOWNGRADE e R2B_GLAND_AIS_ARTIFACT_UNCERTAINTY_DOWNGRADE)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_26_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_26_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_26_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_26_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_26_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        }
+      ],
+      "expected_clusters_ground_truth": [
+        {
+          "cluster_id": "MOCK_SLIDE_26_CL01_AGC_FN",
+          "expected_category": "AGC favorecendo neoplasia"
+        },
+        {
+          "cluster_id": "MOCK_SLIDE_26_CL02_ADENO_DOWNGRADE_ARTIFACT",
+          "expected_category": "AGC favorecendo neoplasia"
+        },
+        {
+          "cluster_id": "MOCK_SLIDE_26_CL03_AIS_DOWNGRADE_UNCERTAINTY",
+          "expected_category": "AGC favorecendo neoplasia"
+        }
+      ]
+    },
+    {
+      "sample_index": 27,
+      "slide_id": "MOCK_SLIDE_27",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_27.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E6_GLANDULAR_E_SINCRONICAS_R4",
+      "title": "Adenocarcinoma In Situ Endocervical (AIS — Feathering, Mitoses e Alongamento)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "AIS"
+        ],
+        "clinical_rationale": "Cluster glandular com perda de favo de mel, feathering, rosetas, figuras de mitose, corpos apoptóticos e alongamento nuclear 2.15 (>= 1.80), fechando AIS (TBS 2014, Seção 7.4)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_27_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_27_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_27_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_27_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_27_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        }
+      ],
+      "expected_clusters_ground_truth": [
+        {
+          "cluster_id": "MOCK_SLIDE_27_CL01_AIS",
+          "expected_category": "AIS"
+        }
+      ]
+    },
+    {
+      "sample_index": 28,
+      "slide_id": "MOCK_SLIDE_28",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_28.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E6_GLANDULAR_E_SINCRONICAS_R4",
+      "title": "Adenocarcinoma Endocervical Invasor (Macronucléolos + Diátese em Cluster 3D)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "Adenocarcinoma endocervical"
+        ],
+        "clinical_rationale": "Aglomerado glandular 3D com macronucléolos proeminentes, atipia nuclear marcante, diátese tumoral e origem endocervical (TBS 2014, Seção 7.5)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_28_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_28_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_28_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_28_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_28_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        }
+      ],
+      "expected_clusters_ground_truth": [
+        {
+          "cluster_id": "MOCK_SLIDE_28_CL01_ADENO",
+          "expected_category": "Adenocarcinoma endocervical"
+        }
+      ]
+    },
+    {
+      "sample_index": 29,
+      "slide_id": "MOCK_SLIDE_29",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_29.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E6_GLANDULAR_E_SINCRONICAS_R4",
+      "title": "Lesão Mista Sincrônica: LSIL + AGC Endocervical (Regra R4)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "LSIL",
+          "AGC (origem endocervical)"
+        ],
+        "clinical_rationale": "Pela Regra R4 (Independência entre Linhagens), a presença de coilócitos escamosos (LSIL) e de aglomerado glandular atípico endocervical emite ambos no laudo."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_29_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_29_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_29_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_29_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_29_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_29_CELL_006_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_29_CELL_007_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_29_CELL_008_LSIL",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "LSIL",
+          "cell_role": "LSIL_HPV"
+        }
+      ],
+      "expected_clusters_ground_truth": [
+        {
+          "cluster_id": "MOCK_SLIDE_29_CL01_AGC_ENDO",
+          "expected_category": "AGC (origem endocervical)"
+        }
+      ]
+    },
+    {
+      "sample_index": 30,
+      "slide_id": "MOCK_SLIDE_30",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_30.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E6_GLANDULAR_E_SINCRONICAS_R4",
+      "title": "Lesão Mista Sincrônica de Alto Grau: HSIL + AIS (Regra R4 Duplo Alto Grau)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "HSIL",
+          "AIS"
+        ],
+        "clinical_rationale": "Coexistência sincrônica clássica de lesão intraepitelial escamosa de alto grau (10 células HSIL) e Adenocarcinoma in situ endocervical (AIS). Preserva ambos pela Regra R4."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_006_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_007_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_008_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_009_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_010_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_011_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_012_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_013_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_014_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_30_CELL_015_HSIL_CAND",
+          "expected_stage2_class": "HSIL",
+          "expected_stage3_class": "HSIL",
+          "cell_role": "HSIL_CONFIRMED"
+        }
+      ],
+      "expected_clusters_ground_truth": [
+        {
+          "cluster_id": "MOCK_SLIDE_30_CL01_AIS",
+          "expected_category": "AIS"
+        }
+      ]
+    },
+    {
+      "sample_index": 31,
+      "slide_id": "MOCK_SLIDE_31",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_31.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E7_COMPLETUDE_TAXONOMICA_RARA",
+      "title": "AGC NOS + Rebaixamento de LSIL s/ HPV Limítrofe p/ ASC-US (R5) + Preparo Não Especificado",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "ASC-US",
+          "AGC (sem outra especificação / NOS)"
+        ],
+        "clinical_rationale": "Cobre 3 casos normativos simultâneos: preparo não especificado (R_STAGE0_SPECIMEN_TYPE_UNSPECIFIED), rebaixamento de candidata a LSIL sem coilocitose e com grau fuzzy mu_area < 0.55 para ASC-US (R5_LOW_GRADE_DOWNGRADE_ASCUS) e cluster AGC sem origem especificada (R2B_GLAND_AGC_NOS)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_31_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_31_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_31_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_31_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_31_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_31_CELL_006_LSIL_DOWNGRADE_ASCUS",
+          "expected_stage2_class": "LSIL",
+          "expected_stage3_class": "ASC-US",
+          "cell_role": "LSIL_BORDERLINE_DOWNGRADE"
+        }
+      ],
+      "expected_clusters_ground_truth": [
+        {
+          "cluster_id": "MOCK_SLIDE_31_CL01_AGC_NOS",
+          "expected_category": "AGC (sem outra especificação / NOS)"
+        }
+      ]
+    },
+    {
+      "sample_index": 32,
+      "slide_id": "MOCK_SLIDE_32",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_32.json",
+      "split": "DEV_CALIBRATION",
+      "stratum": "E7_COMPLETUDE_TAXONOMICA_RARA",
+      "title": "AGC de Origem Endometrial (Cluster + Endometriais Atípicas) + Células Glandulares Pós-Histerectomia",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "AGC (origem endometrial)"
+        ],
+        "clinical_rationale": "Cobre AGC de origem endometrial por cluster (R2B_GLAND_AGC_ENDOMETRIAL) e por células endometriais atípicas (R2B_GLAND_AGC_ENDOMETRIAL_ATYPICAL), além do qualificador obrigatório de células glandulares pós-histerectomia (R_POST_HYSTERECTOMY_GLANDULAR_CELLS)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_32_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_32_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_32_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_32_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_32_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        }
+      ],
+      "expected_clusters_ground_truth": [
+        {
+          "cluster_id": "MOCK_SLIDE_32_CL01_AGC_ENDOMETRIAL",
+          "expected_category": "AGC (origem endometrial)"
+        }
+      ]
+    },
+    {
+      "sample_index": 33,
+      "slide_id": "MOCK_SLIDE_33",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_33.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E7_COMPLETUDE_TAXONOMICA_RARA",
+      "title": "Coexistência de Adenocarcinoma Endometrial e Extrauterino + Endometriais Fisiológicas na Menstruação",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "Adenocarcinoma endometrial",
+          "Adenocarcinoma extrauterino"
+        ],
+        "clinical_rationale": "Preservação simultânea de origens anatômicas distintas de mesmo nível/especificidade (Adenocarcinoma endometrial + extrauterino) e regra de células endometriais benignas fisiológicas durante fase menstrual em mulher >= 45 anos (R_ENDOMETRIAL_CELLS_MENSTRUAL_PHYSIOLOGICAL)."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_33_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_33_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_33_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_33_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_33_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        }
+      ],
+      "expected_clusters_ground_truth": [
+        {
+          "cluster_id": "MOCK_SLIDE_33_CL01_ADENO_ENDOMETRIAL",
+          "expected_category": "Adenocarcinoma endometrial"
+        },
+        {
+          "cluster_id": "MOCK_SLIDE_33_CL02_ADENO_EXTRAUTERINE",
+          "expected_category": "Adenocarcinoma extrauterino"
+        }
+      ]
+    },
+    {
+      "sample_index": 34,
+      "slide_id": "MOCK_SLIDE_34",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_34.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E7_COMPLETUDE_TAXONOMICA_RARA",
+      "title": "Adenocarcinoma Invasor Genérico + Outras Neoplasias Malignas Não-Epiteliais (Regra R4)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "Adenocarcinoma",
+          "Outras neoplasias malignas"
+        ],
+        "clinical_rationale": "Cobre a categoria Adenocarcinoma genérico e a categoria Outras neoplasias malignas não-epiteliais (R4_OTHER_MALIGNANT_NEOPLASMS, TBS 2014 Seção 5.4.3) coexistindo pela Regra R4."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_34_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_34_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_34_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_34_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_34_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        }
+      ],
+      "expected_clusters_ground_truth": [
+        {
+          "cluster_id": "MOCK_SLIDE_34_CL01_ADENO_GENERIC",
+          "expected_category": "Adenocarcinoma"
+        }
+      ]
+    },
+    {
+      "sample_index": 35,
+      "slide_id": "MOCK_SLIDE_35",
+      "file_path": "data/mocked_jsons/MOCK_SLIDE_35.json",
+      "split": "TEST_HOLDOUT",
+      "stratum": "E7_COMPLETUDE_TAXONOMICA_RARA",
+      "title": "Adenocarcinoma NOS + Células Endometriais Benignas Fisiológicas em Fase Menstrual (>= 45 anos)",
+      "expected_slide_ground_truth": {
+        "adequacy_status": "SATISFATÓRIA PARA AVALIAÇÃO",
+        "revocation_applied": false,
+        "bethesda_categories": [
+          "Adenocarcinoma (sem outra especificação / NOS)"
+        ],
+        "clinical_rationale": "Cobre a subcategoria formal Adenocarcinoma (sem outra especificação / NOS) com nível de especificidade intermediário (2) na resolução determinística glandular."
+      },
+      "expected_cells_ground_truth": [
+        {
+          "instance_id": "MOCK_SLIDE_35_CELL_001_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_35_CELL_002_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_35_CELL_003_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_35_CELL_004_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        },
+        {
+          "instance_id": "MOCK_SLIDE_35_CELL_005_REF_NILM",
+          "expected_stage2_class": "NILM",
+          "expected_stage3_class": "NILM",
+          "cell_role": "reference_intermediate_nilm"
+        }
+      ],
+      "expected_clusters_ground_truth": [
+        {
+          "cluster_id": "MOCK_SLIDE_35_CL01_ADENO_NOS",
+          "expected_category": "Adenocarcinoma (sem outra especificação / NOS)"
+        }
+      ]
+    }
+  ]
+}

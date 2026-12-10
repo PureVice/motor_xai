@@ -22,16 +22,18 @@ Este guia mostra, de forma prática, como instalar o ambiente, preparar os dados
 
 ## 1. Instalação e Ambiente
 
-O módulo requer **Python 3.10+**. Instale todas as dependências na raiz do repositório:
+O módulo fica no diretório `segmentation_pipeline/` do repositório unificado (lado a lado com `../engine_pipeline/`, mantendo desacoplamento total sem `import` obrigatório entre os dois pipelines — a integração ocorre apenas via contrato JSON `SlideInputData`).
+
+Requer **Python 3.10+**. Instale todas as dependências dentro de `segmentation_pipeline/`:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Principais bibliotecas utilizadas por `extract.py`: `numpy`, `scipy`, `scikit-image`, `scikit-learn`, `Pillow`, `matplotlib` e `plotly` (somente para `plot_interactive`).
+Principais bibliotecas utilizadas por `extract.py` e `calibration.py`: `numpy`, `scipy`, `scikit-image`, `scikit-learn`, `Pillow`, `matplotlib` e `plotly` (somente para `plot_interactive`).
 
 > [!TIP]
-> **Console do Windows (PowerShell):** antes de rodar os scripts de CLI que imprimem acentos e símbolos (`µm²`, `ρ`), configure a codificação do terminal:
+> **Console do Windows (PowerShell 5.1):** antes de rodar os scripts de CLI que imprimem acentos e símbolos (`µm²`, `ρ`), configure a codificação do terminal e use `;` em vez de `&&`:
 > ```powershell
 > $env:PYTHONIOENCODING="utf-8"
 > ```
@@ -276,11 +278,13 @@ python scripts/visualizar_interativo.py --dataset sample --image 0f9de371 --no-s
 
 ## 6. Exportação do Contrato JSON (`SlideInputData`)
 
-O módulo serializa as métricas celulares ($M_1$–$M_8$, $D_1$–$D_{10}$) e de patch ($P_1$–$P_{10}$) no schema JSON `SlideInputData`, pronto para ser consumido por módulos downstream (como o motor de regras `motor_xai`).
+O módulo serializa as métricas celulares ($M_1$–$M_8$, $D_1$–$D_{10}$, incluindo `cv_od`) e de patch ($P_1$–$P_{10}$) no schema JSON `SlideInputData`, pronto para ser consumido por módulos downstream (como o motor de regras em `../engine_pipeline/`, sem `import` obrigatório entre os pipelines).
 
 ### 6.1 Patch único
 
 ```python
+from extract import validate_slide_input_payload
+
 payload = patch.to_json(
     save_path="out/lamina_01_patch.json",
     i0=patch.estimate_i0(),
@@ -288,14 +292,18 @@ payload = patch.to_json(
     patch_id="PATCH_01",
     specimen_type="CONVENTIONAL",
 )
+
+# Validação local do contrato JSON (sem exigir engine_pipeline)
+erros = validate_slide_input_payload(payload)
+assert erros == [], erros
 ```
 
-### 6.2 Lâmina inteira (múltiplos patches)
+### 6.2 Lâmina inteira (múltiplos patches) e Handshake WSI (`P0.2`)
 
 Para combinar vários objetos `Patch` de uma mesma lâmina em um único payload JSON (unificando `cells`, `clusters`, média de `obscuration_percentage` e `has_tumor_diathesis` por disjunção lógica):
 
 ```python
-from extract import Patch, patches_to_json
+from extract import Patch, patches_to_json, validate_slide_input_payload
 
 patches = [
     Patch("p1.png", "p1.txt", coords=(0, 0), mpp=0.228),
@@ -308,6 +316,12 @@ slide_payload = patches_to_json(
     slide_id="WSI_SLIDE_01",
     calibrate=True,  # opcional (padrão False): calibra I0 e célula média na WSI em 2 passadas
 )
+
+# Com calibrate=True, o payload inclui automaticamente o handshake WSI:
+# calibration_source="external_wsi", measurement_unit ("um2"/"px2"),
+# rule_profile="upstream_calibrated", microns_per_pixel (se mpp > 0),
+# reference_a_um2, reference_od, reference_entropy, reference_cells_count, calibration_qc_flags
+assert validate_slide_input_payload(slide_payload) == []
 ```
 
 ### 6.3 Calibração explícita em nível de WSI (`calibration.py` — opcional)
@@ -316,9 +330,9 @@ Para inspecionar, persistir em JSON ou reutilizar a calibração da lâmina (e o
 
 ```python
 from calibration import LabPrior, SlideCalibrator, SlideCalibration
-from extract import Patch
+from extract import Patch, validate_slide_input_payload
 
-# Passada 1: acumula vidro limpo (I0 hierárquico) e intermediárias normais da WSI
+# Passada 1: acumula vidro limpo (I0 hierárquico + flat-field) e intermediárias normais da WSI
 calibrator = SlideCalibrator(
     i0_mode="auto",              # "auto" (Empirical Bayes), "slide" (exposição fixa) ou "patch"
     specimen_type="CONVENTIONAL",
@@ -327,29 +341,34 @@ cal = calibrator.fit(patches, slide_id="WSI_SLIDE_01")
 cal.save("out/wsi_slide_01_calibration.json")
 print("I0 lâmina:", cal.i0_slide, "| A_ref:", cal.a_ref, "| OD_ref:", cal.od_ref, "| QC ESACP:", cal.esacp_qc)
 
-# Passada 2: extrai qualquer patch da lâmina usando a calibração
+# Passada 2: extrai qualquer patch da lâmina usando a calibração (emite handshake WSI no JSON)
 cells, orphans, cyto_rows, nuc_rows = patches[0].collect(calibration=cal)
 payload_patch = patches[0].to_json(calibration=cal)
+assert payload_patch["calibration_source"] == "external_wsi"
+assert validate_slide_input_payload(payload_patch) == []
 ```
 
 > [!NOTE]
-> `extract.py` também expõe os wrappers opcionais `patch.evaluate_bethesda(...)` e `run_motor_xai(...)` para conveniência quando o diretório externo `motor_xai/` está presente no ambiente. A manutenção e a lógica de inferência do motor não fazem parte deste módulo.
+> `extract.py` também expõe a ponte **opcional** `resolve_motor_xai_dir()`, `patch.evaluate_bethesda(..., engine_dir=...)` e `run_motor_xai(..., engine_dir=...)` para conveniência quando o diretório irmão `../engine_pipeline/` (ou o caminho definido em `ENGINE_PIPELINE_DIR`) está presente no ambiente. Para forçar o modo estritamente *standalone*, defina `ENGINE_PIPELINE_DIR=""`. A manutenção e a lógica de inferência do motor pertencem exclusivamente a `../engine_pipeline/`.
 
 ---
 
 ## 7. Scripts Utilitários (CLI)
 
-Todos os scripts abaixo devem ser executados a partir da raiz do projeto:
+Todos os scripts abaixo devem ser executados a partir de `segmentation_pipeline/` (com `$env:PYTHONIOENCODING="utf-8"` no PowerShell 5.1):
 
 | Script | Finalidade | Exemplos de execução |
 |---|---|---|
-| `tests/test_synthetic_extract.py` | Valida analiticamente entropia ($M_4$), Beer-Lambert ($M_3$/`cv_od`/$D_8$), halo ($D_7$), alerta `mpp=0`, `intensity_channel` e $M_6$ ponderado | `python tests/test_synthetic_extract.py` |
-| `tests/test_extract_cric.py` | Executa as baterias determinísticas `T1`–`T5` no dataset CRIC Cervix e grava CSVs, `resumo.json`, `relatorio.txt` e JSONs individuais | `python tests/test_extract_cric.py` (40 imgs, `mpp=0.228`)<br>`python tests/test_extract_cric.py --all` (400 imgs)<br>`python tests/test_extract_cric.py --n-images 30 --mpp 0 --out pasta` |
+| `tests/test_synthetic_extract.py` | 4 blocos sintéticos: entropia ($M_4$), Beer-Lambert ($M_3$/`cv_od`/$D_8$), halo ($D_7$), alerta `mpp=0`, `intensity_channel` e $M_6$ ponderado | `python tests/test_synthetic_extract.py` |
+| `tests/test_calibration.py` | 7 blocos sintéticos: vidro limpo, $I_0$ hierárquico, célula média/resgate HSIL, entropia normalizada e clamp OD (Fase 2A), blindagem `mpp=0` e P9/P10, *flat-field* + *black-level* (Fase 2B), handshake WSI `P0.2` + coerência de orientação em `has_palisading` (`P0.3`) + `cv_od` (`P1.5`) | `python tests/test_calibration.py` |
+| `tests/test_extract_cric.py` | Executa as baterias determinísticas `T1`–`T5` no dataset CRIC Cervix e grava CSVs, `resumo.json`, `relatorio.txt` e JSONs individuais (requer `cric-export/`) | `python tests/test_extract_cric.py` (40 imgs, `mpp=0.228`)<br>`python tests/test_extract_cric.py --all` (400 imgs)<br>`python tests/test_extract_cric.py --n-images 30 --mpp 0 --out pasta` |
 | `scripts/export_jsons.py` | Exporta apenas os JSONs `SlideInputData` do CRIC sem rodar as estatísticas da suíte de validação | `python scripts/export_jsons.py --mpp 0.228 --out jsons_exportados`<br>`python scripts/export_jsons.py --n-images 40`<br>`python scripts/export_jsons.py --images 008df697.png` |
 | `scripts/generate_boxplots.py` | Gera os boxplots individuais e o painel `boxplots_painel.png` a partir de um `nucleos.csv` (padrão: `resultados_testes/completo_mpp0228`) | `python scripts/generate_boxplots.py`<br>`python scripts/generate_boxplots.py --run resultados_testes/sanidade_40_mpp0228` |
 | `scripts/visualizar_interativo.py` | Visualizador interativo em Plotly para CRIC e amostra YOLO | `python scripts/visualizar_interativo.py --dataset cric --image 008df697` |
 | `scripts/comparar_bethesda.py` | Compara medianas/médias e percentuais de `nucleos.csv` com referências citopatológicas Bethesda (padrão: `completo_mpp0228`; suporta `--out` em UTF-8) | `python scripts/comparar_bethesda.py`<br>`python scripts/comparar_bethesda.py --out relatorio.txt` |
 | `scripts/avaliar_canais_e_parametros.py` | Avalia canais (`red`/`green`/`blue`/`gray`), `histogram` vs `glcm` e raios do halo (1–5 µm) nas 40 imagens estratificadas (suporta `--out` em UTF-8) | `python scripts/avaliar_canais_e_parametros.py --mpp 0.228` |
+| `scripts/avaliar_calibracao_wsi.py` | Avalia a calibração WSI (`calibration.py`) vs. extrator legado nas 400 imagens do CRIC e cenários S0–S3 | `python scripts/avaliar_calibracao_wsi.py` |
+| `scripts/avaliar_novo_motor_xai.py` | Benchmark de integração lado a lado contra `../engine_pipeline/` no CRIC (requer `cric-export/` e `../engine_pipeline/`) | `python scripts/avaliar_novo_motor_xai.py` |
 
 ---
 
@@ -363,3 +382,4 @@ Todos os scripts abaixo devem ser executados a partir da raiz do projeto:
 | Citoplasma aparece em `cyto_rows`, mas não aparece no JSON de `to_json()` | Citoplasmas com `n_nuc == 0` (sem nenhum núcleo atribuído) são incluídos em `collect()`, mas omitidos em `to_json()` | Comportamento esperado do contrato `SlideInputData` (cada `CellInstance` representa uma célula nucleada ou um núcleo órfão). |
 | `halo` retorna `NaN` em células muito pequenas (ex.: HSIL com `mpp=0.228`) | O anel de dilatação (`r = 3 µm ≈ 13 px`) cobre todo o citoplasma restante, deixando a máscara do citoplasma periférico vazia | Comportamento esperado: não há citoplasma periférico suficiente para contrastar com o anel. Em `to_json()`, `perinuclear_halo_ratio` fica `None` e `has_perinuclear_halo` fica `False`. |
 | `ValueError: unknown quality checks` ou `unknown intensity_channel` | Nome de flag ou canal digitado fora dos valores permitidos | Use apenas flags em `{'border', 'overlap', 'assignment'}` e canais em `{'red', 'green', 'blue', 'gray'}`. |
+| `FileNotFoundError` ao chamar `run_motor_xai` ou `evaluate_bethesda` | Diretório irmão `../engine_pipeline/` não encontrado (ou `ENGINE_PIPELINE_DIR=""` ativo) | Para usar o módulo sem motor, gere e valide o JSON via `to_json()` / `patches_to_json()` + `validate_slide_input_payload()`. Se quiser acionar o motor, passe `engine_dir="/caminho/para/engine_pipeline"` ou defina `ENGINE_PIPELINE_DIR`. |

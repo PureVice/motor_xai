@@ -1,0 +1,362 @@
+{
+  "slide_id": "MOCK_SLIDE_15",
+  "specimen_type": "Citologia em Meio Líquido (CML)",
+  "adequacy": {
+    "status": "SATISFATÓRIA PARA AVALIAÇÃO",
+    "reasons": [],
+    "transformation_zone_represented": true,
+    "transformation_zone_note": "Componente da zona de transformação (endocervical/metaplásica) PRESENTE (contagem: 19 células bem preservadas, limiar >= 10).",
+    "partial_obscuration_note": null,
+    "revocation_applied": false,
+    "revocation_qualifying_note": null
+  },
+  "general_categorization": "Anormalidade em células epiteliais: ver Interpretação/Resultado",
+  "interpretation": {
+    "bethesda_categories": [
+      "LSIL",
+      "ASC-H"
+    ],
+    "squamous_findings": [
+      "LSIL",
+      "ASC-H"
+    ],
+    "glandular_findings": [],
+    "other_malignant_findings": [],
+    "organisms_detected": [],
+    "reactive_changes": [],
+    "endometrial_cells_finding": null,
+    "post_hysterectomy_glandular_finding": null,
+    "inca_classification": [
+      "Lesão intraepitelial escamosa de baixo grau (LSIL / NIC 1)",
+      "Células escamosas atípicas de significado indeterminado, não se podendo excluir lesão de alto grau (ASC-H)"
+    ],
+    "summary_narrative": "Laudo Citopatológico Estruturado: Categoria(s) Bethesda: LSIL, ASC-H. Correspondência Nomenclatura Brasileira (INCA): Lesão intraepitelial escamosa de baixo grau (LSIL / NIC 1); Células escamosas atípicas de significado indeterminado, não se podendo excluir lesão de alto grau (ASC-H)."
+  },
+  "ancillary_testing_and_automated_review": {
+    "ancillary_tests": null,
+    "automated_review": "Exame triado por Sistema de IA Híbrido Confiável (XAI - Grupo 1 / Grupo 2). Classificação morfológica enquadrada pelo Motor de Regras Determinístico Bethesda v2.2.0 com calibração interna intra-lâmina."
+  },
+  "educational_notes": {
+    "organisms_detected": [],
+    "reactive_changes": [],
+    "differential_diagnosis_warnings": [
+      "Alterações morfológicas características de efeito citopático por HPV identificadas: coilocitose nítida associada a bi/multinucleação em células escamosas maduras (compatível com LSIL)."
+    ]
+  },
+  "audit_log": {
+    "slide_id": "MOCK_SLIDE_15",
+    "calibration": {
+      "reference_cells_count": 5,
+      "median_nuclear_area_um2": 35.69,
+      "median_optical_density": 1.01,
+      "median_chromatin_entropy": 2.43,
+      "is_fallback_used": false,
+      "calibration_unit": "um2",
+      "calibration_method": "strict_internal_intermediate_reference",
+      "qc_flags": []
+    },
+    "rules_fired_count": 12,
+    "rules_fired": [
+      {
+        "rule_id": "R_STAGE0_MORPHOMETRY_INGESTION",
+        "stage": 0,
+        "rule_name": "Ingestão do Pacote Morfométrico Papanicolau",
+        "variable_name": "slide_id, cells_count, clusters_count, specimen_type",
+        "measured_value": {
+          "slide_id": "MOCK_SLIDE_15",
+          "specimen_type": "LIQUID_BASED",
+          "cells_count": 11,
+          "clusters_count": 0,
+          "calibration_source": null,
+          "measurement_unit": null,
+          "rule_profile": null,
+          "calibration_qc_flags": []
+        },
+        "operator": "VALIDATE",
+        "threshold_value": "Subconjunto Mínimo de Morfometria",
+        "target_level": "SLIDE",
+        "target_id": "MOCK_SLIDE_15",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Pacote da lâmina 'MOCK_SLIDE_15' validado com sucesso. Preparo: Citologia em Meio Líquido (CML); 11 células e 0 aglomerados recebidos."
+      },
+      {
+        "rule_id": "R_STAGE1_CALIBRATION",
+        "stage": 1,
+        "rule_name": "Calibração Intra-Lâmina por Referência Interna Estrita",
+        "variable_name": "A_ref, OD_ref, E_ref",
+        "measured_value": {
+          "ref_cells_count": 5,
+          "median_nuclear_area_A_ref": 35.69,
+          "median_optical_density_OD_ref": 1.01,
+          "median_chromatin_entropy_E_ref": 2.43,
+          "fallback_applied": false,
+          "calibration_unit": "um2",
+          "calibration_method": "strict_internal_intermediate_reference",
+          "qc_flags": []
+        },
+        "operator": "MEDIAN",
+        "threshold_value": {
+          "expected_area_um2": 34.0,
+          "min_reference_cells_count": 5
+        },
+        "target_level": "SLIDE",
+        "target_id": "MOCK_SLIDE_15",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Calibração interna realizada com 5 células escamosas intermediárias normais (método=strict_internal_intermediate_reference, fallback=False). A_ref=35.69 µm², OD_ref=1.01, E_ref=2.43. Todas as métricas primitivas M1–M8 e derivadas D1–D10 foram calculadas e normalizadas."
+      },
+      {
+        "rule_id": "R2A_EPID_LSIL",
+        "stage": 2,
+        "rule_name": "Morfometria de Lesão de Baixo Grau (LSIL - TBS 2014 / Regra R2)",
+        "variable_name": "A_rel, N/C, citoplasma maduro, halo, multinucleação",
+        "measured_value": {
+          "A_rel": 3.55,
+          "nc_ratio": 0.306,
+          "area_cell_Ac": 827.91,
+          "num_nuclei_nn": 2,
+          "has_perinuclear_halo": true,
+          "has_classic_hpv_cytopathy": true,
+          "H_rel": 1.45,
+          "mu_area_lsil_D9": 0.7978
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "A_rel_min": 3.0,
+          "nc_max": 0.5
+        },
+        "target_level": "INSTANCE",
+        "target_id": "MOCK_SLIDE_15_CELL_006_LSIL",
+        "patch_id": "MOCK_SLIDE_15_P02",
+        "bbox": {
+          "ymin": 100.0,
+          "xmin": 820.0,
+          "ymax": 160.0,
+          "xmax": 880.0
+        },
+        "description": "Célula escamosa madura (Ac=827.91 µm²) com aumento nuclear marcante (A_rel=3.55x > 3.0x), razão N/C moderada (0.306), coilocitose=True, multinucleação=True (efeito citopático clássico HPV=True), compatível com candidata a LSIL."
+      },
+      {
+        "rule_id": "R2A_EPID_LSIL",
+        "stage": 2,
+        "rule_name": "Morfometria de Lesão de Baixo Grau (LSIL - TBS 2014 / Regra R2)",
+        "variable_name": "A_rel, N/C, citoplasma maduro, halo, multinucleação",
+        "measured_value": {
+          "A_rel": 3.87,
+          "nc_ratio": 0.216,
+          "area_cell_Ac": 639.21,
+          "num_nuclei_nn": 1,
+          "has_perinuclear_halo": true,
+          "has_classic_hpv_cytopathy": true,
+          "H_rel": 1.44,
+          "mu_area_lsil_D9": 0.8978
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "A_rel_min": 3.0,
+          "nc_max": 0.5
+        },
+        "target_level": "INSTANCE",
+        "target_id": "MOCK_SLIDE_15_CELL_007_LSIL",
+        "patch_id": "MOCK_SLIDE_15_P02",
+        "bbox": {
+          "ymin": 100.0,
+          "xmin": 940.0,
+          "ymax": 160.0,
+          "xmax": 1000.0
+        },
+        "description": "Célula escamosa madura (Ac=639.21 µm²) com aumento nuclear marcante (A_rel=3.87x > 3.0x), razão N/C moderada (0.216), coilocitose=True, multinucleação=False (efeito citopático clássico HPV=True), compatível com candidata a LSIL."
+      },
+      {
+        "rule_id": "R2A_EPID_LSIL",
+        "stage": 2,
+        "rule_name": "Morfometria de Lesão de Baixo Grau (LSIL - TBS 2014 / Regra R2)",
+        "variable_name": "A_rel, N/C, citoplasma maduro, halo, multinucleação",
+        "measured_value": {
+          "A_rel": 3.97,
+          "nc_ratio": 0.335,
+          "area_cell_Ac": 423.22,
+          "num_nuclei_nn": 1,
+          "has_perinuclear_halo": true,
+          "has_classic_hpv_cytopathy": true,
+          "H_rel": 1.48,
+          "mu_area_lsil_D9": 0.9193
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "A_rel_min": 3.0,
+          "nc_max": 0.5
+        },
+        "target_level": "INSTANCE",
+        "target_id": "MOCK_SLIDE_15_CELL_008_LSIL",
+        "patch_id": "MOCK_SLIDE_15_P02",
+        "bbox": {
+          "ymin": 100.0,
+          "xmin": 1060.0,
+          "ymax": 160.0,
+          "xmax": 1120.0
+        },
+        "description": "Célula escamosa madura (Ac=423.22 µm²) com aumento nuclear marcante (A_rel=3.97x > 3.0x), razão N/C moderada (0.335), coilocitose=True, multinucleação=False (efeito citopático clássico HPV=True), compatível com candidata a LSIL."
+      },
+      {
+        "rule_id": "R2A_BASAL_HIGH_GRADE",
+        "stage": 2,
+        "rule_name": "Morfometria do Eixo Basal/Alto Grau (Candidata HSIL/ASC-H)",
+        "variable_name": "N/C, Sn, Ic, is_unequivocal",
+        "measured_value": {
+          "nc_ratio": 0.707,
+          "irregularity_contour_Ic": 0.164,
+          "solidity_Sn": 0.836,
+          "A_rel": 2.02,
+          "iod_D8": 110.99,
+          "mu_nc_high_D9": 0.9301,
+          "is_unequivocal": false
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "nc_min": 0.5,
+          "solidity_max": 0.88
+        },
+        "target_level": "INSTANCE",
+        "target_id": "MOCK_SLIDE_15_CELL_009_HSIL_CAND",
+        "patch_id": "MOCK_SLIDE_15_P03",
+        "bbox": {
+          "ymin": 100.0,
+          "xmin": 1180.0,
+          "ymax": 136.0,
+          "xmax": 1216.0
+        },
+        "description": "Célula com características morfométricas de alto grau: razão N/C=0.707, irregularidade Ic=0.164, suporte fuzzy D9=0.9301 (inequívoca=False). Submetida à consolidação da Regra R5 no Estágio 3."
+      },
+      {
+        "rule_id": "R2A_BASAL_HIGH_GRADE",
+        "stage": 2,
+        "rule_name": "Morfometria do Eixo Basal/Alto Grau (Candidata HSIL/ASC-H)",
+        "variable_name": "N/C, Sn, Ic, is_unequivocal",
+        "measured_value": {
+          "nc_ratio": 0.688,
+          "irregularity_contour_Ic": 0.2,
+          "solidity_Sn": 0.8,
+          "A_rel": 2.0,
+          "iod_D8": 123.66,
+          "mu_nc_high_D9": 0.9129,
+          "is_unequivocal": false
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "nc_min": 0.5,
+          "solidity_max": 0.88
+        },
+        "target_level": "INSTANCE",
+        "target_id": "MOCK_SLIDE_15_CELL_010_HSIL_CAND",
+        "patch_id": "MOCK_SLIDE_15_P03",
+        "bbox": {
+          "ymin": 220.0,
+          "xmin": 100.0,
+          "ymax": 256.0,
+          "xmax": 136.0
+        },
+        "description": "Célula com características morfométricas de alto grau: razão N/C=0.688, irregularidade Ic=0.2, suporte fuzzy D9=0.9129 (inequívoca=False). Submetida à consolidação da Regra R5 no Estágio 3."
+      },
+      {
+        "rule_id": "R2A_BASAL_HIGH_GRADE",
+        "stage": 2,
+        "rule_name": "Morfometria do Eixo Basal/Alto Grau (Candidata HSIL/ASC-H)",
+        "variable_name": "N/C, Sn, Ic, is_unequivocal",
+        "measured_value": {
+          "nc_ratio": 0.718,
+          "irregularity_contour_Ic": 0.208,
+          "solidity_Sn": 0.791,
+          "A_rel": 1.65,
+          "iod_D8": 94.95,
+          "mu_nc_high_D9": 0.9385,
+          "is_unequivocal": false
+        },
+        "operator": "AND",
+        "threshold_value": {
+          "nc_min": 0.5,
+          "solidity_max": 0.88
+        },
+        "target_level": "INSTANCE",
+        "target_id": "MOCK_SLIDE_15_CELL_011_HSIL_CAND",
+        "patch_id": "MOCK_SLIDE_15_P03",
+        "bbox": {
+          "ymin": 220.0,
+          "xmin": 220.0,
+          "ymax": 256.0,
+          "xmax": 256.0
+        },
+        "description": "Célula com características morfométricas de alto grau: razão N/C=0.718, irregularidade Ic=0.208, suporte fuzzy D9=0.9385 (inequívoca=False). Submetida à consolidação da Regra R5 no Estágio 3."
+      },
+      {
+        "rule_id": "R5_HIGH_GRADE_DOWNGRADE_ASCH",
+        "stage": 3,
+        "rule_name": "Regra R5: Rebaixamento Determinístico para ASC-H por Incerteza Quantitativa/Qualitativa",
+        "variable_name": "contagem_celular_alto_grau, count_unequivocal",
+        "measured_value": {
+          "count_high_grade": 3,
+          "count_unequivocal": 0,
+          "count_asch_qualitative": 0
+        },
+        "operator": "<",
+        "threshold_value": 10,
+        "target_level": "SLIDE",
+        "target_id": "MOCK_SLIDE_15",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Detectadas 3 célula(s) com alterações sugestivas de alto grau, justificando o enquadramento em ASC-H por insuficiência quantitativa (< 10 células) e incerteza qualitativa/morfológica (Bethesda TBS 2014, Seção 6.1 e Regra R5)."
+      },
+      {
+        "rule_id": "R3_EXCEPTION_LSIL_ASCH",
+        "stage": 4,
+        "rule_name": "Regra R3: Exceção Legítima de Coexistência LSIL + ASC-H",
+        "variable_name": "linhagem_escamosa_coexistencia",
+        "measured_value": [
+          "LSIL",
+          "ASC-H"
+        ],
+        "operator": "AND",
+        "threshold_value": "LSIL ativo E ASC-H ativo E HSIL+ inativo",
+        "target_level": "SLIDE",
+        "target_id": "MOCK_SLIDE_15",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Exceção legítima à regra de exclusão (R3 ativada): a lâmina apresenta população de LSIL clássica acompanhada de subpopulação minoritária suspeita de alto grau (ASC-H). Ambos os diagnósticos são formalmente preservados no laudo (Bethesda 2014, Apêndice A.4)."
+      },
+      {
+        "rule_id": "STAGE5_TRANSFORMATION_ZONE_ASSESSMENT",
+        "stage": 5,
+        "rule_name": "Avaliação do Componente da Zona de Transformação (JEC)",
+        "variable_name": "transformation_zone_cells_count",
+        "measured_value": 19,
+        "operator": ">=",
+        "threshold_value": 10,
+        "target_level": "SLIDE",
+        "target_id": "MOCK_SLIDE_15",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Componente da zona de transformação (endocervical/metaplásica) PRESENTE (contagem: 19 células bem preservadas, limiar >= 10)."
+      },
+      {
+        "rule_id": "STAGE6_INCA_MAPPING",
+        "stage": 6,
+        "rule_name": "Mapeamento para Nomenclatura Brasileira (INCA)",
+        "variable_name": "bethesda_categories",
+        "measured_value": [
+          "LSIL",
+          "ASC-H"
+        ],
+        "operator": "MAP",
+        "threshold_value": "INCA 2012 / Tabela 10",
+        "target_level": "SLIDE",
+        "target_id": "MOCK_SLIDE_15",
+        "patch_id": null,
+        "bbox": null,
+        "description": "Categorias e qualificadores traduzidos para o padrão brasileiro: ['Lesão intraepitelial escamosa de baixo grau (LSIL / NIC 1)', 'Células escamosas atípicas de significado indeterminado, não se podendo excluir lesão de alto grau (ASC-H)']."
+      }
+    ],
+    "execution_timestamp": "2026-12-04T04:17:00.827190",
+    "engine_version": "2.2.0"
+  }
+}

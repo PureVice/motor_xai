@@ -1,0 +1,22 @@
+================================================================================
+ÍNDICE DE AUDITORIA E CONSOLIDAÇÃO — motor_xai (2026-12-16)
+================================================================================
+
+Este diretório centraliza a auditoria técnica dividida em 3 documentos focados
+exclusivamente em consolidar o que já existe (sem novas features):
+
+1. Motor Determinístico (Código e Regras Bethesda):
+   -> docs_agente/auditoria_motor_deterministico.txt
+
+2. Motor Diferenciável PyTorch (Código, Matemática Fuzzy e Treino):
+   -> docs_agente/auditoria_motor_diferenciavel.txt
+
+3. Experimentos, Validade Metodológica e Estatísticas:
+   -> docs_agente/auditoria_experimentos_estatisticas.txt
+
+Ordem recomendada de trabalho:
+  Etapa 1 -> Revisar e corrigir os apontamentos dos documentos (1) e (2) para
+             garantir que as regras e o código dos dois motores estejam 100%.
+  Etapa 2 -> Corrigir os protocolos experimentais e estatísticos do documento (3)
+             e consolidar os resultados finais para publicação.
+================================================================================

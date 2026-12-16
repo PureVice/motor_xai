@@ -11,3 +11,6 @@ Thumbs.db
 
 # Plugin motor-xai-squad (local, nao versionar; inclui logs dos agentes)
 .agents/plugins/motor-xai-squad/
+
+apcdata_benchmark/
+cric_pred_benchmark/

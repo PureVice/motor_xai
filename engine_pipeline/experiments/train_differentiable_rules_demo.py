@@ -17,8 +17,9 @@ O script executa e reporta:
        - Em cada fold externo `k`: `3 folds` para treino, `1 fold` interno (`dev`) para seleção de
          melhor época (*Early Stopping* sem tocar no teste!), e `1 fold` externo (`k`) trancado para avaliação OOF.
        - Âncoras não-supervisionadas `(A_ref, OD_ref, E_ref)` estimadas apenas nos `3 folds` de treino.
-       - Inicialização **Zero-Shot Normativa TBS 2014** (`profile='standard_bethesda'`, 0 parâmetros
-         ajustados previamente no CRIC) + treino conjunto célula pós-Regra R5 + lâmina inteira.
+       - Inicialização **Padrão Bethesda (`profile='standard_bethesda'`)**: combina referenciais
+         da literatura TBS 2014 com priores heurísticos operacionais iniciais (sem treinamento
+         supervisionado nos folds de avaliação) + treino conjunto célula pós-Regra R5 + lâmina inteira.
 """
 
 from __future__ import annotations
@@ -173,7 +174,7 @@ def run_demo() -> None:
                 dev_fold=dev_fold,
             )
 
-            # Parte de priores 100% normativos TBS 2014 (standard_bethesda: zero ajuste prévio no CRIC!)
+            # Parte do perfil inicial standard_bethesda (priores TBS 2014 + heurísticos operacionais, sem treino nos folds)
             model_k = BethesdaDifferentiableRuleEngine(profile="standard_bethesda")
             ev_zero = evaluate_slides_and_cells(
                 model_k,
@@ -237,7 +238,7 @@ def run_demo() -> None:
         m_slide_tr = compute_multiclass_metrics(oof_slide_true, oof_slide_tr)
 
         print("\n[3] Base Real CRIC Cervix — 5-Fold Nested Out-of-Fold (3 Treino / 1 Dev / 1 Teste Trancado)")
-        print("    * Inicialização: 100% Zero-Shot Normativo TBS 2014 (0 parâmetros pré-ajustados no CRIC)")
+        print("    * Inicialização: standard_bethesda (referenciais TBS 2014 + priores heurísticos operacionais, sem treino nos folds)")
         print("    * Calibração: Âncoras (A_ref, OD_ref, E_ref) não-supervisionadas apenas nos 3 folds de treino")
         print(f"    * Épocas selecionadas pelo Dev interno nos 5 folds: {best_epochs}")
         print(

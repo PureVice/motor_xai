@@ -3,7 +3,7 @@
 Repositório unificado do **Grupo 1 (Projeto XAI Citopatologia Cervical)**, composto por **duas pipelines independentes e desacopladas** para triagem e classificação citopatológica cervical (exame de Papanicolau) em conformidade com o **Sistema Bethesda (TBS 2014 / Nayar & Wilbur 2015)** e a **Nomenclatura Brasileira para Laudos Citopatológicos Cervicais (INCA 2012 / 2016)**:
 
 1. **[`segmentation_pipeline/`](segmentation_pipeline/README.md)** — Extração morfométrica, fotométrica, textural e espacial (`extract.py`) a partir de imagens RGB e polígonos YOLO-seg, com calibração opcional em nível de lâmina inteira / WSI (`calibration.py`, modelo hierárquico *Empirical Bayes* para fundo limpo $I_0$ e célula intermediária de referência $P_2$).
-2. **[`engine_pipeline/`](engine_pipeline/README.md)** — Motor de regras determinístico Bethesda (`BethesdaDeterministicRuleEngine`, `thresholds.yaml` `v2.2.0`) em **7 estágios sequenciais (Estágios 0 a 6)**, tradução determinística para a Nomenclatura Brasileira do INCA (`mappings/inca_mapping.py`), interface web interativa (`gui_server.py` + `web_gui/`) e módulo de conduta clínica **estritamente desacoplado** (`guidelines/clinical_management.py` — Camada E).
+2. **[`engine_pipeline/`](engine_pipeline/README.md)** — Motor de regras determinístico Bethesda (`BethesdaDeterministicRuleEngine`, `thresholds.yaml` `v2.2.0`) em **7 estágios sequenciais (Estágios 0 a 6)**, **módulo paralelo diferenciável em PyTorch** (`BethesdaDifferentiableRuleEngine` + `differentiable_trainer.py` para otimização contínua via `loss.backward()` e validação *Nested 5-Fold OOF*), tradução determinística para a Nomenclatura Brasileira do INCA (`mappings/inca_mapping.py`), interface web interativa (`gui_server.py` + `web_gui/`) e módulo de conduta clínica **estritamente desacoplado** (`guidelines/clinical_management.py` — Camada E).
 
 A integração entre as duas pipelines ocorre **exclusivamente via contrato JSON tipado (`SlideInputData`)**, sem qualquer `import` obrigatório entre `segmentation_pipeline/` e `engine_pipeline/`.
 
@@ -65,7 +65,9 @@ projeto_unido/
 │   ├── schemas/
 │   │   └── models.py                           # SlideInputData (handshake WSI + rule_profile opt-in), CellInstance (cv_od), 6 blocos
 │   ├── engine/
-│   │   └── rules_engine.py                     # BethesdaDeterministicRuleEngine (7 estágios: 0–6, deep copy e thread-safe)
+│   │   ├── rules_engine.py                     # BethesdaDeterministicRuleEngine (7 estágios: 0–6, deep copy e thread-safe)
+│   │   ├── differentiable_rules_engine.py      # BethesdaDifferentiableRuleEngine (PyTorch nn.Module, 24 predicados fuzzy contínuos)
+│   │   └── differentiable_trainer.py           # Loop de treino (Adam/SGD, CE/BCE/Ordinal) e protocolo Nested 5-Fold OOF sem leakage
 │   ├── mappings/
 │   │   └── inca_mapping.py                     # Tradução Bethesda -> INCA (Tabela 10) e nota endometrial >= 45 anos
 │   ├── guidelines/
@@ -84,15 +86,21 @@ projeto_unido/
 │   │   ├── eval_tabular_vs_rules_engine.py     # Benchmark comparativo ML tabular (OOF) vs. Motor de Regras no CRIC
 │   │   ├── eval_calibration_ab.py              # Benchmark A/B de calibração interna e WSI
 │   │   ├── eval_original_vs_calibrado_2x2.py   # Benchmark 2x2 no motor unificado (upstream_calibrated vs. upstream_wsi_calibrated)
+│   │   ├── train_differentiable_rules_demo.py  # Demo executável do motor diferenciável PyTorch (estratificado + Nested 5-Fold CRIC)
+│   │   ├── generate_and_run_differentiable_notebook.py # Gerador/executor do notebook visual do motor diferenciável
+│   │   ├── differentiable_rules_visual_results.ipynb   # Notebook executado com mapas de calor, curvas e matrizes 6x6
 │   │   ├── generate_calibration_pdf.py         # Gerador de PDF da comparação A/B de calibração
-│   │   └── generate_2x2_report_pdf.py          # Gerador de PDF da comparação 2x2 de perfis WSI
+│   │   ├── generate_2x2_report_pdf.py          # Gerador de PDF da comparação 2x2 de perfis WSI
+│   │   └── generate_differentiable_report_pdf.py # Gerador de PDF do relatório do motor diferenciável PyTorch
 │   └── tests/
-│       ├── test_rules_engine.py                # 48 testes unitários (morfometria, WSI cross-lab, perfil opt-in WSI, anti-leakage 5-fold, thread-safety)
+│       ├── test_rules_engine.py                # 50 testes unitários (morfometria, WSI cross-lab, perfil opt-in WSI, anti-leakage 5-fold, XAI CEC, regex NOS, thread-safety)
 │       ├── test_clinical_management.py         # 11 testes standalone da Camada E (18 categorias, 3 adequabilidades, fail-safe, AST)
+│       ├── test_differentiable_rules_engine.py # 10 testes PyTorch (gradientes, identidades fuzzy, gate pré-analítico/vazio, R3/R5, Nested 5-Fold sem leakage)
 │       ├── test_scientific_validation_cric.py  # Validação formal/metamórfica CRIC (reporta SKIPPED se base ausente)
 │       ├── validation/                         # Benchmark estratificado (35 JSONs, 287 células, 13 clusters, 45/45 regras)
 │       └── cric_csv_evaluation/                # Benchmark 5-Fold OOF CV sem leakage + histórico CRIC (400 JSONs / 3.224 células) e notebooks
 │
+├── docs_agente/                                # Documentações de auditoria técnica e registros de correções por versão
 └── relatorios/                                 # Relatórios técnicos e executivos consolidados das tarefas de engenharia e pesquisa
     ├── 2026-12-04_comparacao-calibracao-motor-regras/
     ├── 2026-12-04_comparacao-motor-original-vs-motor-calibrado/
@@ -102,7 +110,8 @@ projeto_unido/
     ├── 2026-12-04_tarefa3-classificacao-3-vs-6-classes-hierarquica/
     ├── 2026-12-04_tarefa4-metodologias-extracao-regras-artigos/
     ├── 2026-12-04_tarefa5-classificador-tabular-vs-motor-regras/
-    └── 2026-12-10_atualizacao-documentacao-e-comparativo-main/
+    ├── 2026-12-10_atualizacao-documentacao-e-comparativo-main/
+    └── 2026-12-11_motor-regras-diferenciavel-pytorch/ # Relatório PDF do motor diferenciável PyTorch (Nested 5-Fold OOF)
 ```
 
 > [!NOTE]
@@ -147,6 +156,7 @@ $env:PYTHONIOENCODING = "utf-8"
 Push-Location engine_pipeline
 python tests/test_rules_engine.py
 python tests/test_clinical_management.py
+python -m unittest tests/test_differentiable_rules_engine.py
 python run_mock_pipeline.py
 python main.py
 python tests/validation/evaluate_groundtruth.py
@@ -168,6 +178,7 @@ Pop-Location
   cd engine_pipeline && \
   PYTHONIOENCODING=utf-8 python3 tests/test_rules_engine.py && \
   PYTHONIOENCODING=utf-8 python3 tests/test_clinical_management.py && \
+  PYTHONIOENCODING=utf-8 python3 -m unittest tests/test_differentiable_rules_engine.py && \
   PYTHONIOENCODING=utf-8 python3 run_mock_pipeline.py && \
   PYTHONIOENCODING=utf-8 python3 main.py && \
   PYTHONIOENCODING=utf-8 python3 tests/validation/evaluate_groundtruth.py
@@ -191,14 +202,15 @@ Todos os números abaixo refletem resultados verificados nos testes e relatório
 
 | Suíte / Componente | Arquivo | Cobertura / Resultado Verificado |
 | --- | --- | --- |
-| Motor de Regras Determinístico | [`engine_pipeline/tests/test_rules_engine.py`](engine_pipeline/tests/test_rules_engine.py) | **`48/48`** testes passando (inclui invariância *cross-lab* `0,55x`/`1,0x`/`1,75x`/`1,80x`, perfil opt-in `upstream_wsi_calibrated`, anti-*shrinkage* `cohort_anchor_weight_full=0.0`, split 5-Fold CRIC sem *leakage*, HCG escamoso, nota endometrial INCA, imutabilidade, concorrência 8 threads, R4, `N/C >= 0,50`, atrofia e `cv_od`) |
+| Motor de Regras Determinístico | [`engine_pipeline/tests/test_rules_engine.py`](engine_pipeline/tests/test_rules_engine.py) | **`50/50`** testes passando (inclui invariância *cross-lab* `0,55x`/`1,0x`/`1,75x`/`1,80x`, perfil opt-in `upstream_wsi_calibrated`, anti-*shrinkage* `cohort_anchor_weight_full=0.0`, split 5-Fold CRIC sem *leakage*, HCG escamoso, nota endometrial INCA, fidelidade XAI CEC sem diátese, fronteira `\bnos\b` glandular, imutabilidade, concorrência 8 threads, R4, `N/C >= 0,50`, atrofia e `cv_od`) |
 | Camada E (Conduta Clínica Desacoplada) | [`engine_pipeline/tests/test_clinical_management.py`](engine_pipeline/tests/test_clinical_management.py) | **`11/11`** testes passando (todas as 18 categorias canônicas, 3 estados de adequabilidade incluindo `REJECTED`, `patient_age`, `previous_abnormal_history`, *fail-safe* `ValueError` e verificação AST de desacoplamento) |
+| Motor Diferenciável PyTorch (`nn.Module`) | [`engine_pipeline/tests/test_differentiable_rules_engine.py`](engine_pipeline/tests/test_differentiable_rules_engine.py) | **`10/10`** testes passando (fluxo de gradientes `loss.backward()`, identidades fuzzy, congelamento seletivo, bloqueio pré-analítico/vazio sem falso `NILM`, loops Adam/SGD/CE/BCE, agregação R3/R5, 6 classes prototípicas e Nested 5-Fold CRIC sem *leakage*) |
 | Fórmulas Morfométricas Sintéticas | [`segmentation_pipeline/tests/test_synthetic_extract.py`](segmentation_pipeline/tests/test_synthetic_extract.py) | **`4/4`** blocos analíticos passando (entropia, OD, halo perinuclear, novas features) |
 | Calibração WSI e Handshake JSON | [`segmentation_pipeline/tests/test_calibration.py`](segmentation_pipeline/tests/test_calibration.py) | **`7/7`** blocos passando (fundo limpo $I_0$, *Empirical Bayes*, resgate HSIL, clamping, `mpp=0`, flat-field/black-level, coerência de orientação em paliçada e handshake WSI `P0.2`/`P0.3`) |
 
-### 4.2 Benchmark Sintético Estratificado (Completude Ontológica — `N = 35` Lâminas)
+### 4.2 Verificação Sintética Estratificada (Completude Ontológica e Não-Regressão — `N = 35` Lâminas)
 
-Executado via [`engine_pipeline/tests/validation/evaluate_groundtruth.py`](engine_pipeline/tests/validation/evaluate_groundtruth.py) sobre `MOCK_SLIDE_01` a `MOCK_SLIDE_35`:
+Executada via [`engine_pipeline/tests/validation/evaluate_groundtruth.py`](engine_pipeline/tests/validation/evaluate_groundtruth.py) sobre `MOCK_SLIDE_01` a `MOCK_SLIDE_35`. **Nota metodológica:** por se tratar de um conjunto sintético de autoria própria derivado da especificação TBS 2014, este benchmark verifica **conformidade normativa, completude taxonômica e não-regressão de software** (não constituindo validação clínica externa):
 
 - **Lâminas:** `35/35` (`100,00%`, `MCC = 1,0000`, `QWK = 1,0000`)
 - **Células individuais:** `287/287` (`100,00%`, `QWK = 1,0000`)
@@ -208,15 +220,17 @@ Executado via [`engine_pipeline/tests/validation/evaluate_groundtruth.py`](engin
 
 ### 4.3 Benchmark Empírico na Base Real CRIC Cervix (`N = 400` Lâminas / `3.224` Células)
 
-Extraído de [`engine_pipeline/tests/cric_csv_evaluation/results/cric_csv_evaluation_report.md`](engine_pipeline/tests/cric_csv_evaluation/results/cric_csv_evaluation_report.md) e dos estudos em [`relatorios/2026-12-04_resumo-executivo-5-tarefas/relatorio.md`](relatorios/2026-12-04_resumo-executivo-5-tarefas/relatorio.md):
+Extraído de [`engine_pipeline/tests/cric_csv_evaluation/results/cric_cv_evaluation_report.md`](engine_pipeline/tests/cric_csv_evaluation/results/cric_cv_evaluation_report.md) (**validação principal sem *data leakage***) e [`engine_pipeline/tests/cric_csv_evaluation/results/cric_csv_evaluation_report.md`](engine_pipeline/tests/cric_csv_evaluation/results/cric_csv_evaluation_report.md) (**ressubstituição *in-sample*** com os limiares estáticos de `thresholds.yaml` avaliados sobre as mesmas 400 imagens):
 
-| Visão / Recorte (Base CRIC) | Acurácia | QWK | Macro-F1 | Destaques Clínicos |
-| --- | :---: | :---: | :---: | --- |
-| **Por Lâmina — 6 classes Bethesda (`N = 400`)** | **`73,00%`** (`292/400`) | **`0,8934`** | **`74,26%`** | Acurácia adjacente (±1 nível) **`97,50%`**; `CEC F1 = 92,31%` |
-| **Por Lâmina — Esquema 3A (3 níveis de risco)** | **`95,00%`** | **`0,9288`** | **`93,83%`** | `Baixa = {NILM}`, `Média = {ASC-US, LSIL}`, `Alta = {ASC-H, HSIL, CEC}`; apenas `1/75` (`1,33%`) FN de alto grau e zero erros extremos |
-| **Corte 1 (`>= ASC-US` vs. `NILM`, `N = 400`)** | — | — | — | Sensibilidade **`97,35%`** · Especificidade **`95,00%`** · VPP **`99,10%`** · F1 binário **`98,22%`** |
-| **Corte 3 (`>= ASC-H` vs. `< ASC-H`, `N = 400`)** | — | — | — | Sensibilidade **`98,67%`** · Especificidade **`97,85%`** · VPN **`99,69%`** · F1 binário **`94,87%`** |
-| **Por Célula — 6 classes (`N = 3.224`, pós-R5)** | **`72,15%`** (`2.326/3.224`) | **`0,8750`** | **`66,14%`** | Estágio 2: `71,81%` (`QWK = 0,8749`); no Esquema 3A celular: `91,16%` |
+| Visão / Recorte (Base CRIC) | Regime | Acurácia | QWK | Macro-F1 | Destaques Clínicos / Ressalvas |
+| --- | :---: | :---: | :---: | :---: | --- |
+| **Determinístico Calibrado — 5-Fold OOF (`N = 400` / `3.224`)** | **OOF (Sem Leakage)** | **`70,00%`** (lâm.) / **`70,56%`** (cél.) | **`0,8743`** / **`0,8723`** | **`70,66%`** / **`63,89%`** | **Métrica principal sem vazamento:** 11 limiares monotônicos intra-fold; `HSIL Sens = 65,46%` |
+| **Determinístico Zero-Shot Normativo (`N = 400` / `3.224`)** | **Zero-Shot (Sem Leakage)** | `46,25%` (lâm.) / `47,15%` (cél.) | `0,6250` / `0,6074` | `40,01%` / `32,56%` | `0` parâmetros calibrados no CRIC (`HSIL Sens = 22,39%`) |
+| **Diferenciável PyTorch — Nested 5-Fold OOF (`N = 400` / `3.224`)** | **Nested OOF (Sem Leakage)** | **`68,25%`** (lâm.) / **`70,81%`** (cél.) | **`0,8213`** / **`0,8718`** | **`63,85%`** / **`62,82%`** | Parte de inicialização `standard_bethesda` (`58,22%` cél. / `42,56%` MF1; priores TBS + heurísticos sem treino nos folds): **`+20,26 pp` Macro-F1** com 24 predicados XAI |
+| **Estático `thresholds.yaml` — Lâmina 6 classes (`N = 400`)** | *In-Sample (Ressubst.)* | `72,75%` (`291/400`) | `0,8920` | `74,09%` | **Ressubstituição (*in-sample*):** Adj. (±1) `97,50%`; `MCC = 0,6297`; `CEC F1 = 92,31%` (`n=21`, usa proxy de obscurecimento no perfil legado CRIC) |
+| **Estático `thresholds.yaml` — Corte 1 (`>= ASC-US` vs. `NILM`)** | *In-Sample (Ressubst.)* | — | — | — | Sensibilidade `97,35%` · Especificidade `91,67%` · VPP `98,51%` · F1 binário `97,93%` (`MCC = +0,8670`) |
+| **Estático `thresholds.yaml` — Corte 3 (`>= ASC-H` vs. `< ASC-H`)** | *In-Sample (Ressubst.)* | — | — | — | Sensibilidade `98,67%` · Especificidade `98,15%` · VPN `99,69%` · F1 binário `95,48%` (`MCC = +0,9448`) |
+| **Estático `thresholds.yaml` — Célula pós-R5 (`N = 3.224`)** | *In-Sample (Ressubst.)* | `72,15%` (`2.326/3.224`) | `0,8749` | `66,11%` | Estágio 2: `71,81%` (`QWK = 0,8748`); Esquema 3A por lâmina: `95,00%` (`QWK = 0,9288`) |
 
 ---
 
@@ -232,5 +246,6 @@ Extraído de [`engine_pipeline/tests/cric_csv_evaluation/results/cric_csv_evalua
 | **Referência da API & Contrato JSON** | [`segmentation_pipeline/docs/referencia-api.md`](segmentation_pipeline/docs/referencia-api.md) | Assinaturas de `Patch`, `Cel`, `calibration.py`, handshake WSI e schema `SlideInputData` |
 | **Relatórios da Pipeline 1** | [`validacao-cric.md`](segmentation_pipeline/docs/relatorios/validacao-cric.md) · [`analise-bethesda-e-parametros.md`](segmentation_pipeline/docs/relatorios/analise-bethesda-e-parametros.md) · [`calibracao-wsi.md`](segmentation_pipeline/docs/relatorios/calibracao-wsi.md) · [`integracao-novo-motor-xai.md`](segmentation_pipeline/docs/relatorios/integracao-novo-motor-xai.md) | Validação `T1–T5` no CRIC, estudo de canais/GLCM/halo, calibração WSI *Empirical Bayes* e auditoria de integração |
 | **Backlog Técnico & Invariantes** | [`BACKLOG_TECNICO_AGENTE.md`](BACKLOG_TECNICO_AGENTE.md) | Invariantes arquiteturais, status consolidado de `P0.1–P2.4` e bateria de validação contínua |
+| **Documentação de Correções do Agente** | [`docs_agente/correcoes_v2.2.0_2026-12-16.md`](docs_agente/correcoes_v2.2.0_2026-12-16.md) | Auditoria técnica e registro completo de correções aplicadas e achados metodológicos da versão `v2.2.0` |
 | **Benchmark CRIC Detalhado** | [`cric_cv_evaluation_report.md`](engine_pipeline/tests/cric_csv_evaluation/results/cric_cv_evaluation_report.md) · [`cric_csv_evaluation_report.md`](engine_pipeline/tests/cric_csv_evaluation/results/cric_csv_evaluation_report.md) | Avaliação 5-Fold OOF CV sem *data leakage* (principal) e relatório histórico *in-sample* com matrizes de confusão 6×6 e rastreio de FPs glandulares |
-| **Relatórios Consolidados (`relatorios/`)** | [`Resumo Executivo (5 Tarefas)`](relatorios/2026-12-04_resumo-executivo-5-tarefas/relatorio.md) · [`Tarefa 1 (Bugs P0–P1)`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) · [`Tarefa 2 (Perfis CRIC)`](relatorios/2026-12-04_tarefa2-caracteristicas-classes-bethesda/relatorio.md) · [`Tarefa 3 (3 vs. 6 Classes)`](relatorios/2026-12-04_tarefa3-classificacao-3-vs-6-classes-hierarquica/relatorio.md) · [`Tarefa 4 (NeSyFOLD/VisionLogic)`](relatorios/2026-12-04_tarefa4-metodologias-extracao-regras-artigos/relatorio.md) · [`Tarefa 5 (ML vs. Motor)`](relatorios/2026-12-04_tarefa5-classificador-tabular-vs-motor-regras/relatorio.md) · [`Benchmark 2×2 WSI`](relatorios/2026-12-04_comparacao-motor-original-vs-motor-calibrado/relatorio.md) | Síntese executiva com gráficos e relatórios técnicos completos das investigações de engenharia e ciência |
+| **Relatórios Consolidados (`relatorios/`)** | [`Resumo Executivo (5 Tarefas)`](relatorios/2026-12-04_resumo-executivo-5-tarefas/relatorio.md) · [`Tarefa 1 (Bugs P0–P1)`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) · [`Tarefa 2 (Perfis CRIC)`](relatorios/2026-12-04_tarefa2-caracteristicas-classes-bethesda/relatorio.md) · [`Tarefa 3 (3 vs. 6 Classes)`](relatorios/2026-12-04_tarefa3-classificacao-3-vs-6-classes-hierarquica/relatorio.md) · [`Tarefa 4 (NeSyFOLD/VisionLogic)`](relatorios/2026-12-04_tarefa4-metodologias-extracao-regras-artigos/relatorio.md) · [`Tarefa 5 (ML vs. Motor)`](relatorios/2026-12-04_tarefa5-classificador-tabular-vs-motor-regras/relatorio.md) · [`Benchmark 2×2 WSI`](relatorios/2026-12-04_comparacao-motor-original-vs-motor-calibrado/relatorio.md) · [`Motor Diferenciável PyTorch (PDF)`](relatorios/2026-12-11_motor-regras-diferenciavel-pytorch/relatorio_motor_diferenciavel.pdf) | Síntese executiva com gráficos e relatórios técnicos completos das investigações de engenharia e ciência |

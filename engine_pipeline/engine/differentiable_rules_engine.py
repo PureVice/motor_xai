@@ -37,7 +37,7 @@ import torch.nn.functional as F
 import yaml
 
 from engine.rules_engine import BethesdaDeterministicRuleEngine
-from schemas.models import CellInstance, SlideInputData
+from schemas.models import AdequacyStatus, CellInstance, SlideInputData
 
 # ==============================================================================
 # CONSTANTES DE DOMÍNIO E ESQUEMA DE ATRIBUTOS MORFOMÉTRICOS
@@ -298,6 +298,14 @@ def cell_to_feature_vector(
     """
     Extrai o vetor numérico ordenado (`CELL_FEATURE_NAMES`, 19 atributos) de uma `CellInstance`
     já calibrada (ou com razões normalizadas preenchidas).
+
+    Nota sobre `rel_cell_area` (`Ac / A_ref`):
+      Conforme o Sistema Bethesda (Material_Regras_Bethesda-1.pdf, Seção 6.1 e Apêndice A.5),
+      a área celular relativa é expressa como múltiplo da referência nuclear intra-lâmina `a_ref`
+      (mesmo critério do caminho padrão Bethesda e do `external_wsi_calibration`). No caminho
+      legado CRIC em pixels do motor determinístico (`rules_engine.py`, `is_ext_calib=False`),
+      `rel_ac` usa a âncora fixa de coorte (`750 px²`); a divergência é intencional para preservar
+      invariância intra-lâmina na pilha diferenciável.
     """
     safe_a_ref = max(float(a_ref), 1.0)
     an_scaled = float(cell.area_nuclear) * float(area_to_um2)
@@ -489,8 +497,10 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
         Args:
             config_source: Caminho para `thresholds.yaml` ou dicionário de configuração.
             profile:
-                - `'standard_bethesda'` / `'normative_zero_shot'`: priores normativos puros TBS 2014
-                  (zero parâmetros ajustados no CRIC).
+                - `'standard_bethesda'` / `'normative_zero_shot'`: inicialização baseada nos referenciais
+                  da literatura TBS 2014 (ex.: `2,5x`, `3,0x`, `N/C 0,50`, `10` células) combinados a
+                  priores heurísticos operacionais iniciais para predicados contínuos sem número fechado
+                  no TBS 2014 (sem otimização supervisionada nos folds de teste).
                 - `'upstream_calibrated'`: limiares de `upstream_pipeline_pixel_calibration` do YAML.
             train_attribute_weights: Se True, otimiza os pesos `w = 2 * sigmoid(logit)` dos atributos.
             train_thresholds: Se True, otimiza os limiares morfométricos `t`.
@@ -630,7 +640,13 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
                 "basaloid_area_max": 0.25,
             }
         else:
-            # Priores normativos TBS 2014 puros (zero ajuste empírico na base CRIC)
+            # Inicialização padrão Bethesda: combina âncoras da literatura TBS 2014
+            # (area_ascus=2.50, area_lsil=3.00, nc_high=0.50, r5=10 células) com priores
+            # heurísticos operacionais para predicados contínuos sem valor fechado no TBS 2014
+            # (conforme Material_Regras_Bethesda-1.pdf, Seção 11.2 e Apêndice A.1).
+            # Nota de procedência: constantes como nc_hsil_primary=0.56, irreg_cell_cec=0.20,
+            # low_circ_cec=0.55 e obscuration_cec=35.0 são priores operacionais heurísticos
+            # compartilhados com a especificação de domínio (não derivados normativamente do TBS 2014).
             conv_sq = self.config.get("specimen_profiles", {}).get("conventional", {}).get("squamous_isolated", sq_cfg)
             f_nc = fuzzy_cfg.get("nc_high_grade", {})
             f_area = fuzzy_cfg.get("ratio_area_lsil", {})
@@ -938,7 +954,8 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
             not_reparative,
         )
 
-        # Confirmação morfológica nuclear de HSIL alinhada ao Estágio 2A determinístico
+        # Confirmação morfológica nuclear de HSIL (formulação fuzzy inspirada no Estágio 2A;
+        # `rel_cell_area` usa `A_ref` intra-lâmina conforme TBS 2014 Seção 6.1 / Apêndice A.5)
         hg_primary_branch = weighted_fuzzy_and(
             [p["nc_hsil_primary"], p["hyper_hsil_primary"]],
             [gw("nc_hsil_primary"), gw("hyper_hsil_primary")],
@@ -1276,12 +1293,84 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
         """
         Avalia um `SlideInputData` (ou dict JSON no contrato canônico do projeto) e retorna
         as probabilidades/logits contínuos da lâmina e das células pós-R5, sem mutar a entrada.
+
+        Segurança clínica pré-analítica (Camada A / Tabela A.1 do TBS 2014):
+          - Lâminas rejeitadas (quebradas, sem identificação ou `is_rejected=True`) são
+            bloqueadas no Estágio 0 e NUNCA recebem classificação `NILM` (`predicted_class=None`,
+            `is_rejected=True`, `adequacy_status=AdequacyStatus.REJECTED.value`).
+          - Lâminas sem células segmentadas (`len(cells) == 0`) são sinalizadas como
+            insatisfatórias/vazias (`predicted_class=None`, `is_unsatisfactory_empty=True`,
+            `adequacy_status=AdequacyStatus.UNSATISFACTORY.value`), impedindo falso `NILM`.
         """
         device = self.thresholds.device
         dtype = self.thresholds.dtype
+
+        if isinstance(slide_input, dict):
+            if hasattr(SlideInputData, "model_validate"):
+                data = SlideInputData.model_validate(slide_input)
+            else:
+                data = SlideInputData.parse_obj(slide_input)
+        else:
+            if hasattr(slide_input, "model_copy"):
+                data = slide_input.model_copy(deep=True)
+            else:
+                data = slide_input.copy(deep=True)
+
+        calibrator = deterministic_calibrator or BethesdaDeterministicRuleEngine()
+        stage0_trace: List[Any] = []
+        _, is_rejected, _ = calibrator._stage_0_preanalytic_gate(data, stage0_trace)
+
+        num_classes = len(CANONICAL_BETHESDA_CLASSES)
+        if is_rejected:
+            rejection_reasons = [
+                tr.description for tr in stage0_trace if getattr(tr, "operator", None) == "BLOCK"
+            ] or ["Amostra rejeitada pré-analiticamente no Estágio 0."]
+            zeros_slide = torch.zeros((num_classes,), dtype=dtype, device=device)
+            zeros_cells = torch.zeros((0, num_classes), dtype=dtype, device=device)
+            return {
+                "predicted_class": None,
+                "adequacy_status": AdequacyStatus.REJECTED.value,
+                "is_rejected": True,
+                "is_unsatisfactory_empty": False,
+                "rejection_reasons": rejection_reasons,
+                "class_names": list(CANONICAL_BETHESDA_CLASSES),
+                "logits": None,
+                "probabilities": zeros_slide,
+                "multilabel_probabilities": zeros_slide.clone(),
+                "slide_rule_degrees": zeros_slide.clone(),
+                "cell_ids": [],
+                "cell_rule_degrees": zeros_cells,
+                "cell_stage3_rule_degrees": zeros_cells.clone(),
+                "cell_stage3_logits": zeros_cells.clone(),
+                "expected_hg_count": torch.tensor(0.0, dtype=dtype, device=device),
+            }
+
+        if len(data.cells) == 0:
+            zeros_slide = torch.zeros((num_classes,), dtype=dtype, device=device)
+            zeros_cells = torch.zeros((0, num_classes), dtype=dtype, device=device)
+            return {
+                "predicted_class": None,
+                "adequacy_status": AdequacyStatus.UNSATISFACTORY.value,
+                "is_rejected": False,
+                "is_unsatisfactory_empty": True,
+                "rejection_reasons": [
+                    "Nenhuma célula morfométrica disponível para avaliação (amostra insatisfatória; não pode ser laudada como NILM)."
+                ],
+                "class_names": list(CANONICAL_BETHESDA_CLASSES),
+                "logits": None,
+                "probabilities": zeros_slide,
+                "multilabel_probabilities": zeros_slide.clone(),
+                "slide_rule_degrees": zeros_slide.clone(),
+                "cell_ids": [],
+                "cell_rule_degrees": zeros_cells,
+                "cell_stage3_rule_degrees": zeros_cells.clone(),
+                "cell_stage3_logits": zeros_cells.clone(),
+                "expected_hg_count": torch.tensor(0.0, dtype=dtype, device=device),
+            }
+
         cell_tensor, cell_ids = slide_to_cell_tensor(
-            slide_input=slide_input,
-            deterministic_calibrator=deterministic_calibrator,
+            slide_input=data,
+            deterministic_calibrator=calibrator,
             device=device,
             dtype=dtype,
         )
@@ -1296,6 +1385,10 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
 
         return {
             "predicted_class": INDEX_TO_CLASS[top_idx],
+            "adequacy_status": "AVALIADA",
+            "is_rejected": False,
+            "is_unsatisfactory_empty": False,
+            "rejection_reasons": [],
             "class_names": list(CANONICAL_BETHESDA_CLASSES),
             "logits": out["logits"],
             "probabilities": probs,

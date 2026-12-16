@@ -99,8 +99,8 @@ def main() -> None:
             "  completa (24 predicados nomeados) e preservando 100% intacto o motor determinístico original e seus testes.\n\n"
             "2. PROTOCOLO HONESTO (ZERO DATA LEAKAGE)\n"
             "• Validação Cruzada Aninhada (Nested 5-Fold OOF) agrupada por slide_id: 3 folds Treino (~240 lâminas) | 1 fold Dev Interno (~80 lâminas,\n"
-            "  usado exclusivamente para Early Stopping) | 1 fold Teste Trancado (~80 lâminas). Inicialização 100% Zero-Shot TBS 2014 (0 params CRIC)\n"
-            "  e âncoras (A_ref, OD_ref, E_ref) estimadas de forma não-supervisionada apenas nos 3 folds de treino."
+            "  usado exclusivamente para Early Stopping) | 1 fold Teste Trancado (~80 lâminas). Inicialização standard_bethesda (referenciais TBS 2014\n"
+            "  + priores heurísticos operacionais sem treino nos folds) e âncoras (A_ref, OD_ref, E_ref) estimadas só nos 3 folds de treino."
         )
         ax.text(
             0.0, 0.99, resumo, fontsize=9.0, va="top", linespacing=1.40,
@@ -112,12 +112,12 @@ def main() -> None:
 
         cols = ["Sistema / Regime Avaliado", "Nível", "N", "Acurácia", "Macro-F1", "QWK Ordinal", "Observação"]
         rows = [
-            ["Zero-Shot Normativo TBS 2014 (Época 0)", "Célula Pós-R5", "3.224", "58,22%", "42,56%", "0,6942", "0 parâmetros do CRIC"],
+            ["Inicialização standard_bethesda (Época 0)", "Célula Pós-R5", "3.224", "58,22%", "42,56%", "0,6942", "Priores TBS + heurísticos (sem treino)"],
             ["Motor Diferenciável PyTorch (Nested OOF)", "Célula Pós-R5", "3.224", "70,81%", "62,82%", "0,8718", "24 predicados XAI (+20,26 pp MF1)"],
             ["Motor Determinístico Calibrado (OOF)", "Célula Pós-R5", "3.224", "70,56%", "—", "0,8723", "11 limiares (busca coordenada)"],
             ["XGBoost (ML Caixa-Preta, Tarefa 5 OOF)", "Célula", "3.224", "72,27%", "60,90%", "0,8783", "120 árvores (~17k nós)"],
             ["RandomForest Balanced (Tarefa 5 OOF)", "Célula", "3.224", "71,15%", "61,53%", "0,8772", "200 árvores (~169k nós)"],
-            ["Zero-Shot Normativo TBS 2014 (Época 0)", "Lâmina Inteira", "400", "53,25%", "55,62%", "0,7272", "0 parâmetros do CRIC"],
+            ["Inicialização standard_bethesda (Época 0)", "Lâmina Inteira", "400", "53,25%", "55,62%", "0,7272", "Priores TBS + heurísticos (sem treino)"],
             ["Motor Diferenciável PyTorch (Nested OOF)", "Lâmina Inteira", "400", "68,25%", "63,85%", "0,8213", "Agregação contínua R1–R5"],
             ["Motor Determinístico Calibrado (OOF)", "Lâmina Inteira", "400", "70,00%", "—", "0,8743", "18 categorias + INCA + adequab."],
         ]
@@ -142,8 +142,8 @@ def main() -> None:
             cell.set_edgecolor("#cccccc")
 
         rodape_val = (
-            "VERIFICAÇÃO DE INTEGRIDADE: 9/9 testes diferenciáveis (incl. prova de cegueira a rótulos corrompidos nas âncoras) | "
-            "48/48 testes determinísticos | 11/11 Camada E | 35/35 benchmark estratificado (100% celular Holdout; 95,83% exact match multirrótulo)."
+            "VERIFICAÇÃO DE INTEGRIDADE: 10/10 testes diferenciáveis (incl. bloqueio pré-analítico/vazio e cegueira a rótulos nas âncoras) | "
+            "50/50 testes determinísticos | 11/11 Camada E | 35/35 verificação sintética (não-regressão; 100% celular Holdout; 95,83% exact match multirrótulo)."
         )
         ax.text(
             0.0, 0.05, rodape_val, fontsize=8.4, va="top",

@@ -70,7 +70,9 @@ engine_pipeline/
 │   └── models.py                          # Modelos Pydantic v1/v2 (SlideInputData c/ handshake WSI, CellInstance c/ cv_od, 6 blocos canônicos)
 ├── engine/
 │   ├── __init__.py
-│   └── rules_engine.py                    # BethesdaDeterministicRuleEngine (7 estágios sequenciais: 0 a 6, deep copy e thread-safe)
+│   ├── rules_engine.py                    # BethesdaDeterministicRuleEngine (7 estágios sequenciais: 0 a 6, deep copy e thread-safe)
+│   ├── differentiable_rules_engine.py     # BethesdaDifferentiableRuleEngine (PyTorch nn.Module: 24 predicados fuzzy contínuos)
+│   └── differentiable_trainer.py          # Loop de treino (Adam/SGD, CE/BCE/Ordinal) e Nested 5-Fold OOF sem leakage
 ├── mappings/
 │   ├── __init__.py                        # Exporta tradutores INCA e format_endometrial_cell_note_inca
 │   └── inca_mapping.py                    # Dicionário determinístico Bethesda -> Nomenclatura INCA (Tabela 10) e nota endometrial >= 45 anos
@@ -93,12 +95,17 @@ engine_pipeline/
 │   ├── eval_tabular_vs_rules_engine.py    # Benchmark comparativo ML tabular (OOF) vs. Motor de Regras no CRIC
 │   ├── eval_calibration_ab.py             # Benchmark A/B de calibração interna e WSI
 │   ├── eval_original_vs_calibrado_2x2.py  # Benchmark 2x2 no motor unificado (upstream_calibrated vs. upstream_wsi_calibrated)
+│   ├── train_differentiable_rules_demo.py # Demo do motor diferenciável PyTorch (estratificado + Nested 5-Fold CRIC)
+│   ├── generate_and_run_differentiable_notebook.py # Gerador/executor do notebook visual do motor diferenciável
+│   ├── differentiable_rules_visual_results.ipynb   # Notebook executado (mapas de calor, curvas de treino, matrizes 6x6)
 │   ├── generate_calibration_pdf.py        # Gerador de PDF da comparação A/B de calibração
-│   └── generate_2x2_report_pdf.py         # Gerador de PDF da comparação 2x2 de perfis WSI
+│   ├── generate_2x2_report_pdf.py         # Gerador de PDF da comparação 2x2 de perfis WSI
+│   └── generate_differentiable_report_pdf.py # Gerador de PDF do relatório do motor diferenciável PyTorch
 ├── tests/
 │   ├── __init__.py
-│   ├── test_rules_engine.py               # 48 testes unitários (morfometria, WSI cross-lab, perfil opt-in WSI, anti-leakage 5-fold, thread-safety)
+│   ├── test_rules_engine.py               # 50 testes unitários (morfometria, WSI cross-lab, perfil opt-in WSI, anti-leakage 5-fold, XAI CEC, regex NOS, thread-safety)
 │   ├── test_clinical_management.py        # 11 testes standalone da Camada E (18 categorias, 3 adequabilidades, fail-safe e check AST)
+│   ├── test_differentiable_rules_engine.py # 10 testes PyTorch (gradientes, identidades fuzzy, gate pré-analítico/vazio, R3/R5, Nested 5-Fold sem leakage)
 │   ├── test_scientific_validation_cric.py # Validação formal/metamórfica CRIC (emite SKIPPED quando data/cric_morfometry/ está ausente)
 │   ├── validation/                        # Suíte de validação científica e completude taxonômica (18/18 classes e 45/45 regras)
 │   │   ├── generate_stratified_mock_dataset.py
@@ -162,6 +169,7 @@ As melhorias consolidadas na Tarefa 1 (ver [`../relatorios/2026-12-04_tarefa1-co
 ### Pré-requisitos
 - Python 3.9+ (3.10+ recomendado)
 - `pydantic>=1.10.0` e `pyyaml>=6.0.0` (`pip install -r requirements.txt`)
+- *(Opcional — apenas para o módulo diferenciável em PyTorch e scripts experimentais)*: `torch` (e `matplotlib`/`scikit-learn` para geração de gráficos/PDFs).
 
 ### Executando a Demonstração e o Pipeline Mockado
 
@@ -194,16 +202,22 @@ Em seguida, abra o navegador em `http://localhost:8080`.
 # Windows PowerShell 5.1 (dentro de engine_pipeline/)
 $env:PYTHONIOENCODING = "utf-8"
 
-# 1. Testes unitários do motor de regras (48/48 testes)
+# 1. Testes unitários do motor de regras (50/50 testes)
 python tests/test_rules_engine.py
 
 # 2. Testes unitários standalone da Camada E — conduta clínica desacoplada (11/11 testes)
 python tests/test_clinical_management.py
 
-# 3. Benchmark estratificado de completude ontológica (35 JSONs, 287 células, 13 clusters, 45/45 regras)
+# 3. Testes do motor diferenciável PyTorch — requer PyTorch (10/10 testes)
+python -m unittest tests/test_differentiable_rules_engine.py
+
+# 4. Benchmark estratificado de completude ontológica (35 JSONs, 287 células, 13 clusters, 45/45 regras)
 python tests/validation/evaluate_groundtruth.py
 
-# 4. (Opcional — requer data/cric_morfometry/ local; emite SKIPPED se ausente)
+# 5. (Opcional — requer PyTorch e data/cric_morfometry/) Demo Nested 5-Fold OOF do motor diferenciável
+python experiments/train_differentiable_rules_demo.py
+
+# 6. (Opcional — requer data/cric_morfometry/ local; emite SKIPPED se ausente)
 python tests/test_scientific_validation_cric.py
 python tests/cric_csv_evaluation/evaluate_cric_csv_benchmark.py
 ```
@@ -212,6 +226,7 @@ python tests/cric_csv_evaluation/evaluate_cric_csv_benchmark.py
 # Linux / macOS (bash, dentro de engine_pipeline/)
 python3 tests/test_rules_engine.py
 python3 tests/test_clinical_management.py
+python3 -m unittest tests/test_differentiable_rules_engine.py
 python3 tests/validation/evaluate_groundtruth.py
 ```
 
@@ -219,9 +234,9 @@ python3 tests/validation/evaluate_groundtruth.py
 
 ## 7. Benchmarks de Validação (Sintético Estratificado e Base Real CRIC)
 
-### 7.1. Benchmark Sintético Estratificado (`N = 35` JSONs — Teorema de Dilworth)
+### 7.1. Verificação Sintética Estratificada (`N = 35` JSONs — Completude Ontológica e Não-Regressão)
 
-O diretório `data/mocked_jsons/` e a suíte `tests/validation/` contêm **35 lâminas sintéticas estratificadas** (`287` células individuais e `13` clusters glandulares 3D) projetadas por **Particionamento de Equivalência e Teorema de Dilworth**:
+O diretório `data/mocked_jsons/` e a suíte `tests/validation/` contêm **35 lâminas sintéticas estratificadas** (`287` células individuais e `13` clusters glandulares 3D) projetadas por **Particionamento de Equivalência e Teorema de Dilworth**. **Nota metodológica:** por serem casos sintéticos construídos sobre a própria especificação normativa do TBS 2014, o `100%` obtido aqui caracteriza **verificação formal de conformidade, completude ontológica e não-regressão de software** (e não validação clínica externa):
 - **Estratos E1 a E6 (`MOCK_SLIDE_01` a `MOCK_SLIDE_30`, 5 lâminas/estrato):** cobrem adequabilidade/rejeição (`E1`), baixo grau `ASC-US`/`LSIL` e revogação (`E2`), `ASC-H` e coexistência `LSIL + ASC-H` da Regra R3 (`E3`), `HSIL` populacional $\ge 10$, inequívoco e suspeita de invasão (`E4`), `CEC` queratinizante e não-queratinizante (`E5`), e lesões glandulares/sincrônicas `AGC`, `AIS` e `Adenocarcinoma endocervical` da Regra R4 (`E6`).
 - **Estrato E7 de Completude Taxonômica Mínima (`MOCK_SLIDE_31` a `MOCK_SLIDE_35`, $\Delta N_{\min} = 5$ lâminas):** cobre a cadeia estrita das subcategorias glandulares restantes e `Outras neoplasias malignas`, atingindo:
   - **18/18 (`100,0%`)** das Categorias Canônicas do Sistema Bethesda;
@@ -233,17 +248,34 @@ Dados de referência e relatório completo em [`tests/validation/mocked_30_groun
 
 ### 7.2. Benchmark Empírico na Base Real CRIC Cervix (`N = 400` Lâminas / `3.224` Células)
 
-Avaliação estatística restrita às `3.224` células pareadas entre os `400` JSONs de morfometria e o CSV original do CRIC (ver [`tests/cric_csv_evaluation/results/cric_csv_evaluation_report.md`](tests/cric_csv_evaluation/results/cric_csv_evaluation_report.md) e [`../relatorios/2026-12-04_resumo-executivo-5-tarefas/relatorio.md`](../relatorios/2026-12-04_resumo-executivo-5-tarefas/relatorio.md)):
+Avaliação estatística restrita às `3.224` células pareadas entre os `400` JSONs de morfometria e o CSV original do CRIC:
 
-- **Por Lâmina — 6 classes Bethesda (`N = 400`):** Acurácia **`73,00%`** (`292/400`), **`QWK = 0,8934`**, **`Macro-F1 = 74,26%`**, Acurácia Adjacente (±1 nível) **`97,50%`**, `CEC F1 = 92,31%`.
-- **Cortes Clínicos Binários (Lâmina, `N = 400`):**
-  - *Corte 1 (`>= ASC-US` vs. `NILM`):* Sensibilidade **`97,35%`**, Especificidade **`95,00%`**, VPP **`99,10%`**.
-  - *Corte 3 (`>= ASC-H` vs. `< ASC-H`):* Sensibilidade **`98,67%`**, Especificidade **`97,85%`**, VPN **`99,69%`** (apenas `1/75` FN de alto grau).
-- **Por Lâmina — Agrupamento em 3 Níveis de Risco (Esquema 3A: `Baixa={NILM}`, `Média={ASC-US, LSIL}`, `Alta={ASC-H, HSIL, CEC}`):** Acurácia **`95,00%`**, `QWK = 0,9288`, `Macro-F1 = 93,83%`, zero erros extremos.
-- **Por Célula (`N = 3.224`):** Acurácia **`71,81%`** no Estágio 2 (`QWK = 0,8749`) e **`72,15%`** pós-Regra R5 (`QWK = 0,8750`, `Macro-F1 = 66,14%`).
+- **Avaliação Principal — 5-Fold Out-of-Fold CV sem *Data Leakage* (`N = 400` / `3.224`, [`cric_cv_evaluation_report.md`](tests/cric_csv_evaluation/results/cric_cv_evaluation_report.md)):**
+  - *Motor Determinístico Calibrado (11 limiares monotônicos intra-fold, âncoras não-supervisionadas):* Acurácia **`70,00%`** (`280/400`) por lâmina (**`QWK = 0,8743`**, **`Macro-F1 = 70,66%`**) e **`70,56%`** por célula pós-R5 (**`QWK = 0,8723`**, **`Macro-F1 = 63,89%`**, `HSIL Sens = 65,46%`).
+  - *Zero-Shot Normativo (`0` parâmetros ajustados no CRIC):* Acurácia `46,25%` por lâmina (`QWK = 0,6250`) e `47,15%` por célula (`QWK = 0,6074`).
+- **Avaliação Histórica em Ressubstituição (*In-Sample*, [`cric_csv_evaluation_report.md`](tests/cric_csv_evaluation/results/cric_csv_evaluation_report.md)):** *(limiares estáticos de `thresholds.yaml` avaliados sobre as mesmas 400 imagens usadas na calibração — sujeita a otimismo *in-sample*; no perfil legado CRIC, as regras de CEC sobre `n = 21` lâminas utilizam `obscuration_percentage` como proxy empírico de fundo sujo)*:
+  - *Por Lâmina — 6 classes Bethesda (`N = 400`):* Acurácia `72,75%` (`291/400`), `QWK = 0,8920`, `Macro-F1 = 74,09%`, `MCC = 0,6297`, Acurácia Adjacente (±1 nível) `97,50%`, `CEC F1 = 92,31%`.
+  - *Cortes Clínicos Binários (Lâmina, `N = 400`, in-sample):* Corte 1 (`>= ASC-US` vs. `NILM`): Sensibilidade `97,35%`, Especificidade `91,67%`, VPP `98,51%` (`MCC = +0,8670`); Corte 3 (`>= ASC-H` vs. `< ASC-H`): Sensibilidade `98,67%`, Especificidade `98,15%`, VPN `99,69%`, F1 `95,48%` (`MCC = +0,9448`).
+  - *Por Célula (`N = 3.224`, in-sample):* Acurácia `71,81%` no Estágio 2 (`QWK = 0,8748`) e `72,15%` pós-Regra R5 (`QWK = 0,8749`, `Macro-F1 = 66,11%`).
+
+---
+
+## 8. Motor de Regras Diferenciável Bethesda (`PyTorch nn.Module`)
+
+Em paralelo ao `BethesdaDeterministicRuleEngine` (que permanece **100% intacto** para emissão de laudos clínicos completos), o módulo [`engine/differentiable_rules_engine.py`](engine/differentiable_rules_engine.py) e o treinador [`engine/differentiable_trainer.py`](engine/differentiable_trainer.py) implementam uma **camada neurossimbólica diferenciável** das regras escamosas Bethesda (`NILM`, `ASC-US`, `LSIL`, `ASC-H`, `HSIL`, `CEC`):
+
+- **Arquitetura Contínua (`BethesdaDifferentiableRuleEngine`):**
+  - Consome **`19` atributos morfométricos celulares** (`CELL_FEATURE_NAMES`). A área celular relativa `rel_cell_area` (`Ac / A_ref`) utiliza a mediana nuclear intra-lâmina `A_ref` (conforme TBS 2014 Seção 6.1 / Apêndice A.5 e `external_wsi_calibration`), divergindo intencionalmente da âncora fixa `750 px²` mantida apenas no caminho legado CRIC do motor determinístico.
+  - Avalia **`24` predicados fuzzy contínuos nomeados** (`PREDICATE_NAMES`) via $\sigma((a - t)/T)$, combinados por **t-norma produto algébrico** ($A \cdot B$), **t-conorma soma probabilística** ($A + B - A \cdot B$), **negação padrão** ($1 - A$) e **pesos de potência** $w = 2\cdot\sigma(\theta) \in (0, 2)$ (`0 -> 0`, `1 -> 1`, preservando a dualidade de De Morgan).
+  - **Segurança clínica pré-analítica (`evaluate_slide_differentiable`):** executa o portão do Estágio 0 antes da inferência contínua — lâminas rejeitadas (`is_rejected`, `is_broken`, sem identificação) ou vazias (`cells=[]`) **nunca** retornam `NILM` (`predicted_class=None`, `adequacy_status=REJECTED` ou `UNSATISFACTORY`).
+  - Implementa em PyTorch o **Estágio 2A celular**, o **Estágio 3 (Regra R5 contínua)** e a **agregação em nível de lâmina (Regras R1–R3)**, compatível com `CrossEntropyLoss`, perda ordinal esperada alinhada ao QWK e `BCEWithLogitsLoss` multirrótulo (preservando a coexistência legítima `LSIL + ASC-H` em `MOCK_SLIDE_15`).
+- **Protocolo Nested 5-Fold OOF sem *Data Leakage* (`N = 400` lâminas / `3.224` células CRIC):**
+  - Partindo do perfil inicial `standard_bethesda` — que combina referenciais da literatura TBS 2014 (`2,5x`, `3,0x`, `N/C 0,50`, `10` células) e priores heurísticos operacionais para predicados contínuos sem valor numérico fechado no TBS 2014, **sem treinamento supervisionado prévio nos folds de avaliação** — e com âncoras $(A_{\text{ref}}, OD_{\text{ref}}, E_{\text{ref}})$ estimadas exclusivamente nos 3 folds de treino (1 fold `dev` interno para *Early Stopping* + 1 fold `test` trancado), o motor diferenciável elevou o desempenho celular pós-R5 de **`58,22%` (`Macro-F1 = 42,56%`, `QWK = 0,6942`)** para **`70,81%` (`Macro-F1 = 62,82%`, `QWK = 0,8718`)** (`+20,26 pp` em `Macro-F1`), e por lâmina de **`53,25%` (`QWK = 0,7272`)** para **`68,25%` (`Macro-F1 = 63,85%`, `QWK = 0,8213`)** — ver [`../relatorios/2026-12-11_motor-regras-diferenciavel-pytorch/relatorio_motor_diferenciavel.pdf`](../relatorios/2026-12-11_motor-regras-diferenciavel-pytorch/relatorio_motor_diferenciavel.pdf).
+- **Verificação (`10/10` testes):** [`tests/test_differentiable_rules_engine.py`](tests/test_differentiable_rules_engine.py) valida fluxo de gradientes (`loss.backward()`), identidades fuzzy, congelamento seletivo, bloqueio pré-analítico/vazio sem falso `NILM`, loops Adam/SGD (CE/BCE), agregação R3/R5, 6 classes prototípicas, cegueira a rótulos nas âncoras do CRIC e preservação dos invariantes arquiteturais.
 
 ### Documentação Relacionada
 
 - **Artigo científico em LaTeX:** [`docs/latex/README.md`](docs/latex/README.md) ([`docs/latex/main.tex`](docs/latex/main.tex) e [`docs/latex/referencias.bib`](docs/latex/referencias.bib))
+- **Relatório do Motor Diferenciável (PDF):** [`../relatorios/2026-12-11_motor-regras-diferenciavel-pytorch/relatorio_motor_diferenciavel.pdf`](../relatorios/2026-12-11_motor-regras-diferenciavel-pytorch/relatorio_motor_diferenciavel.pdf)
 - **Pipeline de extração e calibração WSI:** [`../segmentation_pipeline/README.md`](../segmentation_pipeline/README.md)
 - **Visão geral unificada e backlog:** [`../README.md`](../README.md) · [`../BACKLOG_TECNICO_AGENTE.md`](../BACKLOG_TECNICO_AGENTE.md)

@@ -1,6 +1,6 @@
 # Backlog Técnico Priorizado — Guia de Execução para Agente de Código (`motor_xai`)
 
-Este documento contém orientações técnicas cirúrgicas para um agente de engenharia executar, validar e entregar o backlog priorizado de bugs, integração e documentação do repositório `motor_xai` (baseado originalmente no commit `7a7bfce` e atualizado em `2026-12-10`).
+Este documento contém orientações técnicas cirúrgicas para um agente de engenharia executar, validar e entregar o backlog priorizado de bugs, integração e documentação do repositório `motor_xai` (baseado originalmente no commit `7a7bfce` e atualizado em `2026-12-16`).
 
 ---
 
@@ -28,7 +28,7 @@ Este documento contém orientações técnicas cirúrgicas para um agente de eng
 
 O repositório está dividido em duas pipelines independentes na raiz:
 - `segmentation_pipeline/` — Extração morfométrica (`extract.py`), calibração óptica/WSI (`calibration.py`), scripts de benchmark e testes.
-- `engine_pipeline/` — Motor de regras determinístico Bethesda/INCA (`engine/rules_engine.py`, `schemas/models.py`, `config/thresholds.yaml`), mapeamento INCA (`mappings/inca_mapping.py`), diretrizes clínicas (`guidelines/clinical_management.py`), Web GUI (`gui_server.py`, `web_gui/`), documentação LaTeX e testes.
+- `engine_pipeline/` — Motor de regras determinístico Bethesda/INCA (`engine/rules_engine.py`, `schemas/models.py`, `config/thresholds.yaml`), módulo paralelo diferenciável em PyTorch (`engine/differentiable_rules_engine.py`, `engine/differentiable_trainer.py`), mapeamento INCA (`mappings/inca_mapping.py`), diretrizes clínicas (`guidelines/clinical_management.py`), Web GUI (`gui_server.py`, `web_gui/`), documentação LaTeX e testes.
 
 ### Invariantes Arquiteturais (NÃO QUEBRAR)
 1. **Desacoplamento entre pipelines:** `segmentation_pipeline/` e `engine_pipeline/` **não podem** passar a ter `import` obrigatório entre si. A integração ocorre exclusivamente via contrato JSON (`SlideInputData`).
@@ -57,8 +57,9 @@ Execute sempre que alterar `engine_pipeline/`:
 ```powershell
 $env:PYTHONIOENCODING = "utf-8"
 Push-Location engine_pipeline
-python tests/test_rules_engine.py          # 44/44 testes unitários
+python tests/test_rules_engine.py          # 50/50 testes unitários
 python tests/test_clinical_management.py   # 11/11 testes da Camada E (desacoplada)
+python -m unittest tests/test_differentiable_rules_engine.py  # 10/10 testes do motor diferenciável PyTorch
 python run_mock_pipeline.py                # MOCK_SLIDE_15 -> output/laudo_canonico_output.json
 python main.py                             # Casos Clínicos 1 e 2
 python tests/validation/evaluate_groundtruth.py  # 35/35 lâminas, 287/287 células, 13/13 clusters, 18/18 categorias, 45/45 regras
@@ -403,7 +404,7 @@ Execute **primeiro e nesta ordem** (`P0.1 → P0.2 → P0.3 → P0.4`).
 Estes itens exigem dados externos ou integração com outros membros do Grupo 1/2 e **só devem ser iniciados mediante solicitação explícita do usuário**:
 - Integrar segmentador automático (**Cellpose `cyto3` / YOLO-seg**) com confiança **por instância** (substituindo o escalar único por patch em `extract.py`).
 - Validar `calibration.py` em WSI nativa multi-centro (**HiCervix**, **ComparisonDetector**, **APCData**) + estimador automático opcional de `black_level` ($z$).
-- Desenvolver extratores geométricos reais para substituir placeholders `False` de clusters (`has_feathering`, `has_rosettes`, `has_mitoses`, `has_apoptotic_bodies`) e revisar textura cromatínica no espaço de OD.
+- Desenvolver extratores geométricos reais para substituir placeholders `False` de clusters (`has_feathering`, `has_rosettes`, `has_mitoses`, `has_apoptotic_bodies`), criar um **detector dedicado de diátese tumoral/necrose** (eliminando a dependência do proxy de obscurecimento `obscuration_percentage` nos subtipos de CEC calibrados sobre `n=21` lâminas no perfil legado CRIC, onde `has_tumor_diathesis` ocorre em `21/21` CEC e `34/60` NILM) e revisar textura cromatínica no espaço de OD.
 - Implementar o **Módulo Agregador do Objeto de Evidências** integrando Grupo 1 (`motor_xai`) e Grupo 2 (CNN/ViT + Grad-CAM + RAG + LLM local).
 
 ---

@@ -1062,7 +1062,7 @@ def _calibrate_single_raw_slide_with_anchors(
         a_ref = (1.0 - w_partial) * med_an + w_partial * anchor_an
         od_ref = (1.0 - w_partial) * med_od + w_partial * anchor_od
         e_ref = (1.0 - w_partial) * med_ent + w_partial * anchor_ent
-        px_anchor = max(anchor_an, 1.0)
+        px_anchor = max(a_ref, 1.0)
     else:
         a_ref, od_ref, e_ref = anchor_an, anchor_od, anchor_ent
         px_anchor = max(anchor_an, 1.0)

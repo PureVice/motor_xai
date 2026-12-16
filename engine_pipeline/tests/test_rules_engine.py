@@ -2501,6 +2501,151 @@ def test_cric_cv_split_is_disjoint_stratified_and_unsupervised_anchors_leak_free
     assert n1 > 0
 
 
+def test_upstream_cec_xai_trace_does_not_emit_diathesis_without_diathesis(engine: BethesdaDeterministicRuleEngine):
+    """
+    Regressão XAI: CEC no caminho upstream acionado por pleomorfismo bizarro ou morfologia basaloide
+    SEM diátese tumoral NÃO deve emitir `rule_id="R2A_BASAL_CEC_DIATHESIS"`; com diátese + macronucléolo,
+    deve emitir `R2A_BASAL_CEC_DIATHESIS` e registrar `cec_pathways` fielmente.
+    """
+    bbox = BoundingBox(xmin=0, ymin=0, xmax=30, ymax=30)
+
+    # 1. CEC bizarro (ar=2.3, circ=0.45, ic=0.15) SEM diátese tumoral
+    cell_bizarre = CellInstance(
+        instance_id="P1_C1",
+        patch_id="P1",
+        bbox=bbox,
+        area_nuclear=1000.0,
+        area_cell=4500.0,
+        nc_ratio=0.22,
+        solidity=0.85,
+        irregularity_contour=0.15,
+        circularity=0.45,
+        aspect_ratio=2.30,
+        solidity_cell=0.90,
+        irregularity_contour_cell=0.10,
+        optical_density_mean=0.75,
+        chromatin_entropy=3.35,
+    )
+    rep_bizarre = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="TEST-CEC-BIZARRE-NODIATH",
+            squamous_cellularity_count=8000,
+            obscuration_percentage=42.0,
+            has_tumor_diathesis=False,
+            cells=[cell_bizarre],
+        )
+    )
+    assert "CEC" in rep_bizarre.interpretation.bethesda_categories
+    cec_traces_biz = [t for t in rep_bizarre.audit_log.rules_fired if t.rule_id.startswith("R2A_BASAL_CEC")]
+    assert len(cec_traces_biz) == 1
+    assert cec_traces_biz[0].rule_id == "R2A_BASAL_CEC_KERATINIZING"
+    assert cec_traces_biz[0].measured_value["slide_has_tumor_diathesis"] is False
+    assert "bizarre_pleomorphic" in cec_traces_biz[0].measured_value["cec_pathways"]
+
+    # 2. CEC basaloide SEM diátese tumoral -> nunca R2A_BASAL_CEC_DIATHESIS
+    cell_basaloid = CellInstance(
+        instance_id="P2_C1",
+        patch_id="P2",
+        bbox=bbox,
+        area_nuclear=900.0,
+        area_cell=4500.0,
+        nc_ratio=0.20,
+        solidity=0.92,
+        irregularity_contour=0.08,
+        circularity=0.75,
+        aspect_ratio=1.20,
+        solidity_cell=0.95,
+        irregularity_contour_cell=0.05,
+        optical_density_mean=0.75,
+        chromatin_entropy=3.35,
+    )
+    rep_basaloid = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="TEST-CEC-BASALOID-NODIATH",
+            squamous_cellularity_count=8000,
+            obscuration_percentage=42.0,
+            has_tumor_diathesis=False,
+            cells=[cell_basaloid],
+        )
+    )
+    assert "CEC" in rep_basaloid.interpretation.bethesda_categories
+    cec_traces_bas = [t for t in rep_basaloid.audit_log.rules_fired if t.rule_id.startswith("R2A_BASAL_CEC")]
+    assert len(cec_traces_bas) == 1
+    assert cec_traces_bas[0].rule_id != "R2A_BASAL_CEC_DIATHESIS"
+    assert cec_traces_bas[0].measured_value["slide_has_tumor_diathesis"] is False
+    assert "basaloid_compact" in cec_traces_bas[0].measured_value["cec_pathways"]
+
+    # 3. CEC com diátese + macronucléolo -> deve emitir R2A_BASAL_CEC_DIATHESIS
+    cell_diath = CellInstance(
+        instance_id="P3_C1",
+        patch_id="P3",
+        bbox=bbox,
+        area_nuclear=1200.0,
+        area_cell=3000.0,
+        nc_ratio=0.40,
+        solidity=0.85,
+        irregularity_contour=0.15,
+        optical_density_mean=0.80,
+        chromatin_entropy=3.35,
+        has_macronucleolus=True,
+    )
+    rep_diath = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="TEST-CEC-DIATHESIS",
+            squamous_cellularity_count=8000,
+            obscuration_percentage=20.0,
+            has_tumor_diathesis=True,
+            cells=[cell_diath],
+        )
+    )
+    assert "CEC" in rep_diath.interpretation.bethesda_categories
+    cec_traces_d = [t for t in rep_diath.audit_log.rules_fired if t.rule_id.startswith("R2A_BASAL_CEC")]
+    assert len(cec_traces_d) == 1
+    assert cec_traces_d[0].rule_id == "R2A_BASAL_CEC_DIATHESIS"
+    assert "diathesis_macronucleolus" in cec_traces_d[0].measured_value["cec_pathways"]
+
+
+def test_glandular_origin_nos_word_boundary_no_false_substring_match(engine: BethesdaDeterministicRuleEngine):
+    """
+    Regressão de substring: `glandular_origin` contendo 'diagnóstico' ou 'mucinoso' NÃO deve
+    casar acidentalmente com 'nos' para gerar ADENOCARCINOMA_NOS; enquanto 'NOS' isolado deve casar.
+    """
+    bbox = BoundingBox(xmin=0, ymin=0, xmax=50, ymax=50)
+
+    def _eval_origin(origin_text: str):
+        cl = ClusterInstance(
+            cluster_id="CL_ORIG",
+            patch_id="P1",
+            bbox=bbox,
+            num_cells=12,
+            is_3d_overlapping=True,
+            nuclear_overlapping_ratio=0.55,
+            loss_of_honeycomb=True,
+            has_marked_nuclear_atypia=True,
+            has_macronucleoli=True,
+            has_dirty_background_diathesis=True,
+            glandular_origin=origin_text,
+        )
+        return engine.evaluate_slide(
+            SlideInputData(
+                slide_id=f"TEST-ORIGIN-{origin_text[:10]}",
+                squamous_cellularity_count=8000,
+                clusters=[cl],
+            )
+        )
+
+    rep_diag = _eval_origin("diagnóstico reservado")
+    assert GlandularBethesdaCategory.ADENOCARCINOMA.value in rep_diag.interpretation.glandular_findings
+    assert GlandularBethesdaCategory.ADENOCARCINOMA_NOS.value not in rep_diag.interpretation.glandular_findings
+
+    rep_muc = _eval_origin("mucinoso")
+    assert GlandularBethesdaCategory.ADENOCARCINOMA.value in rep_muc.interpretation.glandular_findings
+    assert GlandularBethesdaCategory.ADENOCARCINOMA_NOS.value not in rep_muc.interpretation.glandular_findings
+
+    rep_nos = _eval_origin("origem NOS")
+    assert GlandularBethesdaCategory.ADENOCARCINOMA_NOS.value in rep_nos.interpretation.glandular_findings
+
+
 if __name__ == "__main__":
     print("\n" + "=" * 80)
     print("EXECUTANDO BATERIA DE TESTES DO MOTOR DETERMINÍSTICO BETHESDA")
@@ -2559,6 +2704,8 @@ if __name__ == "__main__":
         test_external_wsi_calibration_preserves_ratios_and_cross_lab_invariance,
         test_full_internal_reference_does_not_shrink_to_cric_anchor,
         test_cric_cv_split_is_disjoint_stratified_and_unsupervised_anchors_leak_free,
+        test_upstream_cec_xai_trace_does_not_emit_diathesis_without_diathesis,
+        test_glandular_origin_nos_word_boundary_no_false_substring_match,
     ]
 
     passed = 0

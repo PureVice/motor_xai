@@ -49,7 +49,7 @@ from engine.differentiable_trainer import (  # noqa: E402
     train_joint_slide_and_cell,
     train_slide_level,
 )
-from schemas.models import BoundingBox, CellInstance, SlideInputData  # noqa: E402
+from schemas.models import AdequacyStatus, BoundingBox, CellInstance, SlideInputData  # noqa: E402
 
 
 def _make_cell_feature_row(**overrides: float) -> torch.Tensor:
@@ -546,6 +546,83 @@ class TestDifferentiableRulesEngine(unittest.TestCase):
             if rel_path == "engine/rules_engine.py":
                 for mod in imports:
                     self.assertNotIn("torch", mod)
+
+    def test_rejected_broken_unidentified_and_empty_slides_never_return_nilm(self) -> None:
+        """
+        Regressão de segurança clínica (Camada A / Tabela A.1 TBS 2014):
+        Lâminas rejeitadas (is_rejected, is_broken, sem identificação) ou vazias (cells=[])
+        NUNCA podem ser laudadas como 'NILM' por `evaluate_slide_differentiable`.
+        """
+        model = BethesdaDifferentiableRuleEngine(profile="standard_bethesda")
+        model.eval()
+        bbox = BoundingBox(xmin=0, ymin=0, xmax=20, ymax=20)
+        normal_cell = CellInstance(
+            instance_id="C_NORM_1",
+            patch_id="P1",
+            bbox=bbox,
+            area_nuclear=35.0,
+            area_cell=400.0,
+            nc_ratio=0.0875,
+            solidity=0.96,
+            optical_density_mean=1.0,
+            chromatin_entropy=2.5,
+            cellular_maturity="intermediária",
+        )
+
+        # 1. is_rejected=True explícito
+        res_rej = model.evaluate_slide_differentiable(
+            SlideInputData(
+                slide_id="REJ-EXPLICIT",
+                squamous_cellularity_count=0,
+                is_rejected=True,
+                cells=[normal_cell],
+            )
+        )
+        self.assertIsNone(res_rej["predicted_class"])
+        self.assertTrue(res_rej["is_rejected"])
+        self.assertEqual(res_rej["adequacy_status"], AdequacyStatus.REJECTED.value)
+        self.assertEqual(float(res_rej["probabilities"].sum().item()), 0.0)
+        self.assertEqual(float(res_rej["slide_rule_degrees"].sum().item()), 0.0)
+
+        # 2. Lâmina quebrada (mesmo contendo células)
+        res_broken = model.evaluate_slide_differentiable(
+            SlideInputData(
+                slide_id="REJ-BROKEN",
+                squamous_cellularity_count=8000,
+                is_broken=True,
+                cells=[normal_cell],
+            )
+        )
+        self.assertIsNone(res_broken["predicted_class"])
+        self.assertTrue(res_broken["is_rejected"])
+        self.assertEqual(res_broken["adequacy_status"], AdequacyStatus.REJECTED.value)
+
+        # 3. Sem identificação da paciente
+        res_unid = model.evaluate_slide_differentiable(
+            SlideInputData(
+                slide_id="REJ-UNID",
+                squamous_cellularity_count=8000,
+                has_patient_identification=False,
+                cells=[normal_cell],
+            )
+        )
+        self.assertIsNone(res_unid["predicted_class"])
+        self.assertTrue(res_unid["is_rejected"])
+        self.assertEqual(res_unid["adequacy_status"], AdequacyStatus.REJECTED.value)
+
+        # 4. Lâmina sem células (cells=[]) -> insatisfatória/vazia, nunca NILM
+        res_empty = model.evaluate_slide_differentiable(
+            SlideInputData(
+                slide_id="EMPTY-NO-CELLS",
+                squamous_cellularity_count=0,
+                cells=[],
+            )
+        )
+        self.assertIsNone(res_empty["predicted_class"])
+        self.assertFalse(res_empty["is_rejected"])
+        self.assertTrue(res_empty["is_unsatisfactory_empty"])
+        self.assertEqual(res_empty["adequacy_status"], AdequacyStatus.UNSATISFACTORY.value)
+        self.assertEqual(float(res_empty["probabilities"].sum().item()), 0.0)
 
 
 if __name__ == "__main__":

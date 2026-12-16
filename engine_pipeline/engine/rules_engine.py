@@ -14,6 +14,7 @@ Normativas e Referências:
 from __future__ import annotations
 import datetime
 import math
+import re
 import statistics
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any, Union
@@ -1108,7 +1109,6 @@ class BethesdaDeterministicRuleEngine:
 
         hyperchromasia_ascus_min = float(squamous_cfg.get("hyperchromasia_ratio_ascus_min", 1.15))
         hyperchromasia_lsil_min = float(squamous_cfg.get("hyperchromasia_ratio_lsil_min", 1.30))
-        hyperchromasia_hsil_min = float(squamous_cfg.get("hyperchromasia_ratio_hsil_min", 1.45))
         aspect_ratio_cec_min = float(squamous_cfg.get("aspect_ratio_pleomorphism_cec_min", 2.2))
 
         # Parâmetros glandulares obtidos do YAML (não hardcoded - Item 5.2 da Auditoria)
@@ -1224,18 +1224,17 @@ class BethesdaDeterministicRuleEngine:
                         ic_c >= float(cec_px.get("tadpole_bypass_irregularity_cell", 0.22))
                     )
                 )
-                cond_bizarre_nuc = (
-                    (
-                        obsc_pct >= float(cec_px.get("bizarre_min_obscuration_pct", 35.0)) and
-                        ic >= float(cec_px.get("bizarre_min_irregularity_nucleus", 0.11)) and
-                        circ <= float(cec_px.get("bizarre_max_circularity", 0.55)) and
-                        ar >= float(cec_px.get("bizarre_min_aspect_ratio", 2.00)) and
-                        rel_ac <= float(cec_px.get("bizarre_max_rel_cell_area", 9.0)) and
-                        float(cec_px.get("bizarre_min_nc_ratio", 0.09)) <= nc <= 0.45 and
-                        ratio_od >= float(cec_px.get("bizarre_min_ratio_od", 1.30))
-                    ) or
-                    (slide_has_tumor_diathesis and cell.has_macronucleolus)
+                cond_bizarre_pleo = (
+                    obsc_pct >= float(cec_px.get("bizarre_min_obscuration_pct", 35.0)) and
+                    ic >= float(cec_px.get("bizarre_min_irregularity_nucleus", 0.11)) and
+                    circ <= float(cec_px.get("bizarre_max_circularity", 0.55)) and
+                    ar >= float(cec_px.get("bizarre_min_aspect_ratio", 2.00)) and
+                    rel_ac <= float(cec_px.get("bizarre_max_rel_cell_area", 9.0)) and
+                    float(cec_px.get("bizarre_min_nc_ratio", 0.09)) <= nc <= 0.45 and
+                    ratio_od >= float(cec_px.get("bizarre_min_ratio_od", 1.30))
                 )
+                cond_diathesis_macronuc = bool(slide_has_tumor_diathesis and cell.has_macronucleolus)
+                cond_bizarre_nuc = cond_bizarre_pleo or cond_diathesis_macronuc
                 cond_basaloid_cec = (
                     obsc_pct >= float(cec_px.get("basaloid_min_obscuration_pct", 38.0)) and
                     float(cec_px.get("basaloid_min_nc_ratio", 0.13)) <= nc <= float(cec_px.get("basaloid_max_nc_ratio", 0.29)) and
@@ -1246,7 +1245,30 @@ class BethesdaDeterministicRuleEngine:
                 )
 
                 if (cond_tadpole or cond_bizarre_nuc or cond_basaloid_cec) and not cell.is_reparative and not cell_has_drying:
-                    cec_rule_id = "R2A_BASAL_CEC_KERATINIZING" if cond_tadpole else "R2A_BASAL_CEC_DIATHESIS"
+                    cec_pathways: List[str] = []
+                    if cond_tadpole:
+                        cec_pathways.append("tadpole_keratinizing")
+                    if cond_bizarre_pleo:
+                        cec_pathways.append("bizarre_pleomorphic")
+                    if cond_diathesis_macronuc:
+                        cec_pathways.append("diathesis_macronucleolus")
+                    if cond_basaloid_cec:
+                        cec_pathways.append("basaloid_compact")
+
+                    # Garante fidelidade do rastro XAI: R2A_BASAL_CEC_DIATHESIS somente é emitido
+                    # quando há evidência efetiva de diátese tumoral na lâmina; pleomorfismo bizarro,
+                    # girino ou morfologia basaloide sem diátese usa o identificador morfológico/queratinizante
+                    # acompanhado do campo explícito `cec_pathways` (preservando cobertura ontológica 45/45).
+                    use_diathesis_rule = bool(
+                        cond_diathesis_macronuc
+                        or (slide_has_tumor_diathesis and not cond_tadpole and not cond_bizarre_pleo)
+                    )
+                    cec_rule_id = "R2A_BASAL_CEC_DIATHESIS" if use_diathesis_rule else "R2A_BASAL_CEC_KERATINIZING"
+                    cec_rule_name = (
+                        "Morfometria de Carcinoma Epidermoide (CEC com Diátese Tumoral)"
+                        if use_diathesis_rule
+                        else "Morfometria de Carcinoma Epidermoide (CEC — Morfologia Pleomórfica/Queratinizante)"
+                    )
                     candidate_squamous_findings.append({
                         "category": SquamousBethesdaCategory.CEC,
                         "cell": cell,
@@ -1257,9 +1279,11 @@ class BethesdaDeterministicRuleEngine:
                         ActivatedRuleTrace(
                             rule_id=cec_rule_id,
                             stage=2,
-                            rule_name="Morfometria de Carcinoma Epidermoide (CEC)",
+                            rule_name=cec_rule_name,
                             variable_name="N/C, Ic, Icel, circularidade, razão de eixos, fundo/diátese",
                             measured_value={
+                                "cec_pathways": cec_pathways,
+                                "slide_has_tumor_diathesis": slide_has_tumor_diathesis,
                                 "nc_ratio": round(nc, 3),
                                 "irregularity_contour_Ic": round(ic, 3),
                                 "irregularity_contour_cell_Icel": round(ic_c, 3),
@@ -1269,13 +1293,14 @@ class BethesdaDeterministicRuleEngine:
                                 "obscuration_percentage": round(obsc_pct, 1),
                             },
                             operator="AND",
-                            threshold_value={"pleomorphism_or_diathesis": True},
+                            threshold_value={"cec_pathways_triggered": cec_pathways},
                             target_level="INSTANCE",
                             target_id=cell.instance_id,
                             patch_id=cell.patch_id,
                             bbox=cell.bbox,
                             description=(
-                                f"Célula com morfologia de CEC no pipeline upstream: N/C={round(nc, 3)}, "
+                                f"Célula com morfologia de CEC no pipeline upstream (via={', '.join(cec_pathways)}, "
+                                f"diátese={slide_has_tumor_diathesis}): N/C={round(nc, 3)}, "
                                 f"Ic={round(ic, 3)}, Icel={round(ic_c, 3)}, circularidade={round(circ, 3)}, "
                                 f"H_rel={round(ratio_od, 2)} (Bethesda 2014, Seção 6.2)."
                             ),
@@ -2076,7 +2101,7 @@ class BethesdaDeterministicRuleEngine:
                             adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA_ENDOMETRIAL
                         elif "extrauterin" in origin:
                             adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA_EXTRAUTERINE
-                        elif "nos" in origin or "sem outra" in origin:
+                        elif bool(re.search(r"\bnos\b", origin)) or "sem outra" in origin:
                             adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA_NOS
                         else:
                             adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA

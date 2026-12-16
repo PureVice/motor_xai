@@ -92,7 +92,7 @@ specimen_profiles:
       irregularity_contour_min: 0.12
       hyperchromasia_ratio_ascus_min: 1.15
       hyperchromasia_ratio_lsil_min: 1.30
-      hyperchromasia_ratio_hsil_min: 1.45
+      hyperchromasia_ratio_hsil_min: 1.45          # [NÃO CONSUMIDO DIRETAMENTE NO MOTOR DETERMINÍSTICO; usado como prior `hyper_hsil_strong` em differentiable_rules_engine.py]
       # [RESERVADO / NÃO CONSUMIDO PELO MOTOR] Nota empírica (CRIC 400 imagens):
       # E_rel apresenta direção inversa em HSIL (AUC = 0.348 < 0.50) devido à compressão de
       # pixels escuros no histograma de transmitância; cv_od é ingerido como descritor complementar.
@@ -123,7 +123,7 @@ specimen_profiles:
       irregularity_contour_min: 0.12
       hyperchromasia_ratio_ascus_min: 1.20
       hyperchromasia_ratio_lsil_min: 1.35
-      hyperchromasia_ratio_hsil_min: 1.50
+      hyperchromasia_ratio_hsil_min: 1.50          # [NÃO CONSUMIDO DIRETAMENTE NO MOTOR DETERMINÍSTICO; usado como prior em differentiable_rules_engine.py]
       chromatin_entropy_ratio_hsil_min: 1.20 # [RESERVADO / NÃO CONSUMIDO PELO MOTOR] Ver nota sobre E_rel (AUC = 0.348 em HSIL)
       aspect_ratio_pleomorphism_cec_min: 2.2
 
@@ -162,6 +162,13 @@ calibrated_thresholds:
   upstream_pipeline_pixel_calibration:
     min_orphan_nucleus_solidity_asch: 0.75         # Solidez mínima para núcleo órfão (_ORPHAN_N) ser retido como candidato a ASC-H (evita artefato degenerado)
     min_upstream_cluster_cells: 4                  # Mínimo de células em cluster HCG upstream para acionar avaliação glandular no Ramo 2B
+    # Nota metodológica (risco de atalho de domínio — n=21 lâminas CEC no CRIC):
+    # Os limiares `*_min_obscuration_pct` abaixo atuam como proxy empírico de fundo sujo/necrótico
+    # especificamente para o extrator legado do CRIC (onde `obscuration_percentage` média é 47,0% em
+    # CEC vs. 19,3% em NILM, enquanto `has_tumor_diathesis` tem baixa especificidade: 21/21 CEC e
+    # 34/60 NILM). Pelo TBS 2014 (Tabela 4 e A.3), obscurecimento pertence à Camada A (adequação),
+    # não ao critério normativo de CEC — no caminho padrão Bethesda (`standard_bethesda`) esse proxy
+    # não é usado. Substituir por detector dedicado de diátese/necrose na Etapa 2 (P2.4).
     cec:
       tadpole_min_obscuration_pct: 30.0
       tadpole_min_irregularity_cell: 0.20
@@ -253,7 +260,7 @@ calibrated_thresholds:
     circularity_high_grade_max: 0.82               # [RESERVADO / NÃO CONSUMIDO PELO MOTOR]
     hyperchromasia_ratio_ascus_min: 1.20
     hyperchromasia_ratio_lsil_min: 1.35
-    hyperchromasia_ratio_hsil_min: 1.50
+    hyperchromasia_ratio_hsil_min: 1.50              # [NÃO CONSUMIDO DIRETAMENTE NO MOTOR DETERMINÍSTICO; usado como prior em differentiable_rules_engine.py]
     chromatin_entropy_ratio_hsil_min: 1.20         # [RESERVADO / NÃO CONSUMIDO PELO MOTOR] E_rel invertido em HSIL (AUC = 0.348)
     aspect_ratio_pleomorphism_cec_min: 2.2
     area_nuclear_max_atypical_cec_ratio: 4.5       # [RESERVADO / NÃO CONSUMIDO PELO MOTOR]

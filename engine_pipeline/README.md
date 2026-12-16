@@ -90,7 +90,14 @@ engine_pipeline/
 │   ├── index.html
 │   ├── app.js
 │   └── style.css
-├── experiments/                           # Scripts experimentais e estudos comparativos (separados dos testes)
+├── experiments/                           # Scripts experimentais e estudos comparativos (ver experiments/README.md)
+│   ├── README.md                          # Catálogo organizado de experimentos (CRIC GT, CRIC Pred, APCDATA e Transfer)
+│   ├── benchmarks/                        # Suíte modular desacoplada para benchmarks externos (APCDATA LBC + CRIC Pred Cx22)
+│   │   ├── common.py
+│   │   ├── exp1_deterministic_factorial.py
+│   │   ├── exp2_3_vs_6_classes.py
+│   │   ├── exp3_differentiable_and_ml_oof.py
+│   │   └── run_all_benchmarks.py
 │   ├── eval_3_vs_6_classes.py             # Avaliação comparativa 3 macro-classes vs. 6 classes Bethesda e híbrido 3->6 (OOF)
 │   ├── eval_tabular_vs_rules_engine.py    # Benchmark comparativo ML tabular (OOF) vs. Motor de Regras no CRIC
 │   ├── eval_calibration_ab.py             # Benchmark A/B de calibração interna e WSI
@@ -106,6 +113,7 @@ engine_pipeline/
 │   ├── test_rules_engine.py               # 50 testes unitários (morfometria, WSI cross-lab, perfil opt-in WSI, anti-leakage 5-fold, XAI CEC, regex NOS, thread-safety)
 │   ├── test_clinical_management.py        # 11 testes standalone da Camada E (18 categorias, 3 adequabilidades, fail-safe e check AST)
 │   ├── test_differentiable_rules_engine.py # 10 testes PyTorch (gradientes, identidades fuzzy, gate pré-analítico/vazio, R3/R5, Nested 5-Fold sem leakage)
+│   ├── test_external_benchmarks_contract.py # 4 testes de contrato e handshake WSI em APCDATA e CRIC_pred (SKIPPED se ausentes)
 │   ├── test_scientific_validation_cric.py # Validação formal/metamórfica CRIC (emite SKIPPED quando data/cric_morfometry/ está ausente)
 │   ├── validation/                        # Suíte de validação científica e completude taxonômica (18/18 classes e 45/45 regras)
 │   │   ├── generate_stratified_mock_dataset.py
@@ -276,6 +284,8 @@ Em paralelo ao `BethesdaDeterministicRuleEngine` (que permanece **100% intacto**
 ### Documentação Relacionada
 
 - **Artigo científico em LaTeX:** [`docs/latex/README.md`](docs/latex/README.md) ([`docs/latex/main.tex`](docs/latex/main.tex) e [`docs/latex/referencias.bib`](docs/latex/referencias.bib))
+- **Catálogo de experimentos:** [`experiments/README.md`](experiments/README.md)
+- **Benchmarks Externos APCDATA & CRIC Pred:** [`../relatorios/2026-12-16_benchmarks-apcdata-e-cric-pred/relatorio.md`](../relatorios/2026-12-16_benchmarks-apcdata-e-cric-pred/relatorio.md) ([`PDF`](../relatorios/2026-12-16_benchmarks-apcdata-e-cric-pred/relatorio_apcdata_cric_pred.pdf))
 - **Relatório do Motor Diferenciável (PDF):** [`../relatorios/2026-12-11_motor-regras-diferenciavel-pytorch/relatorio_motor_diferenciavel.pdf`](../relatorios/2026-12-11_motor-regras-diferenciavel-pytorch/relatorio_motor_diferenciavel.pdf)
 - **Pipeline de extração e calibração WSI:** [`../segmentation_pipeline/README.md`](../segmentation_pipeline/README.md)
 - **Visão geral unificada e backlog:** [`../README.md`](../README.md) · [`../BACKLOG_TECNICO_AGENTE.md`](../BACKLOG_TECNICO_AGENTE.md)

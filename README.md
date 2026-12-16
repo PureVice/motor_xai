@@ -81,12 +81,19 @@ projeto_unido/
 │   ├── docs/
 │   │   ├── motor_regras.drawio.xml             # Diagrama arquitetural do motor
 │   │   └── latex/                              # Artigo científico em LaTeX (main.tex, referencias.bib, README.md)
-│   ├── experiments/                            # Scripts experimentais e benchmarks comparativos (separados dos testes)
-│   │   ├── eval_3_vs_6_classes.py              # Avaliação comparativa 3 macro-classes vs. 6 classes Bethesda e híbrido 3->6
-│   │   ├── eval_tabular_vs_rules_engine.py     # Benchmark comparativo ML tabular (OOF) vs. Motor de Regras no CRIC
-│   │   ├── eval_calibration_ab.py              # Benchmark A/B de calibração interna e WSI
+│   ├── experiments/                            # Scripts experimentais e benchmarks comparativos (ver experiments/README.md)
+│   │   ├── README.md                           # Catálogo organizado de todos os experimentos (CRIC GT, CRIC Pred, APCDATA, Transfer)
+│   │   ├── benchmarks/                         # Suíte modular desacoplada para benchmarks externos (APCDATA LBC + CRIC Pred Cx22)
+│   │   │   ├── common.py                       # Loader SlideInputData, métricas 6c/3G/cortes e Stratified Group K-Fold
+│   │   │   ├── exp1_deterministic_factorial.py # Exp 1: fatorial 2x2 (A1/A2/B1/B2) x 3 perfis + auditoria FPs glandulares
+│   │   │   ├── exp2_3_vs_6_classes.py          # Exp 2: 3 macro-classes vs 6 classes e impacto de FPs de segmentação
+│   │   │   ├── exp3_differentiable_and_ml_oof.py # Exp 3: Diferenciável PyTorch vs Linear/MLP (Nested 5-Fold OOF) + Transfer Cross-Dataset
+│   │   │   └── run_all_benchmarks.py           # Orquestrador único (JSONs, CSV, 4 figuras PNG, relatorio.md e PDF)
+│   │   ├── eval_3_vs_6_classes.py              # Avaliação comparativa 3 macro-classes vs. 6 classes Bethesda e híbrido 3->6 (CRIC GT)
+│   │   ├── eval_tabular_vs_rules_engine.py     # Benchmark comparativo ML tabular (OOF) vs. Motor de Regras no CRIC GT
+│   │   ├── eval_calibration_ab.py              # Benchmark A/B de calibração interna e WSI (CRIC GT)
 │   │   ├── eval_original_vs_calibrado_2x2.py   # Benchmark 2x2 no motor unificado (upstream_calibrated vs. upstream_wsi_calibrated)
-│   │   ├── train_differentiable_rules_demo.py  # Demo executável do motor diferenciável PyTorch (estratificado + Nested 5-Fold CRIC)
+│   │   ├── train_differentiable_rules_demo.py  # Demo executável do motor diferenciável PyTorch (estratificado + Nested 5-Fold CRIC GT)
 │   │   ├── generate_and_run_differentiable_notebook.py # Gerador/executor do notebook visual do motor diferenciável
 │   │   ├── differentiable_rules_visual_results.ipynb   # Notebook executado com mapas de calor, curvas e matrizes 6x6
 │   │   ├── generate_calibration_pdf.py         # Gerador de PDF da comparação A/B de calibração
@@ -96,6 +103,7 @@ projeto_unido/
 │       ├── test_rules_engine.py                # 50 testes unitários (morfometria, WSI cross-lab, perfil opt-in WSI, anti-leakage 5-fold, XAI CEC, regex NOS, thread-safety)
 │       ├── test_clinical_management.py         # 11 testes standalone da Camada E (18 categorias, 3 adequabilidades, fail-safe, AST)
 │       ├── test_differentiable_rules_engine.py # 10 testes PyTorch (gradientes, identidades fuzzy, gate pré-analítico/vazio, R3/R5, Nested 5-Fold sem leakage)
+│       ├── test_external_benchmarks_contract.py # 4 testes de contrato, handshake WSI e bloqueio vazio em APCDATA e CRIC_pred (SKIPPED se ausentes)
 │       ├── test_scientific_validation_cric.py  # Validação formal/metamórfica CRIC (reporta SKIPPED se base ausente)
 │       ├── validation/                         # Benchmark estratificado (35 JSONs, 287 células, 13 clusters, 45/45 regras)
 │       └── cric_csv_evaluation/                # Benchmark 5-Fold OOF CV sem leakage + histórico CRIC (400 JSONs / 3.224 células) e notebooks
@@ -111,7 +119,8 @@ projeto_unido/
     ├── 2026-12-04_tarefa4-metodologias-extracao-regras-artigos/
     ├── 2026-12-04_tarefa5-classificador-tabular-vs-motor-regras/
     ├── 2026-12-10_atualizacao-documentacao-e-comparativo-main/
-    └── 2026-12-11_motor-regras-diferenciavel-pytorch/ # Relatório PDF do motor diferenciável PyTorch (Nested 5-Fold OOF)
+    ├── 2026-12-11_motor-regras-diferenciavel-pytorch/ # Relatório PDF do motor diferenciável PyTorch (Nested 5-Fold OOF CRIC GT)
+    └── 2026-12-16_benchmarks-apcdata-e-cric-pred/     # Benchmarks externos APCDATA (LBC) + CRIC Pred (Cx22): MD, PDF, JSON/CSV e 4 figuras
 ```
 
 > [!NOTE]
@@ -248,4 +257,5 @@ Extraído de [`engine_pipeline/tests/cric_csv_evaluation/results/cric_cv_evaluat
 | **Backlog Técnico & Invariantes** | [`BACKLOG_TECNICO_AGENTE.md`](BACKLOG_TECNICO_AGENTE.md) | Invariantes arquiteturais, status consolidado de `P0.1–P2.4` e bateria de validação contínua |
 | **Documentação de Correções do Agente** | [`docs_agente/correcoes_v2.2.0_2026-12-16.md`](docs_agente/correcoes_v2.2.0_2026-12-16.md) | Auditoria técnica e registro completo de correções aplicadas e achados metodológicos da versão `v2.2.0` |
 | **Benchmark CRIC Detalhado** | [`cric_cv_evaluation_report.md`](engine_pipeline/tests/cric_csv_evaluation/results/cric_cv_evaluation_report.md) · [`cric_csv_evaluation_report.md`](engine_pipeline/tests/cric_csv_evaluation/results/cric_csv_evaluation_report.md) | Avaliação 5-Fold OOF CV sem *data leakage* (principal) e relatório histórico *in-sample* com matrizes de confusão 6×6 e rastreio de FPs glandulares |
-| **Relatórios Consolidados (`relatorios/`)** | [`Resumo Executivo (5 Tarefas)`](relatorios/2026-12-04_resumo-executivo-5-tarefas/relatorio.md) · [`Tarefa 1 (Bugs P0–P1)`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) · [`Tarefa 2 (Perfis CRIC)`](relatorios/2026-12-04_tarefa2-caracteristicas-classes-bethesda/relatorio.md) · [`Tarefa 3 (3 vs. 6 Classes)`](relatorios/2026-12-04_tarefa3-classificacao-3-vs-6-classes-hierarquica/relatorio.md) · [`Tarefa 4 (NeSyFOLD/VisionLogic)`](relatorios/2026-12-04_tarefa4-metodologias-extracao-regras-artigos/relatorio.md) · [`Tarefa 5 (ML vs. Motor)`](relatorios/2026-12-04_tarefa5-classificador-tabular-vs-motor-regras/relatorio.md) · [`Benchmark 2×2 WSI`](relatorios/2026-12-04_comparacao-motor-original-vs-motor-calibrado/relatorio.md) · [`Motor Diferenciável PyTorch (PDF)`](relatorios/2026-12-11_motor-regras-diferenciavel-pytorch/relatorio_motor_diferenciavel.pdf) | Síntese executiva com gráficos e relatórios técnicos completos das investigações de engenharia e ciência |
+| **Relatórios Consolidados (`relatorios/`)** | [`Resumo Executivo (5 Tarefas)`](relatorios/2026-12-04_resumo-executivo-5-tarefas/relatorio.md) · [`Tarefa 1 (Bugs P0–P1)`](relatorios/2026-12-04_tarefa1-correcao-bugs-backlog/relatorio.md) · [`Tarefa 2 (Perfis CRIC)`](relatorios/2026-12-04_tarefa2-caracteristicas-classes-bethesda/relatorio.md) · [`Tarefa 3 (3 vs. 6 Classes)`](relatorios/2026-12-04_tarefa3-classificacao-3-vs-6-classes-hierarquica/relatorio.md) · [`Tarefa 4 (NeSyFOLD/VisionLogic)`](relatorios/2026-12-04_tarefa4-metodologias-extracao-regras-artigos/relatorio.md) · [`Tarefa 5 (ML vs. Motor)`](relatorios/2026-12-04_tarefa5-classificador-tabular-vs-motor-regras/relatorio.md) · [`Benchmark 2×2 WSI`](relatorios/2026-12-04_comparacao-motor-original-vs-motor-calibrado/relatorio.md) · [`Motor Diferenciável PyTorch (PDF)`](relatorios/2026-12-11_motor-regras-diferenciavel-pytorch/relatorio_motor_diferenciavel.pdf) · [`Benchmarks APCDATA & CRIC Pred (MD)`](relatorios/2026-12-16_benchmarks-apcdata-e-cric-pred/relatorio.md) ([`PDF`](relatorios/2026-12-16_benchmarks-apcdata-e-cric-pred/relatorio_apcdata_cric_pred.pdf)) | Síntese executiva com gráficos e relatórios técnicos completos das investigações de engenharia, CRIC GT, CRIC Pred e APCDATA |
+| **Catálogo de Experimentos** | [`engine_pipeline/experiments/README.md`](engine_pipeline/experiments/README.md) | Organização centralizada dos scripts experimentais, suíte modular `benchmarks/` e convenções de resultados |

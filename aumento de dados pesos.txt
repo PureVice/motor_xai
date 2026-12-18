@@ -1,0 +1,1 @@
+aumento de dados, pesos maiores para classes pequenas

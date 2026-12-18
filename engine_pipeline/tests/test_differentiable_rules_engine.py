@@ -270,9 +270,9 @@ class TestDifferentiableRulesEngine(unittest.TestCase):
         )
         hg_non_unequiv = _make_cell_feature_row(
             ratio_area_normalized=2.0,
-            nc_ratio=0.58,
-            ratio_od_normalized=1.25,
-            irregularity_contour=0.15,
+            nc_ratio=0.60,
+            ratio_od_normalized=1.48,
+            irregularity_contour=0.17,
             rel_cell_area=4.5,
         )
         hg_unequiv = _make_cell_feature_row(
@@ -623,6 +623,178 @@ class TestDifferentiableRulesEngine(unittest.TestCase):
         self.assertTrue(res_empty["is_unsatisfactory_empty"])
         self.assertEqual(res_empty["adequacy_status"], AdequacyStatus.UNSATISFACTORY.value)
         self.assertEqual(float(res_empty["probabilities"].sum().item()), 0.0)
+        self.assertEqual(res_empty["predicted_classes_multilabel"], [])
+
+    def test_p1_weighted_fuzzy_no_truth_leakage_and_finite_grad(self) -> None:
+        """[P1] Predicados falsos (0.0) não vazam ativação em weighted_fuzzy_and/or quando w < 1."""
+        z_false = torch.tensor([0.0], dtype=torch.float32)
+        z_true = torch.tensor([1.0], dtype=torch.float32)
+        w_small = torch.tensor([0.10], requires_grad=True)
+        and_out = weighted_fuzzy_and([z_false, z_true], [w_small, torch.tensor(1.0)])
+        or_out = weighted_fuzzy_or([z_true, z_false], [w_small, torch.tensor(1.0)])
+        self.assertEqual(float(and_out.item()), 0.0)
+        self.assertEqual(float(or_out.item()), 1.0)
+        (and_out.sum() + or_out.sum()).backward()
+        self.assertIsNotNone(w_small.grad)
+        self.assertTrue(torch.isfinite(w_small.grad).all())
+
+    def test_p2_large_slide_no_exponential_saturation_with_max_aggregation(self) -> None:
+        """[P2] Lâmina com M=300 células NILM permanece NILM e 299 NILM + 1 LSIL prediz LSIL."""
+        model = BethesdaDifferentiableRuleEngine(profile="standard_bethesda", slide_aggregation="max")
+        model.eval()
+        nilm = _make_cell_feature_row()
+        lsil = _make_cell_feature_row(
+            ratio_area_normalized=3.9,
+            nc_ratio=0.27,
+            ratio_od_normalized=1.42,
+            rel_cell_area=13.0,
+            has_perinuclear_halo=1.0,
+        )
+        with torch.no_grad():
+            out_300 = model.forward_slides(nilm.unsqueeze(0).repeat(300, 1), return_details=True)
+            pred_300 = CANONICAL_BETHESDA_CLASSES[int(torch.argmax(out_300["probabilities"]).item())]
+            self.assertEqual(pred_300, "NILM")
+            self.assertLess(float(out_300["slide_rule_degrees"][CLASS_TO_INDEX["ASC-H"]].item()), 0.05)
+
+            slide_299_1 = torch.cat([nilm.unsqueeze(0).repeat(299, 1), lsil.unsqueeze(0)], dim=0)
+            out_299_1 = model.forward_slides(slide_299_1, return_details=True)
+            pred_299_1 = CANONICAL_BETHESDA_CLASSES[int(torch.argmax(out_299_1["probabilities"]).item())]
+            self.assertEqual(pred_299_1, "LSIL")
+
+    def test_p3_evaluate_slide_differentiable_hierarchy_consistency(self) -> None:
+        """[P3] Alinha default single_label_hierarchy=True e expõe predicted_classes_multilabel em R3."""
+        model = BethesdaDifferentiableRuleEngine(profile="standard_bethesda")
+        model.eval()
+        bbox = BoundingBox(xmin=0, ymin=0, xmax=20, ymax=20)
+        lsil_cell = CellInstance(
+            instance_id="C_LSIL_1",
+            patch_id="P1",
+            bbox=bbox,
+            area_nuclear=140.0,
+            area_cell=520.0,
+            nc_ratio=0.27,
+            solidity=0.95,
+            optical_density_mean=1.42,
+            has_perinuclear_halo=True,
+            cellular_maturity="intermediária",
+        )
+        hg_cell = CellInstance(
+            instance_id="C_HG_1",
+            patch_id="P1",
+            bbox=bbox,
+            area_nuclear=80.0,
+            area_cell=133.0,
+            nc_ratio=0.60,
+            solidity=0.83,
+            optical_density_mean=1.48,
+            cellular_maturity="parabasal",
+        )
+        ref_cells = [
+            CellInstance(
+                instance_id=f"C_REF_{i}",
+                patch_id="P1",
+                bbox=bbox,
+                area_nuclear=35.0,
+                area_cell=400.0,
+                nc_ratio=0.0875,
+                solidity=0.96,
+                optical_density_mean=1.0,
+                cellular_maturity="intermediária",
+            )
+            for i in range(6)
+        ]
+        slide_r3 = SlideInputData(
+            slide_id="TEST-P3-R3",
+            rule_profile="standard_bethesda",
+            cells=ref_cells + [lsil_cell, lsil_cell, hg_cell],
+            squamous_cellularity_count=6000,
+        )
+        res_single = model.evaluate_slide_differentiable(slide_r3)
+        self.assertEqual(res_single["hierarchy_mode"], "single_label_r1_r2")
+        self.assertEqual(res_single["predicted_classes_multilabel"], [res_single["predicted_class"]])
+
+        res_multi = model.evaluate_slide_differentiable(slide_r3, single_label_hierarchy=False)
+        self.assertEqual(res_multi["hierarchy_mode"], "multilabel_r3")
+        self.assertEqual(res_multi["predicted_classes_multilabel"], ["LSIL", "ASC-H"])
+
+    def test_p4_diagonal_head_only_enforces_zero_off_diagonal(self) -> None:
+        """[P4] diagonal_head_only=True mantém matriz efetiva estritamente diagonal >= 0.5."""
+        model = BethesdaDifferentiableRuleEngine(
+            profile="standard_bethesda",
+            diagonal_head_only=True,
+            train_rule_weights=True,
+        )
+        x, y = _build_prototypical_6class_batch()
+        train_cell_level(model, x, y, config=DifferentiableTrainingConfig(epochs=10, lr=0.05, seed=42))
+        w_eff = model.effective_rule_class_weights.detach()
+        eye = torch.eye(w_eff.shape[0])
+        off_diag_max = float((w_eff * (1.0 - eye)).abs().max().item())
+        diag_min = float(torch.diag(w_eff).min().item())
+        self.assertEqual(off_diag_max, 0.0)
+        self.assertGreaterEqual(diag_min, 0.5)
+
+    def test_p5_joint_trainer_handles_empty_slides_and_early_warmup(self) -> None:
+        """[P5] train_joint_slide_and_cell não falha com lâminas vazias e salva best_epoch < 15."""
+        model = BethesdaDifferentiableRuleEngine(profile="standard_bethesda")
+        x_proto, y_proto = _build_prototypical_6class_batch()
+        empty_x = torch.zeros((0, NUM_CELL_FEATURES), dtype=torch.float32)
+        empty_y = torch.zeros((0,), dtype=torch.long)
+        train_slides = [empty_x, empty_x, x_proto, x_proto]
+        train_cy = [empty_y, empty_y, y_proto, y_proto]
+        train_sy = torch.tensor([0, 0, 5, 5], dtype=torch.long)
+        dev_slides = [x_proto]
+        dev_cy = [y_proto]
+        dev_sy = torch.tensor([5], dtype=torch.long)
+
+        cfg = DifferentiableTrainingConfig(
+            epochs=10,
+            batch_size=2,
+            lr=0.03,
+            early_stopping_metric="composite",
+            early_stopping_warmup=1,
+            seed=42,
+        )
+        hist = train_joint_slide_and_cell(
+            model=model,
+            train_slides=train_slides,
+            train_cell_targets=train_cy,
+            train_slide_targets=train_sy,
+            dev_slides=dev_slides,
+            dev_cell_targets=dev_cy,
+            dev_slide_targets=dev_sy,
+            config=cfg,
+        )
+        self.assertIsNotNone(hist.best_epoch)
+        self.assertLessEqual(hist.best_epoch, 10)
+
+    def test_p6_use_obscuration_cec_false_decouples_cec_from_obscuration(self) -> None:
+        """[P6] use_obscuration_cec=False torna graus CEC invariantes a obscuration_percentage."""
+        model = BethesdaDifferentiableRuleEngine(profile="standard_bethesda", use_obscuration_cec=False)
+        model.eval()
+        c_low = _make_cell_feature_row(
+            ratio_area_normalized=1.5,
+            nc_ratio=0.22,
+            ratio_od_normalized=1.50,
+            irregularity_contour=0.16,
+            circularity=0.45,
+            aspect_ratio=2.5,
+            irregularity_contour_cell=0.25,
+            obscuration_percentage=0.0,
+        )
+        c_high = _make_cell_feature_row(
+            ratio_area_normalized=1.5,
+            nc_ratio=0.22,
+            ratio_od_normalized=1.50,
+            irregularity_contour=0.16,
+            circularity=0.45,
+            aspect_ratio=2.5,
+            irregularity_contour_cell=0.25,
+            obscuration_percentage=90.0,
+        )
+        with torch.no_grad():
+            r_low, _ = model.compute_cell_rule_degrees(c_low.unsqueeze(0))
+            r_high, _ = model.compute_cell_rule_degrees(c_high.unsqueeze(0))
+        self.assertTrue(torch.allclose(r_low, r_high, atol=1e-6))
 
 
 if __name__ == "__main__":

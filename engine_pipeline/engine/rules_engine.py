@@ -228,8 +228,12 @@ class BethesdaDeterministicRuleEngine:
         # ----------------------------------------------------------------------
         # ESTÁGIO 3: Acoplamento de Incerteza, Regra R5 e Diagnóstico Diferencial
         # ----------------------------------------------------------------------
+        scale_ctx_s3 = self._resolve_scale_and_profile(data, active_thresholds)
         confirmed_squamous_findings, differential_warnings = self._stage_3_uncertainty_and_differential(
-            data, candidate_squamous_findings, rules_trace
+            data,
+            candidate_squamous_findings,
+            rules_trace,
+            is_upstream_pipeline=scale_ctx_s3["is_upstream_pipeline"],
         )
 
         # ----------------------------------------------------------------------
@@ -1071,10 +1075,17 @@ class BethesdaDeterministicRuleEngine:
             calibration_summary is not None
             and calibration_summary.calibration_method == "external_wsi_calibration"
         )
+        is_strict_internal_calib = bool(
+            calibration_summary is not None
+            and calibration_summary.calibration_method == "strict_internal_intermediate_reference"
+        )
         is_wsi_calibrated_active = bool(
             is_ext_calib and is_upstream_pipeline and use_wsi_calibrated_profile
         )
-        px_anchor_resolved = a_ref if is_ext_calib else scale_ctx["default_px_anchor"]
+        # [D1] Unifica âncora intra-lâmina (a_ref) quando há referência interna estrita válida
+        px_anchor_resolved = (
+            a_ref if (is_ext_calib or is_strict_internal_calib) else scale_ctx["default_px_anchor"]
+        )
         mature_cytoplasm_rel_min = float(ref_cell_cfg.get("mature_cytoplasm_relative_area_min", 7.0))
 
         px_calib = active_thresholds.get(
@@ -1096,11 +1107,9 @@ class BethesdaDeterministicRuleEngine:
         obsc_pct = float(data.obscuration_percentage or 0.0)
 
         ratio_area_ascus_min = float(squamous_cfg.get("ratio_area_ascus_min", 2.5))
-        ratio_area_ascus_max = float(squamous_cfg.get("ratio_area_ascus_max", 3.0))
         ratio_area_lsil_min = float(squamous_cfg.get("ratio_area_lsil_min", 3.0))
 
         nc_ascus_min = float(squamous_cfg.get("nc_ratio_ascus_min", 0.15))
-        nc_ascus_max = float(squamous_cfg.get("nc_ratio_ascus_max", 0.40))
         nc_high_min = float(squamous_cfg.get("nc_ratio_high_grade_min", 0.50))
         nc_high_marked = float(squamous_cfg.get("nc_ratio_high_grade_marked", 0.65))
 
@@ -1135,1163 +1144,57 @@ class BethesdaDeterministicRuleEngine:
             cl.has_dirty_background_diathesis for cl in data.clusters
         )
 
+        ctx: Dict[str, Any] = {
+            "data": data,
+            "a_ref": a_ref,
+            "area_to_um2": area_to_um2,
+            "unit_label": unit_label,
+            "px_anchor_resolved": px_anchor_resolved,
+            "mature_cytoplasm_rel_min": mature_cytoplasm_rel_min,
+            "is_wsi_calibrated_active": is_wsi_calibrated_active,
+            "px_calib": px_calib,
+            "cec_px": cec_px,
+            "hg_px": hg_px,
+            "lg_px": lg_px,
+            "obsc_pct": obsc_pct,
+            "ratio_area_ascus_min": ratio_area_ascus_min,
+            "ratio_area_lsil_min": ratio_area_lsil_min,
+            "nc_ascus_min": nc_ascus_min,
+            "nc_high_min": nc_high_min,
+            "nc_high_marked": nc_high_marked,
+            "solidity_high_max": solidity_high_max,
+            "irreg_high_min": irreg_high_min,
+            "hyperchromasia_ascus_min": hyperchromasia_ascus_min,
+            "hyperchromasia_lsil_min": hyperchromasia_lsil_min,
+            "aspect_ratio_cec_min": aspect_ratio_cec_min,
+            "overlapping_ratio_min": overlapping_ratio_min,
+            "favor_neoplasia_overlapping_min": favor_neoplasia_overlapping_min,
+            "ais_elongation_min": ais_elongation_min,
+            "min_mu_area_lsil_without_cytopathy": min_mu_area_lsil_without_cytopathy,
+            "allow_morpho_unequivocal": allow_morpho_unequivocal,
+            "unequivocal_nc_min": unequivocal_nc_min,
+            "unequivocal_mu_nc_min": unequivocal_mu_nc_min,
+            "unequivocal_irreg_min": unequivocal_irreg_min,
+            "unequivocal_od_ratio_min": unequivocal_od_ratio_min,
+            "slide_has_tumor_diathesis": slide_has_tumor_diathesis,
+            "is_upstream_pipeline": is_upstream_pipeline,
+        }
+
         # ----------------------------------------------------------------------
         # RAMO 2A: Células Isoladas (Linhagem Escamosa)
         # ----------------------------------------------------------------------
         for cell in data.cells:
-            ratio_area = cell.ratio_area_normalized or 1.0
-            ratio_od = cell.ratio_od_normalized or 1.0
-            ratio_ent = cell.ratio_entropy_normalized or 1.0
-            nc = cell.nc_ratio if cell.nc_ratio is not None else 0.1
-            ic = cell.irregularity_contour or (1.0 - cell.solidity)
-
             if is_upstream_pipeline:
-                # Calibração específica para a parte anterior do pipeline (extract.py / CRIC em px² ou µm² com mpp=0.228)
-                cell_has_drying = bool(cell.has_drying_artifact or data.has_drying_artifact)
-                is_cell_uncertain = bool(
-                    cell.classifier_uncertainty is True or
-                    (isinstance(cell.classifier_uncertainty, float) and cell.classifier_uncertainty > 0.30) or
-                    cell.is_abstained is True or
-                    cell.is_qualitatively_insufficient is True
-                )
-
-                # Tratamento explícito de núcleos órfãos (sem citoplasma associado: area_cell=None, nc_ratio=None)
-                is_orphan_nucleus = (
-                    cell.area_cell is None
-                    and cell.area_cytoplasmic is None
-                    and (cell.nc_ratio is None or "_ORPHAN_N" in cell.instance_id)
-                )
-                if is_orphan_nucleus:
-                    min_orphan_sol = float(px_calib.get("min_orphan_nucleus_solidity_asch", 0.75))
-                    if cell.solidity >= min_orphan_sol and not cell.is_reparative:
-                        candidate_squamous_findings.append({
-                            "category": "CANDIDATA_ASC_H",
-                            "cell": cell,
-                            "is_high_grade": True,
-                            "is_invasive": False,
-                            "is_unequivocal": False,
-                            "is_qualitatively_insufficient": True,
-                        })
-                        rules_trace.append(
-                            ActivatedRuleTrace(
-                                rule_id="R2A_BASAL_QUALITATIVE_ASCH",
-                                stage=2,
-                                rule_name="Morfometria de ASC-H por Insuficiência Qualitativa / Núcleo Órfão (Regra R5)",
-                                variable_name="area_cell, solidity, is_qualitatively_insufficient",
-                                measured_value={
-                                    "nc_ratio": None,
-                                    "solidity_Sn": round(cell.solidity, 3),
-                                    "irregularity_contour_Ic": round(ic, 3),
-                                    "has_drying_artifact": cell_has_drying,
-                                    "is_cell_uncertain": True,
-                                },
-                                operator="WARN_DOWNGRADE",
-                                threshold_value="Núcleo órfão preservado sem citoplasma mensurável -> ASC-H",
-                                target_level="INSTANCE",
-                                target_id=cell.instance_id,
-                                patch_id=cell.patch_id,
-                                bbox=cell.bbox,
-                                description=(
-                                    f"Núcleo isolado sem citoplasma delimitado (solidez={round(cell.solidity, 3)}, "
-                                    f"A_rel={round(ratio_area, 2)}x, H_rel={round(ratio_od, 2)}), apresentando insuficiência "
-                                    "qualitativa para confirmação de HSIL. Enquadrado como candidato a ASC-H."
-                                ),
-                            )
-                        )
-                    continue
-
-                ac_val = (cell.area_cell * area_to_um2) if cell.area_cell is not None else 0.0
-                px_anchor = px_anchor_resolved
-                rel_ac = (ac_val / px_anchor) if (ac_val > 0 and px_anchor > 0) else 10.0
-                ic_c = (
-                    cell.irregularity_contour_cell
-                    if cell.irregularity_contour_cell is not None
-                    else (1.0 - (cell.solidity_cell if cell.solidity_cell is not None else 1.0))
-                )
-                circ = cell.circularity if cell.circularity is not None else 0.85
-                ar = cell.aspect_ratio if cell.aspect_ratio is not None else 1.2
-
-                # 1. Carcinoma Epidermoide (CEC) no pipeline upstream
-                cond_tadpole = (
-                    obsc_pct >= float(cec_px.get("tadpole_min_obscuration_pct", 30.0)) and
-                    ic_c >= float(cec_px.get("tadpole_min_irregularity_cell", 0.20)) and
-                    rel_ac <= float(cec_px.get("tadpole_max_rel_cell_area", 30.0)) and
-                    ratio_area <= float(cec_px.get("tadpole_max_ratio_area", 3.80)) and
-                    nc >= float(cec_px.get("tadpole_min_nc_ratio", 0.04)) and
-                    ic >= float(cec_px.get("tadpole_min_irregularity_nucleus", 0.050)) and
-                    (
-                        ratio_od >= float(cec_px.get("tadpole_min_ratio_od", 1.05)) or
-                        ic_c >= float(cec_px.get("tadpole_bypass_irregularity_cell", 0.22))
-                    )
-                )
-                cond_bizarre_pleo = (
-                    obsc_pct >= float(cec_px.get("bizarre_min_obscuration_pct", 35.0)) and
-                    ic >= float(cec_px.get("bizarre_min_irregularity_nucleus", 0.11)) and
-                    circ <= float(cec_px.get("bizarre_max_circularity", 0.55)) and
-                    ar >= float(cec_px.get("bizarre_min_aspect_ratio", 2.00)) and
-                    rel_ac <= float(cec_px.get("bizarre_max_rel_cell_area", 9.0)) and
-                    float(cec_px.get("bizarre_min_nc_ratio", 0.09)) <= nc <= 0.45 and
-                    ratio_od >= float(cec_px.get("bizarre_min_ratio_od", 1.30))
-                )
-                cond_diathesis_macronuc = bool(slide_has_tumor_diathesis and cell.has_macronucleolus)
-                cond_bizarre_nuc = cond_bizarre_pleo or cond_diathesis_macronuc
-                cond_basaloid_cec = (
-                    obsc_pct >= float(cec_px.get("basaloid_min_obscuration_pct", 38.0)) and
-                    float(cec_px.get("basaloid_min_nc_ratio", 0.13)) <= nc <= float(cec_px.get("basaloid_max_nc_ratio", 0.29)) and
-                    rel_ac <= float(cec_px.get("basaloid_max_rel_cell_area", 7.5)) and
-                    ratio_area <= float(cec_px.get("basaloid_max_ratio_area", 1.85)) and
-                    ratio_od >= float(cec_px.get("basaloid_min_ratio_od", 1.35)) and
-                    ic >= float(cec_px.get("basaloid_min_irregularity_nucleus", 0.065))
-                )
-
-                if (cond_tadpole or cond_bizarre_nuc or cond_basaloid_cec) and not cell.is_reparative and not cell_has_drying:
-                    cec_pathways: List[str] = []
-                    if cond_tadpole:
-                        cec_pathways.append("tadpole_keratinizing")
-                    if cond_bizarre_pleo:
-                        cec_pathways.append("bizarre_pleomorphic")
-                    if cond_diathesis_macronuc:
-                        cec_pathways.append("diathesis_macronucleolus")
-                    if cond_basaloid_cec:
-                        cec_pathways.append("basaloid_compact")
-
-                    # Garante fidelidade do rastro XAI: R2A_BASAL_CEC_DIATHESIS somente é emitido
-                    # quando há evidência efetiva de diátese tumoral na lâmina; pleomorfismo bizarro,
-                    # girino ou morfologia basaloide sem diátese usa o identificador morfológico/queratinizante
-                    # acompanhado do campo explícito `cec_pathways` (preservando cobertura ontológica 45/45).
-                    use_diathesis_rule = bool(
-                        cond_diathesis_macronuc
-                        or (slide_has_tumor_diathesis and not cond_tadpole and not cond_bizarre_pleo)
-                    )
-                    cec_rule_id = "R2A_BASAL_CEC_DIATHESIS" if use_diathesis_rule else "R2A_BASAL_CEC_KERATINIZING"
-                    cec_rule_name = (
-                        "Morfometria de Carcinoma Epidermoide (CEC com Diátese Tumoral)"
-                        if use_diathesis_rule
-                        else "Morfometria de Carcinoma Epidermoide (CEC — Morfologia Pleomórfica/Queratinizante)"
-                    )
-                    candidate_squamous_findings.append({
-                        "category": SquamousBethesdaCategory.CEC,
-                        "cell": cell,
-                        "is_high_grade": True,
-                        "is_invasive": True,
-                    })
-                    rules_trace.append(
-                        ActivatedRuleTrace(
-                            rule_id=cec_rule_id,
-                            stage=2,
-                            rule_name=cec_rule_name,
-                            variable_name="N/C, Ic, Icel, circularidade, razão de eixos, fundo/diátese",
-                            measured_value={
-                                "cec_pathways": cec_pathways,
-                                "slide_has_tumor_diathesis": slide_has_tumor_diathesis,
-                                "nc_ratio": round(nc, 3),
-                                "irregularity_contour_Ic": round(ic, 3),
-                                "irregularity_contour_cell_Icel": round(ic_c, 3),
-                                "circularity": round(circ, 3),
-                                "aspect_ratio": round(ar, 2),
-                                "H_rel": round(ratio_od, 2),
-                                "obscuration_percentage": round(obsc_pct, 1),
-                            },
-                            operator="AND",
-                            threshold_value={"cec_pathways_triggered": cec_pathways},
-                            target_level="INSTANCE",
-                            target_id=cell.instance_id,
-                            patch_id=cell.patch_id,
-                            bbox=cell.bbox,
-                            description=(
-                                f"Célula com morfologia de CEC no pipeline upstream (via={', '.join(cec_pathways)}, "
-                                f"diátese={slide_has_tumor_diathesis}): N/C={round(nc, 3)}, "
-                                f"Ic={round(ic, 3)}, Icel={round(ic_c, 3)}, circularidade={round(circ, 3)}, "
-                                f"H_rel={round(ratio_od, 2)} (Bethesda 2014, Seção 6.2)."
-                            ),
-                        )
-                    )
-                    continue
-
-                # 2. Eixo Basal / Metaplásico (Alto Grau: HSIL vs ASC-H) no pipeline upstream
-                is_high_grade_axis = (
-                    nc >= float(hg_px.get("nc_ratio_direct_min", 0.48)) or
-                    (
-                        nc >= float(hg_px.get("nc_ratio_small_cell_min", 0.35)) and
-                        rel_ac < float(hg_px.get("small_cell_max_rel_area", 7.5))
-                    ) or
-                    (
-                        nc >= float(hg_px.get("nc_ratio_very_small_cell_min", 0.30)) and
-                        rel_ac < float(hg_px.get("very_small_cell_max_rel_area", 5.0)) and
-                        ratio_area >= float(hg_px.get("very_small_cell_min_ratio_area", 1.15))
-                    )
-                )
-                if is_high_grade_axis:
-                    if cell.is_reparative:
-                        continue
-                    is_unequivocal = bool(
-                        (
-                            cell.is_unequivocal_high_grade or
-                            (
-                                nc >= float(hg_px.get("unequivocal_nc_min_primary", 0.68)) and
-                                ratio_od >= float(hg_px.get("unequivocal_od_min_primary", 1.40))
-                            ) or
-                            (
-                                nc >= float(hg_px.get("unequivocal_nc_min_secondary", 0.62)) and
-                                ratio_od >= float(hg_px.get("unequivocal_od_min_secondary", 1.60))
-                            )
-                        ) and not cell_has_drying and not is_cell_uncertain
-                    )
-                    is_high_grade_hsil = bool(
-                        (
-                            (
-                                nc >= float(hg_px.get("hsil_nc_min_primary", 0.56)) and
-                                ratio_od >= float(hg_px.get("hsil_od_min_primary", 1.20))
-                            ) or
-                            (
-                                nc >= float(hg_px.get("hsil_nc_min_secondary", 0.64)) and
-                                ratio_od >= float(hg_px.get("hsil_od_min_secondary", 1.00))
-                            ) or
-                            (
-                                nc >= float(hg_px.get("hsil_nc_min_tertiary", 0.50)) and
-                                ratio_od >= float(hg_px.get("hsil_od_min_tertiary", 1.45))
-                            )
-                        ) and not cell_has_drying and not is_cell_uncertain
-                    )
-
-                    if is_unequivocal:
-                        candidate_squamous_findings.append({
-                            "category": "CANDIDATA_ALTO_GRAU",
-                            "cell": cell,
-                            "is_high_grade": True,
-                            "is_invasive": False,
-                            "is_unequivocal": True,
-                            "is_qualitatively_insufficient": False,
-                        })
-                        rules_trace.append(
-                            ActivatedRuleTrace(
-                                rule_id="R2A_BASAL_HIGH_GRADE_UNEQUIVOCAL",
-                                stage=2,
-                                rule_name="Morfometria do Eixo Basal/Alto Grau (Célula Inequívoca)",
-                                variable_name="N/C, Sn, Ic, is_unequivocal",
-                                measured_value={
-                                    "nc_ratio": round(nc, 3),
-                                    "irregularity_contour_Ic": round(ic, 3),
-                                    "solidity_Sn": round(cell.solidity, 3),
-                                    "H_rel": round(ratio_od, 2),
-                                    "mu_nc_high_D9": cell.fuzzy_scores.get("mu_nc_high", 0.0),
-                                    "is_unequivocal": True,
-                                },
-                                operator="AND",
-                                threshold_value={"nc_min": float(hg_px.get("unequivocal_nc_min_secondary", 0.62))},
-                                target_level="INSTANCE",
-                                target_id=cell.instance_id,
-                                patch_id=cell.patch_id,
-                                bbox=cell.bbox,
-                                description=(
-                                    f"Célula com características inequívocas de alto grau: razão N/C={round(nc, 3)}, "
-                                    f"H_rel={round(ratio_od, 2)}, irregularidade Ic={round(ic, 3)}."
-                                ),
-                            )
-                        )
-                    elif is_high_grade_hsil:
-                        candidate_squamous_findings.append({
-                            "category": "CANDIDATA_ALTO_GRAU",
-                            "cell": cell,
-                            "is_high_grade": True,
-                            "is_invasive": False,
-                            "is_unequivocal": False,
-                            "is_qualitatively_insufficient": False,
-                        })
-                        rules_trace.append(
-                            ActivatedRuleTrace(
-                                rule_id="R2A_BASAL_HIGH_GRADE",
-                                stage=2,
-                                rule_name="Morfometria do Eixo Basal/Alto Grau (Candidata HSIL/ASC-H)",
-                                variable_name="N/C, Sn, Ic, is_unequivocal",
-                                measured_value={
-                                    "nc_ratio": round(nc, 3),
-                                    "irregularity_contour_Ic": round(ic, 3),
-                                    "solidity_Sn": round(cell.solidity, 3),
-                                    "A_rel": round(ratio_area, 2),
-                                    "H_rel": round(ratio_od, 2),
-                                    "iod_D8": cell.iod,
-                                    "mu_nc_high_D9": cell.fuzzy_scores.get("mu_nc_high", 0.0),
-                                    "is_unequivocal": False,
-                                },
-                                operator="AND",
-                                threshold_value={"nc_min": float(hg_px.get("hsil_nc_min_tertiary", 0.50))},
-                                target_level="INSTANCE",
-                                target_id=cell.instance_id,
-                                patch_id=cell.patch_id,
-                                bbox=cell.bbox,
-                                description=(
-                                    f"Célula com características morfométricas de alto grau: razão N/C={round(nc, 3)}, "
-                                    f"H_rel={round(ratio_od, 2)}, Ic={round(ic, 3)} (inequívoca=False). "
-                                    "Submetida à consolidação da Regra R5 no Estágio 3."
-                                ),
-                            )
-                        )
-                    else:
-                        candidate_squamous_findings.append({
-                            "category": "CANDIDATA_ASC_H",
-                            "cell": cell,
-                            "is_high_grade": True,
-                            "is_invasive": False,
-                            "is_unequivocal": False,
-                            "is_qualitatively_insufficient": True,
-                        })
-                        rules_trace.append(
-                            ActivatedRuleTrace(
-                                rule_id="R2A_BASAL_QUALITATIVE_ASCH",
-                                stage=2,
-                                rule_name="Morfometria de ASC-H por Insuficiência Qualitativa / Incerteza (Regra R5)",
-                                variable_name="N/C, Ic, has_drying_artifact, is_cell_uncertain",
-                                measured_value={
-                                    "nc_ratio": round(nc, 3),
-                                    "irregularity_contour_Ic": round(ic, 3),
-                                    "has_drying_artifact": cell_has_drying,
-                                    "is_cell_uncertain": is_cell_uncertain,
-                                    "mu_nc_high_D9": cell.fuzzy_scores.get("mu_nc_high", 0.0),
-                                },
-                                operator="WARN_DOWNGRADE",
-                                threshold_value="Insuficiência qualitativa de alto grau",
-                                target_level="INSTANCE",
-                                target_id=cell.instance_id,
-                                patch_id=cell.patch_id,
-                                bbox=cell.bbox,
-                                description=(
-                                    f"Célula com alta relação N/C ({round(nc, 3)}) ou citoplasma imaturo/metaplásico, "
-                                    f"apresentando insuficiência qualitativa para HSIL. Enquadrada como candidata a ASC-H."
-                                ),
-                            )
-                        )
-                    continue
-
-                # 3. Eixo Epidérmico (Maduro - LSIL e ASC-US) no pipeline upstream
-                px_ratio_ascus_min = float(lg_px.get("ratio_area_ascus_min", 1.65))
-                px_nc_ascus_min = float(lg_px.get("nc_ratio_ascus_min", 0.06))
-                if ratio_area >= px_ratio_ascus_min and nc >= px_nc_ascus_min:
-                    has_hpv = bool(
-                        (cell.has_perinuclear_halo or cell.num_nuclei > 1 or cell.is_binucleated) and
-                        (
-                            ratio_od >= float(lg_px.get("hpv_cytopathy_min_ratio_od", 0.60)) or
-                            ratio_area >= float(lg_px.get("hpv_cytopathy_min_ratio_area", 2.60))
-                        )
-                    )
-                    cv_od_val = float(cell.cv_od) if (cell.cv_od is not None and math.isfinite(cell.cv_od)) else None
-                    lsil_min_cv_od = float(lg_px.get("lsil_min_cv_od", 0.30))
-                    is_lsil_px = bool(
-                        has_hpv or
-                        (
-                            ratio_area >= float(lg_px.get("ratio_area_lsil_min", 2.00)) and
-                            ratio_od >= float(lg_px.get("lsil_min_ratio_od", 0.74)) and
-                            (
-                                # No perfil opt-in upstream_wsi_calibrated sob calibração WSI externa,
-                                # permite cv_od (espaço OD) além de Ic e H_rel forte, reduzindo
-                                # dependência de E_rel ruidoso sob normalização I0.
-                                (is_wsi_calibrated_active and cv_od_val is not None and cv_od_val >= lsil_min_cv_od) or
-                                ratio_ent >= float(lg_px.get("lsil_min_ratio_entropy", 1.08)) or
-                                ic >= float(lg_px.get("lsil_min_irregularity_nucleus", 0.050)) or
-                                ratio_od >= float(lg_px.get("lsil_strong_ratio_od", 0.86))
-                            )
-                        )
-                    )
-                    if is_lsil_px:
-                        if cell_has_drying or is_cell_uncertain:
-                            candidate_squamous_findings.append({
-                                "category": SquamousBethesdaCategory.ASC_US,
-                                "cell": cell,
-                                "is_high_grade": False,
-                                "is_invasive": False,
-                            })
-                            rules_trace.append(
-                                ActivatedRuleTrace(
-                                    rule_id="R2A_EPID_UNCERTAINTY_ROUTED_ASCUS",
-                                    stage=2,
-                                    rule_name="Roteamento para ASC-US por Incerteza do Classificador / Dessecamento",
-                                    variable_name="A_rel, classifier_uncertainty, drying_artifact",
-                                    measured_value={
-                                        "A_rel": round(ratio_area, 2),
-                                        "has_drying_artifact": cell_has_drying,
-                                        "is_cell_uncertain": is_cell_uncertain,
-                                    },
-                                    operator="ROUTED_ASCUS",
-                                    threshold_value="LSIL com incerteza qualitativa -> ASC-US",
-                                    target_level="INSTANCE",
-                                    target_id=cell.instance_id,
-                                    patch_id=cell.patch_id,
-                                    bbox=cell.bbox,
-                                    description=(
-                                        f"Célula madura com aumento nuclear (A_rel={round(ratio_area, 2)}x), "
-                                        f"porém associada a incerteza do classificador ({is_cell_uncertain}) ou artefato "
-                                        f"de dessecamento ({cell_has_drying}). Roteada deterministicamente para ASC-US."
-                                    ),
-                                )
-                            )
-                        else:
-                            mu_area_lsil = max(cell.fuzzy_scores.get("mu_area_lsil", 0.0), 0.75)
-                            candidate_squamous_findings.append({
-                                "category": SquamousBethesdaCategory.LSIL,
-                                "cell": cell,
-                                "is_high_grade": False,
-                                "is_invasive": False,
-                                "has_classic_hpv_cytopathy": True,
-                                "is_qualitatively_insufficient": False,
-                                "cell_has_drying": cell_has_drying,
-                                "is_cell_uncertain": is_cell_uncertain,
-                                "mu_area_lsil": mu_area_lsil,
-                            })
-                            rules_trace.append(
-                                ActivatedRuleTrace(
-                                    rule_id="R2A_EPID_LSIL",
-                                    stage=2,
-                                    rule_name="Morfometria de Lesão de Baixo Grau (LSIL - TBS 2014 / Regra R2)",
-                                    variable_name="A_rel, N/C, citoplasma maduro, halo, multinucleação",
-                                    measured_value={
-                                        "A_rel": round(ratio_area, 2),
-                                        "nc_ratio": round(nc, 3),
-                                        "area_cell_Ac": cell.area_cell,
-                                        "num_nuclei_nn": cell.num_nuclei,
-                                        "has_perinuclear_halo": cell.has_perinuclear_halo,
-                                        "has_classic_hpv_cytopathy": has_hpv,
-                                        "H_rel": round(ratio_od, 2),
-                                        "cv_od": round(cv_od_val, 3) if cv_od_val is not None else None,
-                                        "mu_area_lsil_D9": mu_area_lsil,
-                                    },
-                                    operator="AND",
-                                    threshold_value={"A_rel_min": float(lg_px.get("ratio_area_lsil_min", 2.00)), "nc_max": 0.48},
-                                    target_level="INSTANCE",
-                                    target_id=cell.instance_id,
-                                    patch_id=cell.patch_id,
-                                    bbox=cell.bbox,
-                                    description=(
-                                        f"Célula escamosa madura (Ac={cell.area_cell} {unit_label}) com cariomegalia "
-                                        f"(A_rel={round(ratio_area, 2)}x), razão N/C={round(nc, 3)}, H_rel={round(ratio_od, 2)}, "
-                                        f"coilocitose={cell.has_perinuclear_halo}, multinucleação={cell.num_nuclei > 1}, "
-                                        "compatível com candidata a LSIL."
-                                    ),
-                                )
-                            )
-                    else:
-                        candidate_squamous_findings.append({
-                            "category": SquamousBethesdaCategory.ASC_US,
-                            "cell": cell,
-                            "is_high_grade": False,
-                            "is_invasive": False,
-                        })
-                        rules_trace.append(
-                            ActivatedRuleTrace(
-                                rule_id="R2A_EPID_ASCUS",
-                                stage=2,
-                                rule_name="Morfometria de ASC-US (TBS 2014 / Regra R1)",
-                                variable_name="A_rel, N/C, H_rel, Ic, incerteza/artefato",
-                                measured_value={
-                                    "A_rel": round(ratio_area, 2),
-                                    "nc_ratio": round(nc, 3),
-                                    "H_rel": round(ratio_od, 2),
-                                    "irregularity_contour_Ic": round(ic, 3),
-                                    "is_cell_uncertain": is_cell_uncertain,
-                                    "has_drying_artifact": cell_has_drying,
-                                },
-                                operator="AND",
-                                threshold_value={"A_rel_min": px_ratio_ascus_min, "nc_min": px_nc_ascus_min},
-                                target_level="INSTANCE",
-                                target_id=cell.instance_id,
-                                patch_id=cell.patch_id,
-                                bbox=cell.bbox,
-                                description=(
-                                    f"Célula com aumento nuclear limítrofe (A_rel={round(ratio_area, 2)}x), "
-                                    f"razão N/C={round(nc, 3)}, H_rel={round(ratio_od, 2)}, compatível com ASC-US."
-                                ),
-                            )
-                        )
-                continue
-
-            # Acoplamento de incerteza do classificador e artefatos (Regra R5 / Itens 4 e 5 da Auditoria)
-            cell_has_drying = cell.has_drying_artifact or cell.is_poorly_preserved or data.has_drying_artifact
-            is_cell_uncertain = (
-                cell.classifier_uncertainty is True or
-                (isinstance(cell.classifier_uncertainty, float) and cell.classifier_uncertainty > 0.30) or
-                cell.is_abstained is True or
-                cell.is_qualitatively_insufficient is True
-            )
-
-            # --- SUB-RAMO 2A.1: Eixo Basal / Metaplásico (Alto Grau, Invasão e CEC) ---
-            is_high_nc = nc >= nc_high_min
-            has_irregular_contour = (cell.solidity <= solidity_high_max) or (ic >= irreg_high_min)
-            is_hyperchromatic = ratio_od >= hyperchromasia_ascus_min
-
-            if is_high_nc:
-                # Se for célula identificada em processo de reparo/regeneração exuberante, não enquadra como lesão
-                if cell.is_reparative:
-                    continue
-
-                has_cec_pleomorphism = (
-                    cell.is_pleomorphic or
-                    (
-                        cell.aspect_ratio is not None
-                        and cell.aspect_ratio >= aspect_ratio_cec_min
-                        and (has_irregular_contour and is_hyperchromatic)
-                    )
-                )
-
-                # Carcinoma Epidermoide (CEC): critérios de malignidade invasora (Item 4.2 da Auditoria)
-                is_cec = False
-                cec_rule_id = "R2A_BASAL_CEC"
-                cec_desc = ""
-
-                if slide_has_tumor_diathesis and (cell.has_macronucleolus or has_cec_pleomorphism) and not cell_has_drying:
-                    is_cec = True
-                    cec_rule_id = "R2A_BASAL_CEC_DIATHESIS"
-                    cec_desc = (
-                        f"Célula com morfologia de CEC: N/C={round(nc, 3)}, irregularidade Ic={round(ic, 3)}, "
-                        "macronucléolo/pleomorfismo e diátese tumoral de fundo (Bethesda 2014, Seção 6.2)."
-                    )
-                elif (
-                    cell.is_pleomorphic
-                    and cell.aspect_ratio is not None
-                    and cell.aspect_ratio >= aspect_ratio_cec_min
-                    and not cell_has_drying
-                ):
-                    is_cec = True
-                    cec_rule_id = "R2A_BASAL_CEC_KERATINIZING"
-                    cec_desc = (
-                        f"Célula com pleomorfismo bizarro em fibra/girino (razão de eixos={cell.aspect_ratio} >= {aspect_ratio_cec_min}) "
-                        "compatível com CEC queratinizante clássico (Bethesda 2014, Seção 6.2)."
-                    )
-
-                if is_cec:
-                    candidate_squamous_findings.append({
-                        "category": SquamousBethesdaCategory.CEC,
-                        "cell": cell,
-                        "is_high_grade": True,
-                        "is_invasive": True
-                    })
-                    rules_trace.append(
-                        ActivatedRuleTrace(
-                            rule_id=cec_rule_id,
-                            stage=2,
-                            rule_name="Morfometria de Carcinoma Epidermoide (CEC)",
-                            variable_name="N/C, Ic, macronucléolo, pleomorfismo, diátese",
-                            measured_value={
-                                "nc_ratio": round(nc, 3),
-                                "irregularity_contour_Ic": round(ic, 3),
-                                "has_macronucleolus": cell.has_macronucleolus,
-                                "is_pleomorphic": cell.is_pleomorphic,
-                                "aspect_ratio": cell.aspect_ratio,
-                                "slide_has_tumor_diathesis": slide_has_tumor_diathesis,
-                            },
-                            operator="AND",
-                            threshold_value={"nc_min": nc_high_min, "irreg_min": irreg_high_min},
-                            target_level="INSTANCE",
-                            target_id=cell.instance_id,
-                            patch_id=cell.patch_id,
-                            bbox=cell.bbox,
-                            description=cec_desc
-                        )
-                    )
-                elif slide_has_tumor_diathesis and not (cell.has_macronucleolus or has_cec_pleomorphism) and not cell_has_drying and has_irregular_contour and is_hyperchromatic:
-                    # HSIL com características suspeitas de invasão (TBS 2014, Seção 6.1)
-                    candidate_squamous_findings.append({
-                        "category": SquamousBethesdaCategory.HSIL_SUSPECT_INVASION,
-                        "cell": cell,
-                        "is_high_grade": True,
-                        "is_invasive": True
-                    })
-                    rules_trace.append(
-                        ActivatedRuleTrace(
-                            rule_id="R2A_BASAL_HSIL_SUSPECT_INVASION",
-                            stage=2,
-                            rule_name="Morfometria de HSIL com Suspeita de Invasão",
-                            variable_name="N/C, Ic, diátese tumoral",
-                            measured_value={
-                                "nc_ratio": round(nc, 3),
-                                "irregularity_contour_Ic": round(ic, 3),
-                                "slide_has_tumor_diathesis": slide_has_tumor_diathesis,
-                            },
-                            operator="AND",
-                            threshold_value={"nc_min": nc_high_min, "tumor_diathesis": True},
-                            target_level="INSTANCE",
-                            target_id=cell.instance_id,
-                            patch_id=cell.patch_id,
-                            bbox=cell.bbox,
-                            description=(
-                                f"Célula de alto grau (N/C={round(nc, 3)}, Ic={round(ic, 3)}) em fundo com diátese tumoral, "
-                                "sem estigmas bizarros de CEC queratinizante clássico. Enquadrada como "
-                                "'HSIL com características suspeitas de invasão' (Bethesda 2014, Seção 6.1)."
-                            )
-                        )
-                    )
-                else:
-                    # Avaliação de certeza inequívoca isolada (Item 2 da Auditoria)
-                    is_unequivocal = False
-                    if cell.is_unequivocal_high_grade and not cell_has_drying and not is_cell_uncertain:
-                        is_unequivocal = True
-                    elif allow_morpho_unequivocal and not cell.is_atypical_metaplastic and not self._is_slide_atrophic(data) and not cell_has_drying and not is_cell_uncertain:
-                        if (
-                            nc >= unequivocal_nc_min
-                            and cell.fuzzy_scores.get("mu_nc_high", 0.0) >= unequivocal_mu_nc_min
-                            and ic >= unequivocal_irreg_min
-                            and ratio_od >= unequivocal_od_ratio_min
-                        ):
-                            is_unequivocal = True
-
-                    if is_unequivocal:
-                        candidate_squamous_findings.append({
-                            "category": "CANDIDATA_ALTO_GRAU",
-                            "cell": cell,
-                            "is_high_grade": True,
-                            "is_invasive": False,
-                            "is_unequivocal": True,
-                            "is_qualitatively_insufficient": False
-                        })
-                        rules_trace.append(
-                            ActivatedRuleTrace(
-                                rule_id="R2A_BASAL_HIGH_GRADE_UNEQUIVOCAL",
-                                stage=2,
-                                rule_name="Morfometria do Eixo Basal/Alto Grau (Célula Inequívoca)",
-                                variable_name="N/C, Sn, Ic, is_unequivocal",
-                                measured_value={
-                                    "nc_ratio": round(nc, 3),
-                                    "irregularity_contour_Ic": round(ic, 3),
-                                    "solidity_Sn": round(cell.solidity, 3),
-                                    "mu_nc_high_D9": cell.fuzzy_scores.get("mu_nc_high", 0.0),
-                                    "is_unequivocal": True,
-                                },
-                                operator="AND",
-                                threshold_value={"nc_min": nc_high_min, "solidity_max": solidity_high_max},
-                                target_level="INSTANCE",
-                                target_id=cell.instance_id,
-                                patch_id=cell.patch_id,
-                                bbox=cell.bbox,
-                                description=(
-                                    f"Célula com características inequívocas de alto grau: razão N/C={round(nc, 3)}, "
-                                    f"irregularidade Ic={round(ic, 3)}, suporte fuzzy D9={cell.fuzzy_scores.get('mu_nc_high', 0.0)}."
-                                )
-                            )
-                        )
-                    elif (
-                        (
-                            (has_irregular_contour and is_hyperchromatic)
-                            or (nc >= nc_high_marked and (is_hyperchromatic or has_irregular_contour))
-                        )
-                        and not cell_has_drying
-                        and not is_cell_uncertain
-                    ):
-                        candidate_squamous_findings.append({
-                            "category": "CANDIDATA_ALTO_GRAU",
-                            "cell": cell,
-                            "is_high_grade": True,
-                            "is_invasive": False,
-                            "is_unequivocal": False,
-                            "is_qualitatively_insufficient": False
-                        })
-                        rules_trace.append(
-                            ActivatedRuleTrace(
-                                rule_id="R2A_BASAL_HIGH_GRADE",
-                                stage=2,
-                                rule_name="Morfometria do Eixo Basal/Alto Grau (Candidata HSIL/ASC-H)",
-                                variable_name="N/C, Sn, Ic, is_unequivocal",
-                                measured_value={
-                                    "nc_ratio": round(nc, 3),
-                                    "irregularity_contour_Ic": round(ic, 3),
-                                    "solidity_Sn": round(cell.solidity, 3),
-                                    "A_rel": round(ratio_area, 2),
-                                    "iod_D8": cell.iod,
-                                    "mu_nc_high_D9": cell.fuzzy_scores.get("mu_nc_high", 0.0),
-                                    "is_unequivocal": False,
-                                },
-                                operator="AND",
-                                threshold_value={"nc_min": nc_high_min, "solidity_max": solidity_high_max},
-                                target_level="INSTANCE",
-                                target_id=cell.instance_id,
-                                patch_id=cell.patch_id,
-                                bbox=cell.bbox,
-                                description=(
-                                    f"Célula com características morfométricas de alto grau: razão N/C={round(nc, 3)}, "
-                                    f"irregularidade Ic={round(ic, 3)}, suporte fuzzy D9={cell.fuzzy_scores.get('mu_nc_high', 0.0)} "
-                                    f"(inequívoca=False). Submetida à consolidação da Regra R5 no Estágio 3."
-                                )
-                            )
-                        )
-                    else:
-                        # Toda célula não-reparativa com N/C >= nc_high_min (eixo basal/imaturo) sem critérios
-                        # completos de HSIL ou sob incerteza/artefato é retida em ASC-H (monotônico em N/C)
-                        candidate_squamous_findings.append({
-                            "category": "CANDIDATA_ASC_H",
-                            "cell": cell,
-                            "is_high_grade": True,
-                            "is_invasive": False,
-                            "is_unequivocal": False,
-                            "is_qualitatively_insufficient": True
-                        })
-                        rules_trace.append(
-                            ActivatedRuleTrace(
-                                rule_id="R2A_BASAL_QUALITATIVE_ASCH",
-                                stage=2,
-                                rule_name="Morfometria de ASC-H por Insuficiência Qualitativa / Incerteza (Regra R5)",
-                                variable_name="N/C, Ic, has_drying_artifact, is_cell_uncertain",
-                                measured_value={
-                                    "nc_ratio": round(nc, 3),
-                                    "irregularity_contour_Ic": round(ic, 3),
-                                    "has_drying_artifact": cell_has_drying,
-                                    "is_cell_uncertain": is_cell_uncertain,
-                                    "mu_nc_high_D9": cell.fuzzy_scores.get("mu_nc_high", 0.0),
-                                },
-                                operator="WARN_DOWNGRADE",
-                                threshold_value="Insuficiência qualitativa de alto grau",
-                                target_level="INSTANCE",
-                                target_id=cell.instance_id,
-                                patch_id=cell.patch_id,
-                                bbox=cell.bbox,
-                                description=(
-                                    f"Célula com alta relação N/C ({round(nc, 3)}), porém apresentando insuficiência qualitativa "
-                                    f"(preservação/dessecamento={cell_has_drying}, incerteza do classificador={is_cell_uncertain} "
-                                    f"ou morfologia limítrofe). Enquadrada como candidata restrita a ASC-H (TBS 2014, Seção 6.1 e Tabela 7)."
-                                )
-                            )
-                        )
-                continue
-
-            # --- SUB-RAMO 2A.2: Eixo Epidérmico (Maduro - LSIL e ASC-US) (Item 4.1 da Auditoria) ---
-            cell_mat = (cell.cellular_maturity or "").lower().strip()
-            cell_ac_scaled = (cell.area_cell * area_to_um2) if cell.area_cell is not None else 0.0
-            if cell_mat in ("basal", "parabasal", "basal/parabasal"):
-                is_mature_cytoplasm = False
-            elif cell_mat in ("intermediária", "intermediaria", "superficial"):
-                is_mature_cytoplasm = True
+                self._eval_upstream_squamous_cell(cell, ctx, candidate_squamous_findings, rules_trace)
             else:
-                is_mature_cytoplasm = (cell_ac_scaled / a_ref) >= mature_cytoplasm_rel_min
-            has_classic_hpv_cytopathy = bool(
-                cell.has_perinuclear_halo or
-                cell.num_nuclei > 1 or
-                cell.is_binucleated
-            )
-            has_lsil_cytopathy = (
-                has_classic_hpv_cytopathy or
-                ratio_od >= hyperchromasia_lsil_min
-            )
-            mu_area_lsil = cell.fuzzy_scores.get("mu_area_lsil", 0.0)
-            is_borderline_lsil_without_cytopathy = (
-                not has_classic_hpv_cytopathy and mu_area_lsil < min_mu_area_lsil_without_cytopathy
-            )
-
-            # Critérios morfológicos completos de LSIL (Tabela A.3 / TBS 2014; alinhado com N/C >= nc_high_min em alto grau)
-            if ratio_area > ratio_area_lsil_min and is_mature_cytoplasm and nc < nc_high_min and has_lsil_cytopathy:
-                if cell_has_drying or is_cell_uncertain:
-                    # Roteamento determinístico para ASC-US por incerteza / dessecamento (Regra R5 / Tabela 8)
-                    candidate_squamous_findings.append({
-                        "category": SquamousBethesdaCategory.ASC_US,
-                        "cell": cell,
-                        "is_high_grade": False,
-                        "is_invasive": False
-                    })
-                    rules_trace.append(
-                        ActivatedRuleTrace(
-                            rule_id="R2A_EPID_UNCERTAINTY_ROUTED_ASCUS",
-                            stage=2,
-                            rule_name="Roteamento para ASC-US por Incerteza do Classificador / Dessecamento",
-                            variable_name="A_rel, classifier_uncertainty, drying_artifact",
-                            measured_value={
-                                "A_rel": round(ratio_area, 2),
-                                "has_drying_artifact": cell_has_drying,
-                                "is_cell_uncertain": is_cell_uncertain,
-                            },
-                            operator="ROUTED_ASCUS",
-                            threshold_value="LSIL com incerteza qualitativa -> ASC-US",
-                            target_level="INSTANCE",
-                            target_id=cell.instance_id,
-                            patch_id=cell.patch_id,
-                            bbox=cell.bbox,
-                            description=(
-                                f"Célula madura com aumento nuclear (A_rel={round(ratio_area, 2)}x), "
-                                f"porém associada a incerteza do classificador ({is_cell_uncertain}) ou artefato "
-                                f"de dessecamento ({cell_has_drying}). Roteada deterministicamente para ASC-US "
-                                "(Bethesda TBS 2014, Tabela 8 e Regra R5)."
-                            )
-                        )
-                    )
-                else:
-                    candidate_squamous_findings.append({
-                        "category": SquamousBethesdaCategory.LSIL,
-                        "cell": cell,
-                        "is_high_grade": False,
-                        "is_invasive": False,
-                        "has_classic_hpv_cytopathy": has_classic_hpv_cytopathy,
-                        "is_qualitatively_insufficient": bool(
-                            cell.is_qualitatively_insufficient or is_borderline_lsil_without_cytopathy
-                        ),
-                        "cell_has_drying": cell_has_drying,
-                        "is_cell_uncertain": is_cell_uncertain,
-                        "mu_area_lsil": mu_area_lsil,
-                    })
-                    rules_trace.append(
-                        ActivatedRuleTrace(
-                            rule_id="R2A_EPID_LSIL",
-                            stage=2,
-                            rule_name="Morfometria de Lesão de Baixo Grau (LSIL - TBS 2014 / Regra R2)",
-                            variable_name="A_rel, N/C, citoplasma maduro, halo, multinucleação",
-                            measured_value={
-                                "A_rel": round(ratio_area, 2),
-                                "nc_ratio": round(nc, 3),
-                                "area_cell_Ac": cell.area_cell,
-                                "num_nuclei_nn": cell.num_nuclei,
-                                "has_perinuclear_halo": cell.has_perinuclear_halo,
-                                "has_classic_hpv_cytopathy": has_classic_hpv_cytopathy,
-                                "H_rel": round(ratio_od, 2),
-                                "mu_area_lsil_D9": mu_area_lsil,
-                            },
-                            operator="AND",
-                            threshold_value={"A_rel_min": ratio_area_lsil_min, "nc_max": nc_high_min},
-                            target_level="INSTANCE",
-                            target_id=cell.instance_id,
-                            patch_id=cell.patch_id,
-                            bbox=cell.bbox,
-                            description=(
-                                f"Célula escamosa madura (Ac={cell.area_cell} {unit_label}) com aumento nuclear marcante "
-                                f"(A_rel={round(ratio_area, 2)}x > {ratio_area_lsil_min}x), razão N/C moderada ({round(nc, 3)}), "
-                                f"coilocitose={cell.has_perinuclear_halo}, multinucleação={cell.num_nuclei > 1} "
-                                f"(efeito citopático clássico HPV={has_classic_hpv_cytopathy}), compatível com candidata a LSIL."
-                            )
-                        )
-                    )
-            # Critérios morfológicos completos de ASC-US (inclui cariomegalia madura >= 2.5x mesmo normo/hipocrômica)
-            elif (
-                ratio_area >= ratio_area_ascus_min and
-                nc_ascus_min <= nc < max(nc_ascus_max, nc_high_min) and
-                (
-                    is_mature_cytoplasm or
-                    ratio_od >= hyperchromasia_ascus_min or
-                    has_lsil_cytopathy or
-                    is_cell_uncertain or
-                    cell_has_drying
-                )
-            ):
-                candidate_squamous_findings.append({
-                    "category": SquamousBethesdaCategory.ASC_US,
-                    "cell": cell,
-                    "is_high_grade": False,
-                    "is_invasive": False
-                })
-                rules_trace.append(
-                    ActivatedRuleTrace(
-                        rule_id="R2A_EPID_ASCUS",
-                        stage=2,
-                        rule_name="Morfometria de ASC-US (TBS 2014 / Regra R1)",
-                        variable_name="A_rel, N/C, H_rel, Ic, incerteza/artefato",
-                        measured_value={
-                            "A_rel": round(ratio_area, 2),
-                            "nc_ratio": round(nc, 3),
-                            "H_rel": round(ratio_od, 2),
-                            "irregularity_contour_Ic": round(ic, 3),
-                            "is_cell_uncertain": is_cell_uncertain,
-                            "has_drying_artifact": cell_has_drying,
-                        },
-                        operator="AND",
-                        threshold_value={
-                            "A_rel_min": ratio_area_ascus_min,
-                            "nc": [nc_ascus_min, max(nc_ascus_max, nc_high_min)],
-                        },
-                        target_level="INSTANCE",
-                        target_id=cell.instance_id,
-                        patch_id=cell.patch_id,
-                        bbox=cell.bbox,
-                        description=(
-                            f"Célula com aumento nuclear (A_rel={round(ratio_area, 2)}x), razão N/C={round(nc, 3)}, "
-                            f"Ic={round(ic, 3)}, H_rel={round(ratio_od, 2)} (incerteza={is_cell_uncertain}, "
-                            f"dessecamento={cell_has_drying}), compatível com ASC-US."
-                        )
-                    )
-                )
+                self._eval_standard_squamous_cell(cell, ctx, candidate_squamous_findings, rules_trace)
 
         # ----------------------------------------------------------------------
         # RAMO 2B: Aglomerados Celulares / Clusters (Linhagem Glandular e P1–P10)
         # ----------------------------------------------------------------------
-        min_upstream_cluster_cells = int(px_calib.get("min_upstream_cluster_cells", 4))
         for cluster in data.clusters:
-            # Ignora aglomerados identificados como reparo típico com macronucléolos regulares
-            if cluster.is_reparative_syncytium:
-                continue
+            self._eval_glandular_cluster(cluster, ctx, candidate_glandular_findings, rules_trace)
 
-            # Na parte anterior do pipeline (extract.py), DBSCAN agrupa pares/trios escamosos próximos
-            # (especialmente com eps=30µm em mpp=0.228); restringe avaliação glandular a clusters HCG densos (>= 4 células)
-            if is_upstream_pipeline and (
-                not cluster.is_hyperchromatic_crowded_group
-                or cluster.num_cells < min_upstream_cluster_cells
-            ):
-                continue
-
-            # Distinção clínica entre HCG escamoso (sincício de HSIL) e aglomerado glandular (P0.3)
-            has_3d_overlap = bool(
-                cluster.is_3d_overlapping or cluster.nuclear_overlapping_ratio >= overlapping_ratio_min
-            )
-            has_glandular_arch_signal = bool(
-                cluster.loss_of_honeycomb
-                or cluster.has_palisading
-                or cluster.has_feathering
-                or cluster.has_rosettes
-            )
-            has_explicit_glandular_origin = any(
-                term in (cluster.glandular_origin or "").lower()
-                for term in ("endocervic", "endometrial", "extrauterin")
-            )
-            has_positive_glandular_architecture = bool(
-                (has_3d_overlap and has_glandular_arch_signal) or has_explicit_glandular_origin
-            )
-            has_marked_atypia = bool(cluster.has_marked_nuclear_atypia or cluster.has_macronucleoli)
-
-            # Verificação de má preservação, dessecamento ou incerteza do classificador no cluster (Item 6.1)
-            cluster_uncertainty_val = getattr(cluster, "classifier_uncertainty", None)
-            is_cluster_uncertain = (
-                cluster_uncertainty_val is True or
-                (isinstance(cluster_uncertainty_val, (int, float)) and not isinstance(cluster_uncertainty_val, bool) and cluster_uncertainty_val > 0.30) or
-                getattr(cluster, "is_abstained", False) is True or
-                getattr(cluster, "is_qualitatively_insufficient", False) is True or
-                getattr(cluster, "is_inconclusive", False) is True
-            )
-            cluster_poorly_preserved = (
-                getattr(cluster, "is_poorly_preserved", False) is True or
-                getattr(cluster, "is_well_preserved", True) is False or
-                getattr(cluster, "has_drying_artifact", False) is True or
-                data.has_drying_artifact is True
-            )
-            cluster_has_artifact_or_uncertainty = is_cluster_uncertain or cluster_poorly_preserved
-            has_unequivocal_diathesis_and_macronucleoli = bool(
-                cluster.has_macronucleoli and (cluster.has_dirty_background_diathesis or data.has_tumor_diathesis)
-            )
-
-            if has_positive_glandular_architecture or has_marked_atypia:
-                # 1. Adenocarcinoma Invasor com especificação formal de origem (Item 5.3 da Auditoria)
-                if cluster.has_macronucleoli and (
-                    cluster.has_dirty_background_diathesis or
-                    data.has_tumor_diathesis or
-                    cluster.has_marked_nuclear_atypia
-                ):
-                    if cluster_has_artifact_or_uncertainty and not has_unequivocal_diathesis_and_macronucleoli:
-                        candidate_glandular_findings.append({
-                            "category": GlandularBethesdaCategory.AGC_FAVOR_NEOPLASIA,
-                            "cluster": cluster
-                        })
-                        rules_trace.append(
-                            ActivatedRuleTrace(
-                                rule_id="R2B_GLAND_ARTIFACT_UNCERTAINTY_DOWNGRADE",
-                                stage=2,
-                                rule_name="Retenção Glandular em AGC Favor Neoplasia por Má Preservação / Incerteza",
-                                variable_name="is_poorly_preserved, classifier_uncertainty, has_drying_artifact",
-                                measured_value={
-                                    "cluster_id": cluster.cluster_id,
-                                    "cluster_poorly_preserved": cluster_poorly_preserved,
-                                    "is_cluster_uncertain": is_cluster_uncertain,
-                                    "has_unequivocal_diathesis_and_macronucleoli": False,
-                                },
-                                operator="WARN_DOWNGRADE",
-                                threshold_value="Ausência de diátese tumoral combinada com macronucléolos sob artefato/incerteza",
-                                target_level="CLUSTER",
-                                target_id=cluster.cluster_id,
-                                patch_id=cluster.patch_id,
-                                bbox=cluster.bbox,
-                                description=(
-                                    "Aglomerado glandular com atipia acentuada, porém associado a má preservação, dessecamento "
-                                    "ou incerteza do classificador e sem diátese tumoral inequívoca combinada a macronucléolos. "
-                                    "Retido em AGC favorecendo neoplasia por segurança diagnóstica (Bethesda 2014, Seção 7.3 e Seção 8)."
-                                )
-                            )
-                        )
-                    else:
-                        origin = (cluster.glandular_origin or "").lower()
-                        if "endocervic" in origin:
-                            adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA_ENDOCERVICAL
-                        elif "endometrial" in origin:
-                            adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA_ENDOMETRIAL
-                        elif "extrauterin" in origin:
-                            adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA_EXTRAUTERINE
-                        elif bool(re.search(r"\bnos\b", origin)) or "sem outra" in origin:
-                            adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA_NOS
-                        else:
-                            adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA
-
-                        candidate_glandular_findings.append({
-                            "category": adeno_cat,
-                            "cluster": cluster
-                        })
-                        rules_trace.append(
-                            ActivatedRuleTrace(
-                                rule_id="R2B_GLAND_ADENOCARCINOMA",
-                                stage=2,
-                                rule_name=f"Arquitetura e Atipia de {adeno_cat.value}",
-                                variable_name="sobreposição 3D, perda de favo de mel, macronucléolos, diátese, origem",
-                                measured_value={
-                                    "cluster_id": cluster.cluster_id,
-                                    "has_macronucleoli": cluster.has_macronucleoli,
-                                    "has_dirty_background_diathesis": cluster.has_dirty_background_diathesis,
-                                    "has_marked_nuclear_atypia": cluster.has_marked_nuclear_atypia,
-                                    "glandular_origin": cluster.glandular_origin,
-                                    "category_emitted": adeno_cat.value,
-                                },
-                                operator="AND",
-                                threshold_value="Macronucléolos em cluster 3D com perda de favo e atipia marcante",
-                                target_level="CLUSTER",
-                                target_id=cluster.cluster_id,
-                                patch_id=cluster.patch_id,
-                                bbox=cluster.bbox,
-                                description=(
-                                    f"Aglomerado glandular com sobreposição 3D densa, macronucléolos proeminentes, "
-                                    f"perda de favo e atipia nuclear acentuada, enquadrado como {adeno_cat.value} "
-                                    "(Bethesda Seção 7.5 / Apêndice A.4)."
-                                )
-                            )
-                        )
-                # 2. Adenocarcinoma In Situ (AIS): exige arquitetura glandular positiva, nunca apenas alongamento isolado
-                elif (
-                    has_positive_glandular_architecture
-                    or (
-                        (cluster.has_mitoses or cluster.has_apoptotic_bodies)
-                        and has_3d_overlap
-                        and (cluster.loss_of_honeycomb or cluster.has_rosettes or cluster.has_feathering)
-                    )
-                ) and (
-                    cluster.has_mitoses
-                    or cluster.has_apoptotic_bodies
-                    or cluster.nuclear_elongation_ratio >= ais_elongation_min
-                ):
-                    if cluster_has_artifact_or_uncertainty and not has_unequivocal_diathesis_and_macronucleoli:
-                        candidate_glandular_findings.append({
-                            "category": GlandularBethesdaCategory.AGC_FAVOR_NEOPLASIA,
-                            "cluster": cluster
-                        })
-                        rules_trace.append(
-                            ActivatedRuleTrace(
-                                rule_id="R2B_GLAND_AIS_ARTIFACT_UNCERTAINTY_DOWNGRADE",
-                                stage=2,
-                                rule_name="Retenção de Candidato a AIS em AGC Favor Neoplasia por Artefato / Incerteza",
-                                variable_name="is_poorly_preserved, classifier_uncertainty, has_drying_artifact",
-                                measured_value={
-                                    "cluster_id": cluster.cluster_id,
-                                    "cluster_poorly_preserved": cluster_poorly_preserved,
-                                    "is_cluster_uncertain": is_cluster_uncertain,
-                                    "has_mitoses": cluster.has_mitoses,
-                                    "nuclear_elongation_ratio": cluster.nuclear_elongation_ratio,
-                                },
-                                operator="WARN_DOWNGRADE",
-                                threshold_value="Critérios de AIS sob má preservação ou incerteza do classificador -> AGC favor neoplasia",
-                                target_level="CLUSTER",
-                                target_id=cluster.cluster_id,
-                                patch_id=cluster.patch_id,
-                                bbox=cluster.bbox,
-                                description=(
-                                    f"Aglomerado com arquitetura sugestiva de AIS, porém sob má preservação/dessecamento "
-                                    f"({cluster_poorly_preserved}) ou incerteza do classificador ({is_cluster_uncertain}). "
-                                    "Retido em AGC favorecendo neoplasia (Bethesda 2014, Seção 7.3 e Seção 8)."
-                                )
-                            )
-                        )
-                    else:
-                        candidate_glandular_findings.append({
-                            "category": GlandularBethesdaCategory.AIS,
-                            "cluster": cluster
-                        })
-                        rules_trace.append(
-                            ActivatedRuleTrace(
-                                rule_id="R2B_GLAND_AIS",
-                                stage=2,
-                                rule_name="Arquitetura de Adenocarcinoma in situ (AIS)",
-                                variable_name="sobreposição 3D, favo de mel, feathering/rosetas/paliçada, mitoses, alongamento",
-                                measured_value={
-                                    "cluster_id": cluster.cluster_id,
-                                    "is_3d_overlapping": cluster.is_3d_overlapping,
-                                    "loss_of_honeycomb": cluster.loss_of_honeycomb,
-                                    "has_palisading": cluster.has_palisading,
-                                    "has_mitoses": cluster.has_mitoses,
-                                    "nuclear_elongation_ratio": cluster.nuclear_elongation_ratio,
-                                },
-                                operator="AND",
-                                threshold_value={"elongation_min": ais_elongation_min, "mitoses": True},
-                                target_level="CLUSTER",
-                                target_id=cluster.cluster_id,
-                                patch_id=cluster.patch_id,
-                                bbox=cluster.bbox,
-                                description=(
-                                    f"Cluster com arquitetura de AIS: perda de favo de mel, pseudoestratificação com "
-                                    f"alongamento nuclear ({cluster.nuclear_elongation_ratio} >= {ais_elongation_min}), "
-                                    "rosetas/feathering e figuras de mitose (Bethesda Seção 7.4)."
-                                )
-                            )
-                        )
-                # 3. AGC Favorecendo Neoplasia
-                elif cluster.has_marked_nuclear_atypia or (
-                    cluster.nuclear_overlapping_ratio >= favor_neoplasia_overlapping_min and
-                    cluster.loss_of_honeycomb and
-                    (cluster.has_rosettes or cluster.has_feathering or cluster.has_palisading)
-                ):
-                    candidate_glandular_findings.append({
-                        "category": GlandularBethesdaCategory.AGC_FAVOR_NEOPLASIA,
-                        "cluster": cluster
-                    })
-                    rules_trace.append(
-                        ActivatedRuleTrace(
-                            rule_id="R2B_GLAND_AGC_FAVOR_NEOPLASIA",
-                            stage=2,
-                            rule_name="Arquitetura de AGC Favorecendo Neoplasia",
-                            variable_name="sobreposição acentuada, rosetas/feathering/paliçada, atipia nuclear marcante",
-                            measured_value={
-                                "cluster_id": cluster.cluster_id,
-                                "nuclear_overlapping_ratio": cluster.nuclear_overlapping_ratio,
-                                "has_marked_nuclear_atypia": cluster.has_marked_nuclear_atypia,
-                                "has_palisading": cluster.has_palisading,
-                            },
-                            operator="AND",
-                            threshold_value={"overlapping_min": favor_neoplasia_overlapping_min},
-                            target_level="CLUSTER",
-                            target_id=cluster.cluster_id,
-                            patch_id=cluster.patch_id,
-                            bbox=cluster.bbox,
-                            description=(
-                                "Cluster com arquitetura glandular marcadamente atípica favorecendo processo "
-                                "neoplásico (Bethesda 2014, Seção 7.3: AGC favor neoplasia)."
-                            )
-                        )
-                    )
-                # 4. AGC com Origem Especificada ou NOS
-                else:
-                    origin = (cluster.glandular_origin or "").lower()
-                    if "endocervical" in origin:
-                        target_cat = GlandularBethesdaCategory.AGC_ENDOCERVICAL
-                        rule_code = "R2B_GLAND_AGC_ENDOCERVICAL"
-                        rule_label = "AGC de Origem Endocervical"
-                    elif "endometrial" in origin:
-                        target_cat = GlandularBethesdaCategory.AGC_ENDOMETRIAL
-                        rule_code = "R2B_GLAND_AGC_ENDOMETRIAL"
-                        rule_label = "AGC de Origem Endometrial"
-                    else:
-                        target_cat = GlandularBethesdaCategory.AGC_NOS
-                        rule_code = "R2B_GLAND_AGC_NOS"
-                        rule_label = "AGC sem outra especificação (NOS)"
-
-                    candidate_glandular_findings.append({
-                        "category": target_cat,
-                        "cluster": cluster
-                    })
-                    rules_trace.append(
-                        ActivatedRuleTrace(
-                            rule_id=rule_code,
-                            stage=2,
-                            rule_name=rule_label,
-                            variable_name="sobreposição 3D (P6), perda de favo de mel (P8) e origem glandular",
-                            measured_value={
-                                "cluster_id": cluster.cluster_id,
-                                "has_feathering": cluster.has_feathering,
-                                "has_rosettes": cluster.has_rosettes,
-                                "has_palisading": cluster.has_palisading,
-                                "glandular_origin": cluster.glandular_origin,
-                            },
-                            operator="AND",
-                            threshold_value="Critérios arquiteturais glandulares",
-                            target_level="CLUSTER",
-                            target_id=cluster.cluster_id,
-                            patch_id=cluster.patch_id,
-                            bbox=cluster.bbox,
-                            description=(
-                                f"Aglomerado celular com sobreposição tridimensional (P6), perda do favo de mel "
-                                f"e arranjos atípicos, enquadrado como {target_cat.value} (Bethesda Seção 7.2)."
-                            )
-                        )
-                    )
         # ----------------------------------------------------------------------
         # ATIVAÇÃO DE AGC ENDOMETRIAL POR CÉLULAS ENDOMETRIAIS ATÍPICAS (Item 7)
         # ----------------------------------------------------------------------
@@ -2322,6 +1225,1207 @@ class BethesdaDeterministicRuleEngine:
 
         return candidate_squamous_findings, candidate_glandular_findings
 
+    def _eval_upstream_squamous_cell(
+        self,
+        cell: CellInstance,
+        ctx: Dict[str, Any],
+        candidate_squamous_findings: List[Dict[str, Any]],
+        rules_trace: List[ActivatedRuleTrace],
+    ) -> None:
+        """Avalia uma célula escamosa isolada sob o perfil upstream (`extract.py` / CRIC / WSI)."""
+        data: SlideInputData = ctx["data"]
+        area_to_um2: float = ctx["area_to_um2"]
+        unit_label: str = ctx["unit_label"]
+        px_anchor_resolved: float = ctx["px_anchor_resolved"]
+        is_wsi_calibrated_active: bool = ctx["is_wsi_calibrated_active"]
+        px_calib: Dict[str, Any] = ctx["px_calib"]
+        cec_px: Dict[str, Any] = ctx["cec_px"]
+        hg_px: Dict[str, Any] = ctx["hg_px"]
+        lg_px: Dict[str, Any] = ctx["lg_px"]
+        obsc_pct: float = ctx["obsc_pct"]
+        slide_has_tumor_diathesis: bool = ctx["slide_has_tumor_diathesis"]
+
+        ratio_area = cell.ratio_area_normalized or 1.0
+        ratio_od = cell.ratio_od_normalized or 1.0
+        ratio_ent = cell.ratio_entropy_normalized or 1.0
+        nc = cell.nc_ratio if cell.nc_ratio is not None else 0.1
+        ic = cell.irregularity_contour or (1.0 - cell.solidity)
+
+        # [D2] No extrator upstream (extract.py), `is_poorly_preserved` indica apenas sobreposição
+        # citoplasmática >= 20% ou contato com borda, não artefato clínico de dessecamento.
+        # Payloads upstream com má preservação clínica real devem marcar `has_drying_artifact=True`
+        # ou `is_qualitatively_insufficient=True` para acionar retenção pela Regra R5.
+        cell_has_drying = bool(cell.has_drying_artifact or data.has_drying_artifact)
+        is_cell_uncertain = bool(
+            cell.classifier_uncertainty is True or
+            (isinstance(cell.classifier_uncertainty, float) and cell.classifier_uncertainty > 0.30) or
+            cell.is_abstained is True or
+            cell.is_qualitatively_insufficient is True
+        )
+
+        # Tratamento explícito de núcleos órfãos (sem citoplasma associado: area_cell=None, nc_ratio=None)
+        is_orphan_nucleus = (
+            cell.area_cell is None
+            and cell.area_cytoplasmic is None
+            and (cell.nc_ratio is None or "_ORPHAN_N" in cell.instance_id)
+        )
+        if is_orphan_nucleus:
+            min_orphan_sol = float(px_calib.get("min_orphan_nucleus_solidity_asch", 0.75))
+            if cell.solidity >= min_orphan_sol and not cell.is_reparative:
+                candidate_squamous_findings.append({
+                    "category": "CANDIDATA_ASC_H",
+                    "cell": cell,
+                    "is_high_grade": True,
+                    "is_invasive": False,
+                    "is_unequivocal": False,
+                    "is_qualitatively_insufficient": True,
+                })
+                rules_trace.append(
+                    ActivatedRuleTrace(
+                        rule_id="R2A_BASAL_QUALITATIVE_ASCH",
+                        stage=2,
+                        rule_name="Morfometria de ASC-H por Insuficiência Qualitativa / Núcleo Órfão (Regra R5)",
+                        variable_name="area_cell, solidity, is_qualitatively_insufficient",
+                        measured_value={
+                            "nc_ratio": None,
+                            "solidity_Sn": round(cell.solidity, 3),
+                            "irregularity_contour_Ic": round(ic, 3),
+                            "has_drying_artifact": cell_has_drying,
+                            "is_cell_uncertain": True,
+                        },
+                        operator="WARN_DOWNGRADE",
+                        threshold_value="Núcleo órfão preservado sem citoplasma mensurável -> ASC-H",
+                        target_level="INSTANCE",
+                        target_id=cell.instance_id,
+                        patch_id=cell.patch_id,
+                        bbox=cell.bbox,
+                        description=(
+                            f"Núcleo isolado sem citoplasma delimitado (solidez={round(cell.solidity, 3)}, "
+                            f"A_rel={round(ratio_area, 2)}x, H_rel={round(ratio_od, 2)}), apresentando insuficiência "
+                            "qualitativa para confirmação de HSIL. Enquadrado como candidato a ASC-H."
+                        ),
+                    )
+                )
+            return
+
+        ac_val = (cell.area_cell * area_to_um2) if cell.area_cell is not None else 0.0
+        px_anchor = px_anchor_resolved
+        rel_ac = (ac_val / px_anchor) if (ac_val > 0 and px_anchor > 0) else 10.0
+        ic_c = (
+            cell.irregularity_contour_cell
+            if cell.irregularity_contour_cell is not None
+            else (1.0 - (cell.solidity_cell if cell.solidity_cell is not None else 1.0))
+        )
+        circ = cell.circularity if cell.circularity is not None else 0.85
+        ar = cell.aspect_ratio if cell.aspect_ratio is not None else 1.2
+
+        # 1. Carcinoma Epidermoide (CEC) no pipeline upstream
+        cond_tadpole = (
+            obsc_pct >= float(cec_px.get("tadpole_min_obscuration_pct", 30.0)) and
+            ic_c >= float(cec_px.get("tadpole_min_irregularity_cell", 0.20)) and
+            rel_ac <= float(cec_px.get("tadpole_max_rel_cell_area", 30.0)) and
+            ratio_area <= float(cec_px.get("tadpole_max_ratio_area", 3.80)) and
+            nc >= float(cec_px.get("tadpole_min_nc_ratio", 0.04)) and
+            ic >= float(cec_px.get("tadpole_min_irregularity_nucleus", 0.050)) and
+            (
+                ratio_od >= float(cec_px.get("tadpole_min_ratio_od", 1.05)) or
+                ic_c >= float(cec_px.get("tadpole_bypass_irregularity_cell", 0.22))
+            )
+        )
+        cond_bizarre_pleo = (
+            obsc_pct >= float(cec_px.get("bizarre_min_obscuration_pct", 35.0)) and
+            ic >= float(cec_px.get("bizarre_min_irregularity_nucleus", 0.11)) and
+            circ <= float(cec_px.get("bizarre_max_circularity", 0.55)) and
+            ar >= float(cec_px.get("bizarre_min_aspect_ratio", 2.00)) and
+            rel_ac <= float(cec_px.get("bizarre_max_rel_cell_area", 9.0)) and
+            float(cec_px.get("bizarre_min_nc_ratio", 0.09)) <= nc <= 0.45 and
+            ratio_od >= float(cec_px.get("bizarre_min_ratio_od", 1.30))
+        )
+        cond_diathesis_macronuc = bool(slide_has_tumor_diathesis and cell.has_macronucleolus)
+        cond_bizarre_nuc = cond_bizarre_pleo or cond_diathesis_macronuc
+        cond_basaloid_cec = (
+            obsc_pct >= float(cec_px.get("basaloid_min_obscuration_pct", 38.0)) and
+            float(cec_px.get("basaloid_min_nc_ratio", 0.13)) <= nc <= float(cec_px.get("basaloid_max_nc_ratio", 0.29)) and
+            rel_ac <= float(cec_px.get("basaloid_max_rel_cell_area", 7.5)) and
+            ratio_area <= float(cec_px.get("basaloid_max_ratio_area", 1.85)) and
+            ratio_od >= float(cec_px.get("basaloid_min_ratio_od", 1.35)) and
+            ic >= float(cec_px.get("basaloid_min_irregularity_nucleus", 0.065))
+        )
+
+        if (cond_tadpole or cond_bizarre_nuc or cond_basaloid_cec) and not cell.is_reparative and not cell_has_drying:
+            cec_pathways: List[str] = []
+            if cond_tadpole:
+                cec_pathways.append("tadpole_keratinizing")
+            if cond_bizarre_pleo:
+                cec_pathways.append("bizarre_pleomorphic")
+            if cond_diathesis_macronuc:
+                cec_pathways.append("diathesis_macronucleolus")
+            if cond_basaloid_cec:
+                cec_pathways.append("basaloid_compact")
+
+            use_diathesis_rule = bool(
+                cond_diathesis_macronuc
+                or (slide_has_tumor_diathesis and not cond_tadpole and not cond_bizarre_pleo)
+            )
+            cec_rule_id = "R2A_BASAL_CEC_DIATHESIS" if use_diathesis_rule else "R2A_BASAL_CEC_KERATINIZING"
+            cec_rule_name = (
+                "Morfometria de Carcinoma Epidermoide (CEC com Diátese Tumoral)"
+                if use_diathesis_rule
+                else "Morfometria de Carcinoma Epidermoide (CEC — Morfologia Pleomórfica/Queratinizante)"
+            )
+            candidate_squamous_findings.append({
+                "category": SquamousBethesdaCategory.CEC,
+                "cell": cell,
+                "is_high_grade": True,
+                "is_invasive": True,
+            })
+            rules_trace.append(
+                ActivatedRuleTrace(
+                    rule_id=cec_rule_id,
+                    stage=2,
+                    rule_name=cec_rule_name,
+                    variable_name="N/C, Ic, Icel, circularidade, razão de eixos, fundo/diátese",
+                    measured_value={
+                        "cec_pathways": cec_pathways,
+                        "slide_has_tumor_diathesis": slide_has_tumor_diathesis,
+                        "nc_ratio": round(nc, 3),
+                        "irregularity_contour_Ic": round(ic, 3),
+                        "irregularity_contour_cell_Icel": round(ic_c, 3),
+                        "circularity": round(circ, 3),
+                        "aspect_ratio": round(ar, 2),
+                        "H_rel": round(ratio_od, 2),
+                        "obscuration_percentage": round(obsc_pct, 1),
+                    },
+                    operator="AND",
+                    threshold_value={"cec_pathways_triggered": cec_pathways},
+                    target_level="INSTANCE",
+                    target_id=cell.instance_id,
+                    patch_id=cell.patch_id,
+                    bbox=cell.bbox,
+                    description=(
+                        f"Célula com morfologia de CEC no pipeline upstream (via={', '.join(cec_pathways)}, "
+                        f"diátese={slide_has_tumor_diathesis}): N/C={round(nc, 3)}, "
+                        f"Ic={round(ic, 3)}, Icel={round(ic_c, 3)}, circularidade={round(circ, 3)}, "
+                        f"H_rel={round(ratio_od, 2)} (Bethesda 2014, Seção 6.2)."
+                    ),
+                )
+            )
+            return
+
+        # 2. Eixo Basal / Metaplásico (Alto Grau: HSIL vs ASC-H) no pipeline upstream
+        is_high_grade_axis = (
+            nc >= float(hg_px.get("nc_ratio_direct_min", 0.48)) or
+            (
+                nc >= float(hg_px.get("nc_ratio_small_cell_min", 0.35)) and
+                rel_ac < float(hg_px.get("small_cell_max_rel_area", 7.5))
+            ) or
+            (
+                nc >= float(hg_px.get("nc_ratio_very_small_cell_min", 0.30)) and
+                rel_ac < float(hg_px.get("very_small_cell_max_rel_area", 5.0)) and
+                ratio_area >= float(hg_px.get("very_small_cell_min_ratio_area", 1.15))
+            )
+        )
+        if is_high_grade_axis:
+            if cell.is_reparative:
+                return
+            is_unequivocal = bool(
+                (
+                    cell.is_unequivocal_high_grade or
+                    (
+                        nc >= float(hg_px.get("unequivocal_nc_min_primary", 0.68)) and
+                        ratio_od >= float(hg_px.get("unequivocal_od_min_primary", 1.40))
+                    ) or
+                    (
+                        nc >= float(hg_px.get("unequivocal_nc_min_secondary", 0.62)) and
+                        ratio_od >= float(hg_px.get("unequivocal_od_min_secondary", 1.60))
+                    )
+                ) and not cell_has_drying and not is_cell_uncertain
+            )
+            is_high_grade_hsil = bool(
+                (
+                    (
+                        nc >= float(hg_px.get("hsil_nc_min_primary", 0.56)) and
+                        ratio_od >= float(hg_px.get("hsil_od_min_primary", 1.20))
+                    ) or
+                    (
+                        nc >= float(hg_px.get("hsil_nc_min_secondary", 0.64)) and
+                        ratio_od >= float(hg_px.get("hsil_od_min_secondary", 1.00))
+                    ) or
+                    (
+                        nc >= float(hg_px.get("hsil_nc_min_tertiary", 0.50)) and
+                        ratio_od >= float(hg_px.get("hsil_od_min_tertiary", 1.45))
+                    )
+                ) and not cell_has_drying and not is_cell_uncertain
+            )
+
+            if is_unequivocal:
+                candidate_squamous_findings.append({
+                    "category": "CANDIDATA_ALTO_GRAU",
+                    "cell": cell,
+                    "is_high_grade": True,
+                    "is_invasive": False,
+                    "is_unequivocal": True,
+                    "is_qualitatively_insufficient": False,
+                })
+                rules_trace.append(
+                    ActivatedRuleTrace(
+                        rule_id="R2A_BASAL_HIGH_GRADE_UNEQUIVOCAL",
+                        stage=2,
+                        rule_name="Morfometria do Eixo Basal/Alto Grau (Célula Inequívoca)",
+                        variable_name="N/C, Sn, Ic, is_unequivocal",
+                        measured_value={
+                            "nc_ratio": round(nc, 3),
+                            "irregularity_contour_Ic": round(ic, 3),
+                            "solidity_Sn": round(cell.solidity, 3),
+                            "H_rel": round(ratio_od, 2),
+                            "mu_nc_high_D9": cell.fuzzy_scores.get("mu_nc_high", 0.0),
+                            "is_unequivocal": True,
+                        },
+                        operator="AND",
+                        threshold_value={"nc_min": float(hg_px.get("unequivocal_nc_min_secondary", 0.62))},
+                        target_level="INSTANCE",
+                        target_id=cell.instance_id,
+                        patch_id=cell.patch_id,
+                        bbox=cell.bbox,
+                        description=(
+                            f"Célula com características inequívocas de alto grau: razão N/C={round(nc, 3)}, "
+                            f"H_rel={round(ratio_od, 2)}, irregularidade Ic={round(ic, 3)}."
+                        ),
+                    )
+                )
+            elif is_high_grade_hsil:
+                candidate_squamous_findings.append({
+                    "category": "CANDIDATA_ALTO_GRAU",
+                    "cell": cell,
+                    "is_high_grade": True,
+                    "is_invasive": False,
+                    "is_unequivocal": False,
+                    "is_qualitatively_insufficient": False,
+                })
+                rules_trace.append(
+                    ActivatedRuleTrace(
+                        rule_id="R2A_BASAL_HIGH_GRADE",
+                        stage=2,
+                        rule_name="Morfometria do Eixo Basal/Alto Grau (Candidata HSIL/ASC-H)",
+                        variable_name="N/C, Sn, Ic, is_unequivocal",
+                        measured_value={
+                            "nc_ratio": round(nc, 3),
+                            "irregularity_contour_Ic": round(ic, 3),
+                            "solidity_Sn": round(cell.solidity, 3),
+                            "A_rel": round(ratio_area, 2),
+                            "H_rel": round(ratio_od, 2),
+                            "iod_D8": cell.iod,
+                            "mu_nc_high_D9": cell.fuzzy_scores.get("mu_nc_high", 0.0),
+                            "is_unequivocal": False,
+                        },
+                        operator="AND",
+                        threshold_value={"nc_min": float(hg_px.get("hsil_nc_min_tertiary", 0.50))},
+                        target_level="INSTANCE",
+                        target_id=cell.instance_id,
+                        patch_id=cell.patch_id,
+                        bbox=cell.bbox,
+                        description=(
+                            f"Célula com características morfométricas de alto grau: razão N/C={round(nc, 3)}, "
+                            f"H_rel={round(ratio_od, 2)}, Ic={round(ic, 3)} (inequívoca=False). "
+                            "Submetida à consolidação da Regra R5 no Estágio 3."
+                        ),
+                    )
+                )
+            else:
+                candidate_squamous_findings.append({
+                    "category": "CANDIDATA_ASC_H",
+                    "cell": cell,
+                    "is_high_grade": True,
+                    "is_invasive": False,
+                    "is_unequivocal": False,
+                    "is_qualitatively_insufficient": True,
+                })
+                rules_trace.append(
+                    ActivatedRuleTrace(
+                        rule_id="R2A_BASAL_QUALITATIVE_ASCH",
+                        stage=2,
+                        rule_name="Morfometria de ASC-H por Insuficiência Qualitativa / Incerteza (Regra R5)",
+                        variable_name="N/C, Ic, has_drying_artifact, is_cell_uncertain",
+                        measured_value={
+                            "nc_ratio": round(nc, 3),
+                            "irregularity_contour_Ic": round(ic, 3),
+                            "has_drying_artifact": cell_has_drying,
+                            "is_cell_uncertain": is_cell_uncertain,
+                            "mu_nc_high_D9": cell.fuzzy_scores.get("mu_nc_high", 0.0),
+                        },
+                        operator="WARN_DOWNGRADE",
+                        threshold_value="Insuficiência qualitativa de alto grau",
+                        target_level="INSTANCE",
+                        target_id=cell.instance_id,
+                        patch_id=cell.patch_id,
+                        bbox=cell.bbox,
+                        description=(
+                            f"Célula com alta relação N/C ({round(nc, 3)}) ou citoplasma imaturo/metaplásico, "
+                            f"apresentando insuficiência qualitativa para HSIL. Enquadrada como candidata a ASC-H."
+                        ),
+                    )
+                )
+            return
+
+        # 3. Eixo Epidérmico (Maduro - LSIL e ASC-US) no pipeline upstream
+        px_ratio_ascus_min = float(lg_px.get("ratio_area_ascus_min", 1.65))
+        px_nc_ascus_min = float(lg_px.get("nc_ratio_ascus_min", 0.06))
+        if ratio_area >= px_ratio_ascus_min and nc >= px_nc_ascus_min:
+            has_hpv = bool(
+                (cell.has_perinuclear_halo or cell.num_nuclei > 1 or cell.is_binucleated) and
+                (
+                    ratio_od >= float(lg_px.get("hpv_cytopathy_min_ratio_od", 0.60)) or
+                    ratio_area >= float(lg_px.get("hpv_cytopathy_min_ratio_area", 2.60))
+                )
+            )
+            cv_od_val = float(cell.cv_od) if (cell.cv_od is not None and math.isfinite(cell.cv_od)) else None
+            lsil_min_cv_od = float(lg_px.get("lsil_min_cv_od", 0.30))
+            is_lsil_px = bool(
+                has_hpv or
+                (
+                    ratio_area >= float(lg_px.get("ratio_area_lsil_min", 2.00)) and
+                    ratio_od >= float(lg_px.get("lsil_min_ratio_od", 0.74)) and
+                    (
+                        (is_wsi_calibrated_active and cv_od_val is not None and cv_od_val >= lsil_min_cv_od) or
+                        ratio_ent >= float(lg_px.get("lsil_min_ratio_entropy", 1.08)) or
+                        ic >= float(lg_px.get("lsil_min_irregularity_nucleus", 0.050)) or
+                        ratio_od >= float(lg_px.get("lsil_strong_ratio_od", 0.86))
+                    )
+                )
+            )
+            if is_lsil_px:
+                if cell_has_drying or is_cell_uncertain:
+                    candidate_squamous_findings.append({
+                        "category": SquamousBethesdaCategory.ASC_US,
+                        "cell": cell,
+                        "is_high_grade": False,
+                        "is_invasive": False,
+                    })
+                    rules_trace.append(
+                        ActivatedRuleTrace(
+                            rule_id="R2A_EPID_UNCERTAINTY_ROUTED_ASCUS",
+                            stage=2,
+                            rule_name="Roteamento para ASC-US por Incerteza do Classificador / Dessecamento",
+                            variable_name="A_rel, classifier_uncertainty, drying_artifact",
+                            measured_value={
+                                "A_rel": round(ratio_area, 2),
+                                "has_drying_artifact": cell_has_drying,
+                                "is_cell_uncertain": is_cell_uncertain,
+                            },
+                            operator="ROUTED_ASCUS",
+                            threshold_value="LSIL com incerteza qualitativa -> ASC-US",
+                            target_level="INSTANCE",
+                            target_id=cell.instance_id,
+                            patch_id=cell.patch_id,
+                            bbox=cell.bbox,
+                            description=(
+                                f"Célula madura com aumento nuclear (A_rel={round(ratio_area, 2)}x), "
+                                f"porém associada a incerteza do classificador ({is_cell_uncertain}) ou artefato "
+                                f"de dessecamento ({cell_has_drying}). Roteada deterministicamente para ASC-US."
+                            ),
+                        )
+                    )
+                else:
+                    mu_area_lsil = max(cell.fuzzy_scores.get("mu_area_lsil", 0.0), 0.75)
+                    candidate_squamous_findings.append({
+                        "category": SquamousBethesdaCategory.LSIL,
+                        "cell": cell,
+                        "is_high_grade": False,
+                        "is_invasive": False,
+                        "has_classic_hpv_cytopathy": True,
+                        "is_qualitatively_insufficient": False,
+                        "cell_has_drying": cell_has_drying,
+                        "is_cell_uncertain": is_cell_uncertain,
+                        "mu_area_lsil": mu_area_lsil,
+                    })
+                    rules_trace.append(
+                        ActivatedRuleTrace(
+                            rule_id="R2A_EPID_LSIL",
+                            stage=2,
+                            rule_name="Morfometria de Lesão de Baixo Grau (LSIL - TBS 2014 / Regra R2)",
+                            variable_name="A_rel, N/C, citoplasma maduro, halo, multinucleação",
+                            measured_value={
+                                "A_rel": round(ratio_area, 2),
+                                "nc_ratio": round(nc, 3),
+                                "area_cell_Ac": cell.area_cell,
+                                "num_nuclei_nn": cell.num_nuclei,
+                                "has_perinuclear_halo": cell.has_perinuclear_halo,
+                                "has_classic_hpv_cytopathy": has_hpv,
+                                "H_rel": round(ratio_od, 2),
+                                "cv_od": round(cv_od_val, 3) if cv_od_val is not None else None,
+                                "mu_area_lsil_D9": mu_area_lsil,
+                            },
+                            operator="AND",
+                            threshold_value={"A_rel_min": float(lg_px.get("ratio_area_lsil_min", 2.00)), "nc_max": 0.48},
+                            target_level="INSTANCE",
+                            target_id=cell.instance_id,
+                            patch_id=cell.patch_id,
+                            bbox=cell.bbox,
+                            description=(
+                                f"Célula escamosa madura (Ac={cell.area_cell} {unit_label}) com cariomegalia "
+                                f"(A_rel={round(ratio_area, 2)}x), razão N/C={round(nc, 3)}, H_rel={round(ratio_od, 2)}, "
+                                f"coilocitose={cell.has_perinuclear_halo}, multinucleação={cell.num_nuclei > 1}, "
+                                "compatível com candidata a LSIL."
+                            ),
+                        )
+                    )
+            else:
+                candidate_squamous_findings.append({
+                    "category": SquamousBethesdaCategory.ASC_US,
+                    "cell": cell,
+                    "is_high_grade": False,
+                    "is_invasive": False,
+                })
+                rules_trace.append(
+                    ActivatedRuleTrace(
+                        rule_id="R2A_EPID_ASCUS",
+                        stage=2,
+                        rule_name="Morfometria de ASC-US (TBS 2014 / Regra R1)",
+                        variable_name="A_rel, N/C, H_rel, Ic, incerteza/artefato",
+                        measured_value={
+                            "A_rel": round(ratio_area, 2),
+                            "nc_ratio": round(nc, 3),
+                            "H_rel": round(ratio_od, 2),
+                            "irregularity_contour_Ic": round(ic, 3),
+                            "is_cell_uncertain": is_cell_uncertain,
+                            "has_drying_artifact": cell_has_drying,
+                        },
+                        operator="AND",
+                        threshold_value={"A_rel_min": px_ratio_ascus_min, "nc_min": px_nc_ascus_min},
+                        target_level="INSTANCE",
+                        target_id=cell.instance_id,
+                        patch_id=cell.patch_id,
+                        bbox=cell.bbox,
+                        description=(
+                            f"Célula com aumento nuclear limítrofe (A_rel={round(ratio_area, 2)}x), "
+                            f"razão N/C={round(nc, 3)}, H_rel={round(ratio_od, 2)}, compatível com ASC-US."
+                        ),
+                    )
+                )
+
+    def _eval_standard_squamous_cell(
+        self,
+        cell: CellInstance,
+        ctx: Dict[str, Any],
+        candidate_squamous_findings: List[Dict[str, Any]],
+        rules_trace: List[ActivatedRuleTrace],
+    ) -> None:
+        """Avalia uma célula escamosa isolada sob o perfil normativo padrão TBS 2014."""
+        data: SlideInputData = ctx["data"]
+        a_ref: float = ctx["a_ref"]
+        area_to_um2: float = ctx["area_to_um2"]
+        unit_label: str = ctx["unit_label"]
+        mature_cytoplasm_rel_min: float = ctx["mature_cytoplasm_rel_min"]
+        ratio_area_ascus_min: float = ctx["ratio_area_ascus_min"]
+        ratio_area_lsil_min: float = ctx["ratio_area_lsil_min"]
+        nc_ascus_min: float = ctx["nc_ascus_min"]
+        nc_high_min: float = ctx["nc_high_min"]
+        nc_high_marked: float = ctx["nc_high_marked"]
+        solidity_high_max: float = ctx["solidity_high_max"]
+        irreg_high_min: float = ctx["irreg_high_min"]
+        hyperchromasia_ascus_min: float = ctx["hyperchromasia_ascus_min"]
+        hyperchromasia_lsil_min: float = ctx["hyperchromasia_lsil_min"]
+        aspect_ratio_cec_min: float = ctx["aspect_ratio_cec_min"]
+        min_mu_area_lsil_without_cytopathy: float = ctx["min_mu_area_lsil_without_cytopathy"]
+        allow_morpho_unequivocal: bool = ctx["allow_morpho_unequivocal"]
+        unequivocal_nc_min: float = ctx["unequivocal_nc_min"]
+        unequivocal_mu_nc_min: float = ctx["unequivocal_mu_nc_min"]
+        unequivocal_irreg_min: float = ctx["unequivocal_irreg_min"]
+        unequivocal_od_ratio_min: float = ctx["unequivocal_od_ratio_min"]
+        slide_has_tumor_diathesis: bool = ctx["slide_has_tumor_diathesis"]
+
+        ratio_area = cell.ratio_area_normalized or 1.0
+        ratio_od = cell.ratio_od_normalized or 1.0
+        nc = cell.nc_ratio if cell.nc_ratio is not None else 0.1
+        ic = cell.irregularity_contour or (1.0 - cell.solidity)
+
+        # Acoplamento de incerteza do classificador e artefatos (Regra R5 / Itens 4 e 5 da Auditoria)
+        cell_has_drying = cell.has_drying_artifact or cell.is_poorly_preserved or data.has_drying_artifact
+        is_cell_uncertain = (
+            cell.classifier_uncertainty is True or
+            (isinstance(cell.classifier_uncertainty, float) and cell.classifier_uncertainty > 0.30) or
+            cell.is_abstained is True or
+            cell.is_qualitatively_insufficient is True
+        )
+
+        # --- SUB-RAMO 2A.1: Eixo Basal / Metaplásico (Alto Grau, Invasão e CEC) ---
+        is_high_nc = nc >= nc_high_min
+        has_irregular_contour = (cell.solidity <= solidity_high_max) or (ic >= irreg_high_min)
+        is_hyperchromatic = ratio_od >= hyperchromasia_ascus_min
+
+        if is_high_nc:
+            if cell.is_reparative:
+                return
+
+            has_cec_pleomorphism = (
+                cell.is_pleomorphic or
+                (
+                    cell.aspect_ratio is not None
+                    and cell.aspect_ratio >= aspect_ratio_cec_min
+                    and (has_irregular_contour and is_hyperchromatic)
+                )
+            )
+
+            is_cec = False
+            cec_rule_id = "R2A_BASAL_CEC"
+            cec_desc = ""
+
+            if slide_has_tumor_diathesis and (cell.has_macronucleolus or has_cec_pleomorphism) and not cell_has_drying:
+                is_cec = True
+                cec_rule_id = "R2A_BASAL_CEC_DIATHESIS"
+                cec_desc = (
+                    f"Célula com morfologia de CEC: N/C={round(nc, 3)}, irregularidade Ic={round(ic, 3)}, "
+                    "macronucléolo/pleomorfismo e diátese tumoral de fundo (Bethesda 2014, Seção 6.2)."
+                )
+            elif (
+                cell.is_pleomorphic
+                and cell.aspect_ratio is not None
+                and cell.aspect_ratio >= aspect_ratio_cec_min
+                and not cell_has_drying
+            ):
+                is_cec = True
+                cec_rule_id = "R2A_BASAL_CEC_KERATINIZING"
+                cec_desc = (
+                    f"Célula com pleomorfismo bizarro em fibra/girino (razão de eixos={cell.aspect_ratio} >= {aspect_ratio_cec_min}) "
+                    "compatível com CEC queratinizante clássico (Bethesda 2014, Seção 6.2)."
+                )
+
+            if is_cec:
+                candidate_squamous_findings.append({
+                    "category": SquamousBethesdaCategory.CEC,
+                    "cell": cell,
+                    "is_high_grade": True,
+                    "is_invasive": True
+                })
+                rules_trace.append(
+                    ActivatedRuleTrace(
+                        rule_id=cec_rule_id,
+                        stage=2,
+                        rule_name="Morfometria de Carcinoma Epidermoide (CEC)",
+                        variable_name="N/C, Ic, macronucléolo, pleomorfismo, diátese",
+                        measured_value={
+                            "nc_ratio": round(nc, 3),
+                            "irregularity_contour_Ic": round(ic, 3),
+                            "has_macronucleolus": cell.has_macronucleolus,
+                            "is_pleomorphic": cell.is_pleomorphic,
+                            "aspect_ratio": cell.aspect_ratio,
+                            "slide_has_tumor_diathesis": slide_has_tumor_diathesis,
+                        },
+                        operator="AND",
+                        threshold_value={"nc_min": nc_high_min, "irreg_min": irreg_high_min},
+                        target_level="INSTANCE",
+                        target_id=cell.instance_id,
+                        patch_id=cell.patch_id,
+                        bbox=cell.bbox,
+                        description=cec_desc
+                    )
+                )
+            elif slide_has_tumor_diathesis and not (cell.has_macronucleolus or has_cec_pleomorphism) and not cell_has_drying and has_irregular_contour and is_hyperchromatic:
+                candidate_squamous_findings.append({
+                    "category": SquamousBethesdaCategory.HSIL_SUSPECT_INVASION,
+                    "cell": cell,
+                    "is_high_grade": True,
+                    "is_invasive": True
+                })
+                rules_trace.append(
+                    ActivatedRuleTrace(
+                        rule_id="R2A_BASAL_HSIL_SUSPECT_INVASION",
+                        stage=2,
+                        rule_name="Morfometria de HSIL com Suspeita de Invasão",
+                        variable_name="N/C, Ic, diátese tumoral",
+                        measured_value={
+                            "nc_ratio": round(nc, 3),
+                            "irregularity_contour_Ic": round(ic, 3),
+                            "slide_has_tumor_diathesis": slide_has_tumor_diathesis,
+                        },
+                        operator="AND",
+                        threshold_value={"nc_min": nc_high_min, "tumor_diathesis": True},
+                        target_level="INSTANCE",
+                        target_id=cell.instance_id,
+                        patch_id=cell.patch_id,
+                        bbox=cell.bbox,
+                        description=(
+                            f"Célula de alto grau (N/C={round(nc, 3)}, Ic={round(ic, 3)}) em fundo com diátese tumoral, "
+                            "sem estigmas bizarros de CEC queratinizante clássico. Enquadrada como "
+                            "'HSIL com características suspeitas de invasão' (Bethesda 2014, Seção 6.1)."
+                        )
+                    )
+                )
+            else:
+                is_unequivocal = False
+                if cell.is_unequivocal_high_grade and not cell_has_drying and not is_cell_uncertain:
+                    is_unequivocal = True
+                elif allow_morpho_unequivocal and not cell.is_atypical_metaplastic and not self._is_slide_atrophic(data) and not cell_has_drying and not is_cell_uncertain:
+                    if (
+                        nc >= unequivocal_nc_min
+                        and cell.fuzzy_scores.get("mu_nc_high", 0.0) >= unequivocal_mu_nc_min
+                        and ic >= unequivocal_irreg_min
+                        and ratio_od >= unequivocal_od_ratio_min
+                    ):
+                        is_unequivocal = True
+
+                if is_unequivocal:
+                    candidate_squamous_findings.append({
+                        "category": "CANDIDATA_ALTO_GRAU",
+                        "cell": cell,
+                        "is_high_grade": True,
+                        "is_invasive": False,
+                        "is_unequivocal": True,
+                        "is_qualitatively_insufficient": False
+                    })
+                    rules_trace.append(
+                        ActivatedRuleTrace(
+                            rule_id="R2A_BASAL_HIGH_GRADE_UNEQUIVOCAL",
+                            stage=2,
+                            rule_name="Morfometria do Eixo Basal/Alto Grau (Célula Inequívoca)",
+                            variable_name="N/C, Sn, Ic, is_unequivocal",
+                            measured_value={
+                                "nc_ratio": round(nc, 3),
+                                "irregularity_contour_Ic": round(ic, 3),
+                                "solidity_Sn": round(cell.solidity, 3),
+                                "mu_nc_high_D9": cell.fuzzy_scores.get("mu_nc_high", 0.0),
+                                "is_unequivocal": True,
+                            },
+                            operator="AND",
+                            threshold_value={"nc_min": nc_high_min, "solidity_max": solidity_high_max},
+                            target_level="INSTANCE",
+                            target_id=cell.instance_id,
+                            patch_id=cell.patch_id,
+                            bbox=cell.bbox,
+                            description=(
+                                f"Célula com características inequívocas de alto grau: razão N/C={round(nc, 3)}, "
+                                f"irregularidade Ic={round(ic, 3)}, suporte fuzzy D9={cell.fuzzy_scores.get('mu_nc_high', 0.0)}."
+                            )
+                        )
+                    )
+                elif (
+                    (
+                        (has_irregular_contour and is_hyperchromatic)
+                        or (nc >= nc_high_marked and (is_hyperchromatic or has_irregular_contour))
+                    )
+                    and not cell_has_drying
+                    and not is_cell_uncertain
+                ):
+                    candidate_squamous_findings.append({
+                        "category": "CANDIDATA_ALTO_GRAU",
+                        "cell": cell,
+                        "is_high_grade": True,
+                        "is_invasive": False,
+                        "is_unequivocal": False,
+                        "is_qualitatively_insufficient": False
+                    })
+                    rules_trace.append(
+                        ActivatedRuleTrace(
+                            rule_id="R2A_BASAL_HIGH_GRADE",
+                            stage=2,
+                            rule_name="Morfometria do Eixo Basal/Alto Grau (Candidata HSIL/ASC-H)",
+                            variable_name="N/C, Sn, Ic, is_unequivocal",
+                            measured_value={
+                                "nc_ratio": round(nc, 3),
+                                "irregularity_contour_Ic": round(ic, 3),
+                                "solidity_Sn": round(cell.solidity, 3),
+                                "A_rel": round(ratio_area, 2),
+                                "iod_D8": cell.iod,
+                                "mu_nc_high_D9": cell.fuzzy_scores.get("mu_nc_high", 0.0),
+                                "is_unequivocal": False,
+                            },
+                            operator="AND",
+                            threshold_value={"nc_min": nc_high_min, "solidity_max": solidity_high_max},
+                            target_level="INSTANCE",
+                            target_id=cell.instance_id,
+                            patch_id=cell.patch_id,
+                            bbox=cell.bbox,
+                            description=(
+                                f"Célula com características morfométricas de alto grau: razão N/C={round(nc, 3)}, "
+                                f"irregularidade Ic={round(ic, 3)}, suporte fuzzy D9={cell.fuzzy_scores.get('mu_nc_high', 0.0)} "
+                                f"(inequívoca=False). Submetida à consolidação da Regra R5 no Estágio 3."
+                            )
+                        )
+                    )
+                else:
+                    candidate_squamous_findings.append({
+                        "category": "CANDIDATA_ASC_H",
+                        "cell": cell,
+                        "is_high_grade": True,
+                        "is_invasive": False,
+                        "is_unequivocal": False,
+                        "is_qualitatively_insufficient": True
+                    })
+                    rules_trace.append(
+                        ActivatedRuleTrace(
+                            rule_id="R2A_BASAL_QUALITATIVE_ASCH",
+                            stage=2,
+                            rule_name="Morfometria de ASC-H por Insuficiência Qualitativa / Incerteza (Regra R5)",
+                            variable_name="N/C, Ic, has_drying_artifact, is_cell_uncertain",
+                            measured_value={
+                                "nc_ratio": round(nc, 3),
+                                "irregularity_contour_Ic": round(ic, 3),
+                                "has_drying_artifact": cell_has_drying,
+                                "is_cell_uncertain": is_cell_uncertain,
+                                "mu_nc_high_D9": cell.fuzzy_scores.get("mu_nc_high", 0.0),
+                            },
+                            operator="WARN_DOWNGRADE",
+                            threshold_value="Insuficiência qualitativa de alto grau",
+                            target_level="INSTANCE",
+                            target_id=cell.instance_id,
+                            patch_id=cell.patch_id,
+                            bbox=cell.bbox,
+                            description=(
+                                f"Célula com alta relação N/C ({round(nc, 3)}), porém apresentando insuficiência qualitativa "
+                                f"(preservação/dessecamento={cell_has_drying}, incerteza do classificador={is_cell_uncertain} "
+                                f"ou morfologia limítrofe). Enquadrada como candidata restrita a ASC-H (TBS 2014, Seção 6.1 e Tabela 7)."
+                            )
+                        )
+                    )
+            return
+
+        # --- SUB-RAMO 2A.2: Eixo Epidérmico (Maduro - LSIL e ASC-US) ---
+        cell_mat = (cell.cellular_maturity or "").lower().strip()
+        cell_ac_scaled = (cell.area_cell * area_to_um2) if cell.area_cell is not None else 0.0
+        if cell_mat in ("basal", "parabasal", "basal/parabasal"):
+            is_mature_cytoplasm = False
+        elif cell_mat in ("intermediária", "intermediaria", "superficial"):
+            is_mature_cytoplasm = True
+        else:
+            is_mature_cytoplasm = (cell_ac_scaled / a_ref) >= mature_cytoplasm_rel_min
+        has_classic_hpv_cytopathy = bool(
+            cell.has_perinuclear_halo or
+            cell.num_nuclei > 1 or
+            cell.is_binucleated
+        )
+        has_lsil_cytopathy = (
+            has_classic_hpv_cytopathy or
+            ratio_od >= hyperchromasia_lsil_min
+        )
+        mu_area_lsil = cell.fuzzy_scores.get("mu_area_lsil", 0.0)
+        is_borderline_lsil_without_cytopathy = (
+            not has_classic_hpv_cytopathy and mu_area_lsil < min_mu_area_lsil_without_cytopathy
+        )
+
+        if ratio_area > ratio_area_lsil_min and is_mature_cytoplasm and nc < nc_high_min and has_lsil_cytopathy:
+            if cell_has_drying or is_cell_uncertain:
+                candidate_squamous_findings.append({
+                    "category": SquamousBethesdaCategory.ASC_US,
+                    "cell": cell,
+                    "is_high_grade": False,
+                    "is_invasive": False
+                })
+                rules_trace.append(
+                    ActivatedRuleTrace(
+                        rule_id="R2A_EPID_UNCERTAINTY_ROUTED_ASCUS",
+                        stage=2,
+                        rule_name="Roteamento para ASC-US por Incerteza do Classificador / Dessecamento",
+                        variable_name="A_rel, classifier_uncertainty, drying_artifact",
+                        measured_value={
+                            "A_rel": round(ratio_area, 2),
+                            "has_drying_artifact": cell_has_drying,
+                            "is_cell_uncertain": is_cell_uncertain,
+                        },
+                        operator="ROUTED_ASCUS",
+                        threshold_value="LSIL com incerteza qualitativa -> ASC-US",
+                        target_level="INSTANCE",
+                        target_id=cell.instance_id,
+                        patch_id=cell.patch_id,
+                        bbox=cell.bbox,
+                        description=(
+                            f"Célula madura com aumento nuclear (A_rel={round(ratio_area, 2)}x), "
+                            f"porém associada a incerteza do classificador ({is_cell_uncertain}) ou artefato "
+                            f"de dessecamento ({cell_has_drying}). Roteada deterministicamente para ASC-US "
+                            "(Bethesda TBS 2014, Tabela 8 e Regra R5)."
+                        )
+                    )
+                )
+            else:
+                candidate_squamous_findings.append({
+                    "category": SquamousBethesdaCategory.LSIL,
+                    "cell": cell,
+                    "is_high_grade": False,
+                    "is_invasive": False,
+                    "has_classic_hpv_cytopathy": has_classic_hpv_cytopathy,
+                    "is_qualitatively_insufficient": bool(
+                        cell.is_qualitatively_insufficient or is_borderline_lsil_without_cytopathy
+                    ),
+                    "cell_has_drying": cell_has_drying,
+                    "is_cell_uncertain": is_cell_uncertain,
+                    "mu_area_lsil": mu_area_lsil,
+                })
+                rules_trace.append(
+                    ActivatedRuleTrace(
+                        rule_id="R2A_EPID_LSIL",
+                        stage=2,
+                        rule_name="Morfometria de Lesão de Baixo Grau (LSIL - TBS 2014 / Regra R2)",
+                        variable_name="A_rel, N/C, citoplasma maduro, halo, multinucleação",
+                        measured_value={
+                            "A_rel": round(ratio_area, 2),
+                            "nc_ratio": round(nc, 3),
+                            "area_cell_Ac": cell.area_cell,
+                            "num_nuclei_nn": cell.num_nuclei,
+                            "has_perinuclear_halo": cell.has_perinuclear_halo,
+                            "has_classic_hpv_cytopathy": has_classic_hpv_cytopathy,
+                            "H_rel": round(ratio_od, 2),
+                            "mu_area_lsil_D9": mu_area_lsil,
+                        },
+                        operator="AND",
+                        threshold_value={"A_rel_min": ratio_area_lsil_min, "nc_max": nc_high_min},
+                        target_level="INSTANCE",
+                        target_id=cell.instance_id,
+                        patch_id=cell.patch_id,
+                        bbox=cell.bbox,
+                        description=(
+                            f"Célula escamosa madura (Ac={cell.area_cell} {unit_label}) com aumento nuclear marcante "
+                            f"(A_rel={round(ratio_area, 2)}x > {ratio_area_lsil_min}x), razão N/C moderada ({round(nc, 3)}), "
+                            f"coilocitose={cell.has_perinuclear_halo}, multinucleação={cell.num_nuclei > 1} "
+                            f"(efeito citopático clássico HPV={has_classic_hpv_cytopathy}), compatível com candidata a LSIL."
+                        )
+                    )
+                )
+        elif (
+            ratio_area >= ratio_area_ascus_min and
+            nc_ascus_min <= nc < nc_high_min and
+            (
+                is_mature_cytoplasm or
+                ratio_od >= hyperchromasia_ascus_min or
+                has_lsil_cytopathy or
+                is_cell_uncertain or
+                cell_has_drying
+            )
+        ):
+            candidate_squamous_findings.append({
+                "category": SquamousBethesdaCategory.ASC_US,
+                "cell": cell,
+                "is_high_grade": False,
+                "is_invasive": False
+            })
+            rules_trace.append(
+                ActivatedRuleTrace(
+                    rule_id="R2A_EPID_ASCUS",
+                    stage=2,
+                    rule_name="Morfometria de ASC-US (TBS 2014 / Regra R1)",
+                    variable_name="A_rel, N/C, H_rel, Ic, incerteza/artefato",
+                    measured_value={
+                        "A_rel": round(ratio_area, 2),
+                        "nc_ratio": round(nc, 3),
+                        "H_rel": round(ratio_od, 2),
+                        "irregularity_contour_Ic": round(ic, 3),
+                        "is_cell_uncertain": is_cell_uncertain,
+                        "has_drying_artifact": cell_has_drying,
+                    },
+                    operator="AND",
+                    threshold_value={
+                        "A_rel_min": ratio_area_ascus_min,
+                        "nc": [nc_ascus_min, nc_high_min],
+                    },
+                    target_level="INSTANCE",
+                    target_id=cell.instance_id,
+                    patch_id=cell.patch_id,
+                    bbox=cell.bbox,
+                    description=(
+                        f"Célula com aumento nuclear (A_rel={round(ratio_area, 2)}x), razão N/C={round(nc, 3)}, "
+                        f"Ic={round(ic, 3)}, H_rel={round(ratio_od, 2)} (incerteza={is_cell_uncertain}, "
+                        f"dessecamento={cell_has_drying}), compatível com ASC-US."
+                    )
+                )
+            )
+
+    def _eval_glandular_cluster(
+        self,
+        cluster: CellCluster,
+        ctx: Dict[str, Any],
+        candidate_glandular_findings: List[Dict[str, Any]],
+        rules_trace: List[ActivatedRuleTrace],
+    ) -> None:
+        """Avalia um aglomerado celular no Ramo 2B (Linhagem Glandular e P1–P10)."""
+        data: SlideInputData = ctx["data"]
+        is_upstream_pipeline: bool = ctx["is_upstream_pipeline"]
+        px_calib: Dict[str, Any] = ctx["px_calib"]
+        overlapping_ratio_min: float = ctx["overlapping_ratio_min"]
+        favor_neoplasia_overlapping_min: float = ctx["favor_neoplasia_overlapping_min"]
+        ais_elongation_min: float = ctx["ais_elongation_min"]
+        min_upstream_cluster_cells = int(px_calib.get("min_upstream_cluster_cells", 4))
+
+        if cluster.is_reparative_syncytium:
+            return
+
+        if is_upstream_pipeline and (
+            not cluster.is_hyperchromatic_crowded_group
+            or cluster.num_cells < min_upstream_cluster_cells
+        ):
+            return
+
+        has_3d_overlap = bool(
+            cluster.is_3d_overlapping or cluster.nuclear_overlapping_ratio >= overlapping_ratio_min
+        )
+        has_glandular_arch_signal = bool(
+            cluster.loss_of_honeycomb
+            or cluster.has_palisading
+            or cluster.has_feathering
+            or cluster.has_rosettes
+        )
+        has_explicit_glandular_origin = any(
+            term in (cluster.glandular_origin or "").lower()
+            for term in ("endocervic", "endometrial", "extrauterin")
+        )
+        has_positive_glandular_architecture = bool(
+            (has_3d_overlap and has_glandular_arch_signal) or has_explicit_glandular_origin
+        )
+        has_marked_atypia = bool(cluster.has_marked_nuclear_atypia or cluster.has_macronucleoli)
+
+        cluster_uncertainty_val = getattr(cluster, "classifier_uncertainty", None)
+        is_cluster_uncertain = (
+            cluster_uncertainty_val is True or
+            (isinstance(cluster_uncertainty_val, (int, float)) and not isinstance(cluster_uncertainty_val, bool) and cluster_uncertainty_val > 0.30) or
+            getattr(cluster, "is_abstained", False) is True or
+            getattr(cluster, "is_qualitatively_insufficient", False) is True or
+            getattr(cluster, "is_inconclusive", False) is True
+        )
+        cluster_poorly_preserved = (
+            getattr(cluster, "is_poorly_preserved", False) is True or
+            getattr(cluster, "is_well_preserved", True) is False or
+            getattr(cluster, "has_drying_artifact", False) is True or
+            data.has_drying_artifact is True
+        )
+        cluster_has_artifact_or_uncertainty = is_cluster_uncertain or cluster_poorly_preserved
+        has_unequivocal_diathesis_and_macronucleoli = bool(
+            cluster.has_macronucleoli and (cluster.has_dirty_background_diathesis or data.has_tumor_diathesis)
+        )
+
+        if has_positive_glandular_architecture or has_marked_atypia:
+            # 1. Adenocarcinoma Invasor com especificação formal de origem
+            if cluster.has_macronucleoli and (
+                cluster.has_dirty_background_diathesis or
+                data.has_tumor_diathesis or
+                cluster.has_marked_nuclear_atypia
+            ):
+                if cluster_has_artifact_or_uncertainty and not has_unequivocal_diathesis_and_macronucleoli:
+                    candidate_glandular_findings.append({
+                        "category": GlandularBethesdaCategory.AGC_FAVOR_NEOPLASIA,
+                        "cluster": cluster
+                    })
+                    rules_trace.append(
+                        ActivatedRuleTrace(
+                            rule_id="R2B_GLAND_ARTIFACT_UNCERTAINTY_DOWNGRADE",
+                            stage=2,
+                            rule_name="Retenção Glandular em AGC Favor Neoplasia por Má Preservação / Incerteza",
+                            variable_name="is_poorly_preserved, classifier_uncertainty, has_drying_artifact",
+                            measured_value={
+                                "cluster_id": cluster.cluster_id,
+                                "cluster_poorly_preserved": cluster_poorly_preserved,
+                                "is_cluster_uncertain": is_cluster_uncertain,
+                                "has_unequivocal_diathesis_and_macronucleoli": False,
+                            },
+                            operator="WARN_DOWNGRADE",
+                            threshold_value="Ausência de diátese tumoral combinada com macronucléolos sob artefato/incerteza",
+                            target_level="CLUSTER",
+                            target_id=cluster.cluster_id,
+                            patch_id=cluster.patch_id,
+                            bbox=cluster.bbox,
+                            description=(
+                                "Aglomerado glandular com atipia acentuada, porém associado a má preservação, dessecamento "
+                                "ou incerteza do classificador e sem diátese tumoral inequívoca combinada a macronucléolos. "
+                                "Retido em AGC favorecendo neoplasia por segurança diagnóstica (Bethesda 2014, Seção 7.3 e Seção 8)."
+                            )
+                        )
+                    )
+                else:
+                    origin = (cluster.glandular_origin or "").lower()
+                    if "endocervic" in origin:
+                        adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA_ENDOCERVICAL
+                    elif "endometrial" in origin:
+                        adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA_ENDOMETRIAL
+                    elif "extrauterin" in origin:
+                        adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA_EXTRAUTERINE
+                    elif bool(re.search(r"\bnos\b", origin)) or "sem outra" in origin:
+                        adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA_NOS
+                    else:
+                        adeno_cat = GlandularBethesdaCategory.ADENOCARCINOMA
+
+                    candidate_glandular_findings.append({
+                        "category": adeno_cat,
+                        "cluster": cluster
+                    })
+                    rules_trace.append(
+                        ActivatedRuleTrace(
+                            rule_id="R2B_GLAND_ADENOCARCINOMA",
+                            stage=2,
+                            rule_name=f"Arquitetura e Atipia de {adeno_cat.value}",
+                            variable_name="sobreposição 3D, perda de favo de mel, macronucléolos, diátese, origem",
+                            measured_value={
+                                "cluster_id": cluster.cluster_id,
+                                "has_macronucleoli": cluster.has_macronucleoli,
+                                "has_dirty_background_diathesis": cluster.has_dirty_background_diathesis,
+                                "has_marked_nuclear_atypia": cluster.has_marked_nuclear_atypia,
+                                "glandular_origin": cluster.glandular_origin,
+                                "category_emitted": adeno_cat.value,
+                            },
+                            operator="AND",
+                            threshold_value="Macronucléolos em cluster 3D com perda de favo e atipia marcante",
+                            target_level="CLUSTER",
+                            target_id=cluster.cluster_id,
+                            patch_id=cluster.patch_id,
+                            bbox=cluster.bbox,
+                            description=(
+                                f"Aglomerado glandular com sobreposição 3D densa, macronucléolos proeminentes, "
+                                f"perda de favo e atipia nuclear acentuada, enquadrado como {adeno_cat.value} "
+                                "(Bethesda Seção 7.5 / Apêndice A.4)."
+                            )
+                        )
+                    )
+            # 2. Adenocarcinoma In Situ (AIS)
+            elif (
+                has_positive_glandular_architecture
+                or (
+                    (cluster.has_mitoses or cluster.has_apoptotic_bodies)
+                    and has_3d_overlap
+                    and (cluster.loss_of_honeycomb or cluster.has_rosettes or cluster.has_feathering)
+                )
+            ) and (
+                cluster.has_mitoses
+                or cluster.has_apoptotic_bodies
+                or cluster.nuclear_elongation_ratio >= ais_elongation_min
+            ):
+                if cluster_has_artifact_or_uncertainty and not has_unequivocal_diathesis_and_macronucleoli:
+                    candidate_glandular_findings.append({
+                        "category": GlandularBethesdaCategory.AGC_FAVOR_NEOPLASIA,
+                        "cluster": cluster
+                    })
+                    rules_trace.append(
+                        ActivatedRuleTrace(
+                            rule_id="R2B_GLAND_AIS_ARTIFACT_UNCERTAINTY_DOWNGRADE",
+                            stage=2,
+                            rule_name="Retenção de Candidato a AIS em AGC Favor Neoplasia por Artefato / Incerteza",
+                            variable_name="is_poorly_preserved, classifier_uncertainty, has_drying_artifact",
+                            measured_value={
+                                "cluster_id": cluster.cluster_id,
+                                "cluster_poorly_preserved": cluster_poorly_preserved,
+                                "is_cluster_uncertain": is_cluster_uncertain,
+                                "has_mitoses": cluster.has_mitoses,
+                                "nuclear_elongation_ratio": cluster.nuclear_elongation_ratio,
+                            },
+                            operator="WARN_DOWNGRADE",
+                            threshold_value="Critérios de AIS sob má preservação ou incerteza do classificador -> AGC favor neoplasia",
+                            target_level="CLUSTER",
+                            target_id=cluster.cluster_id,
+                            patch_id=cluster.patch_id,
+                            bbox=cluster.bbox,
+                            description=(
+                                f"Aglomerado com arquitetura sugestiva de AIS, porém sob má preservação/dessecamento "
+                                f"({cluster_poorly_preserved}) ou incerteza do classificador ({is_cluster_uncertain}). "
+                                "Retido em AGC favorecendo neoplasia (Bethesda 2014, Seção 7.3 e Seção 8)."
+                            )
+                        )
+                    )
+                else:
+                    candidate_glandular_findings.append({
+                        "category": GlandularBethesdaCategory.AIS,
+                        "cluster": cluster
+                    })
+                    rules_trace.append(
+                        ActivatedRuleTrace(
+                            rule_id="R2B_GLAND_AIS",
+                            stage=2,
+                            rule_name="Arquitetura de Adenocarcinoma in situ (AIS)",
+                            variable_name="sobreposição 3D, favo de mel, feathering/rosetas/paliçada, mitoses, alongamento",
+                            measured_value={
+                                "cluster_id": cluster.cluster_id,
+                                "is_3d_overlapping": cluster.is_3d_overlapping,
+                                "loss_of_honeycomb": cluster.loss_of_honeycomb,
+                                "has_palisading": cluster.has_palisading,
+                                "has_mitoses": cluster.has_mitoses,
+                                "nuclear_elongation_ratio": cluster.nuclear_elongation_ratio,
+                            },
+                            operator="AND",
+                            threshold_value={"elongation_min": ais_elongation_min, "mitoses": True},
+                            target_level="CLUSTER",
+                            target_id=cluster.cluster_id,
+                            patch_id=cluster.patch_id,
+                            bbox=cluster.bbox,
+                            description=(
+                                f"Cluster com arquitetura de AIS: perda de favo de mel, pseudoestratificação com "
+                                f"alongamento nuclear ({cluster.nuclear_elongation_ratio} >= {ais_elongation_min}), "
+                                "rosetas/feathering e figuras de mitose (Bethesda Seção 7.4)."
+                            )
+                        )
+                    )
+            # 3. AGC Favorecendo Neoplasia
+            elif cluster.has_marked_nuclear_atypia or (
+                cluster.nuclear_overlapping_ratio >= favor_neoplasia_overlapping_min and
+                cluster.loss_of_honeycomb and
+                (cluster.has_rosettes or cluster.has_feathering or cluster.has_palisading)
+            ):
+                candidate_glandular_findings.append({
+                    "category": GlandularBethesdaCategory.AGC_FAVOR_NEOPLASIA,
+                    "cluster": cluster
+                })
+                rules_trace.append(
+                    ActivatedRuleTrace(
+                        rule_id="R2B_GLAND_AGC_FAVOR_NEOPLASIA",
+                        stage=2,
+                        rule_name="Arquitetura de AGC Favorecendo Neoplasia",
+                        variable_name="sobreposição acentuada, rosetas/feathering/paliçada, atipia nuclear marcante",
+                        measured_value={
+                            "cluster_id": cluster.cluster_id,
+                            "nuclear_overlapping_ratio": cluster.nuclear_overlapping_ratio,
+                            "has_marked_nuclear_atypia": cluster.has_marked_nuclear_atypia,
+                            "has_palisading": cluster.has_palisading,
+                        },
+                        operator="AND",
+                        threshold_value={"overlapping_min": favor_neoplasia_overlapping_min},
+                        target_level="CLUSTER",
+                        target_id=cluster.cluster_id,
+                        patch_id=cluster.patch_id,
+                        bbox=cluster.bbox,
+                        description=(
+                            "Cluster com arquitetura glandular marcadamente atípica favorecendo processo "
+                            "neoplásico (Bethesda 2014, Seção 7.3: AGC favor neoplasia)."
+                        )
+                    )
+                )
+            # 4. AGC com Origem Especificada ou NOS
+            else:
+                origin = (cluster.glandular_origin or "").lower()
+                if "endocervical" in origin:
+                    target_cat = GlandularBethesdaCategory.AGC_ENDOCERVICAL
+                    rule_code = "R2B_GLAND_AGC_ENDOCERVICAL"
+                    rule_label = "AGC de Origem Endocervical"
+                elif "endometrial" in origin:
+                    target_cat = GlandularBethesdaCategory.AGC_ENDOMETRIAL
+                    rule_code = "R2B_GLAND_AGC_ENDOMETRIAL"
+                    rule_label = "AGC de Origem Endometrial"
+                else:
+                    target_cat = GlandularBethesdaCategory.AGC_NOS
+                    rule_code = "R2B_GLAND_AGC_NOS"
+                    rule_label = "AGC sem outra especificação (NOS)"
+
+                candidate_glandular_findings.append({
+                    "category": target_cat,
+                    "cluster": cluster
+                })
+                rules_trace.append(
+                    ActivatedRuleTrace(
+                        rule_id=rule_code,
+                        stage=2,
+                        rule_name=rule_label,
+                        variable_name="sobreposição 3D (P6), perda de favo de mel (P8) e origem glandular",
+                        measured_value={
+                            "cluster_id": cluster.cluster_id,
+                            "has_feathering": cluster.has_feathering,
+                            "has_rosettes": cluster.has_rosettes,
+                            "has_palisading": cluster.has_palisading,
+                            "glandular_origin": cluster.glandular_origin,
+                        },
+                        operator="AND",
+                        threshold_value="Critérios arquiteturais glandulares",
+                        target_level="CLUSTER",
+                        target_id=cluster.cluster_id,
+                        patch_id=cluster.patch_id,
+                        bbox=cluster.bbox,
+                        description=(
+                            f"Aglomerado celular com sobreposição tridimensional (P6), perda do favo de mel "
+                            f"e arranjos atípicos, enquadrado como {target_cat.value} (Bethesda Seção 7.2)."
+                        )
+                    )
+                )
+
     # ==========================================================================
     # ESTÁGIO 3: INCERTEZA, REGRA R5 REFINADA E DIAGNÓSTICO DIFERENCIAL
     # ==========================================================================
@@ -2330,7 +2434,8 @@ class BethesdaDeterministicRuleEngine:
         self,
         data: SlideInputData,
         candidate_squamous_findings: List[Dict[str, Any]],
-        rules_trace: List[ActivatedRuleTrace]
+        rules_trace: List[ActivatedRuleTrace],
+        is_upstream_pipeline: Optional[bool] = None,
     ) -> Tuple[List[SquamousBethesdaCategory], List[str]]:
         """
         Executa a Regra R5 refinada do Bethesda (Seção 2 da Auditoria) e a blindagem ativa contra imitadores:
@@ -2339,6 +2444,10 @@ class BethesdaDeterministicRuleEngine:
           - Situação 3: Rebaixamento mandatório para ASC-H por insuficiência quantitativa (< 10) ou qualitativa.
           - Alertas determinísticos para imitadores morfológicos: atrofia, metaplasia imatura, reparo exuberante, HPV e inflamação.
         """
+        if is_upstream_pipeline is None:
+            spec_name = data.specimen_type.value.lower() if data.specimen_type else "conventional"
+            active_th = self._get_specimen_profile(spec_name)
+            is_upstream_pipeline = self._resolve_scale_and_profile(data, active_th)["is_upstream_pipeline"]
         confirmed_findings: List[SquamousBethesdaCategory] = []
         differential_warnings: List[str] = []
 
@@ -2599,10 +2708,15 @@ class BethesdaDeterministicRuleEngine:
                 )
             )
 
-        # Alerta de Artefato de Dessecamento / Má Preservação (Item 5 da Auditoria)
+        # Alerta de Artefato de Dessecamento / Má Preservação (Item 5 da Auditoria / [D2])
+        # No caminho upstream, `cell.is_poorly_preserved` sinaliza sobreposição/borda do extrator;
+        # portanto só dispara o alerta por `is_poorly_preserved` celular no caminho padrão Bethesda.
         has_drying_artifact_slide = (
             data.has_drying_artifact or
-            any(c.has_drying_artifact or c.is_poorly_preserved for c in data.cells)
+            any(
+                c.has_drying_artifact or (c.is_poorly_preserved and not is_upstream_pipeline)
+                for c in data.cells
+            )
         )
         if has_drying_artifact_slide:
             drying_msg = (

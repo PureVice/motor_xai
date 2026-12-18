@@ -2,124 +2,32 @@
 AUDITORIA DE EXPERIMENTOS, VALIDADE E ESTATÍSTICAS (CRIC GT, CRIC PRED, APCDATA)
 ================================================================================
 Escopo auditado:
-  - engine_pipeline/experiments/benchmarks/ (exp1, exp2, exp3, run_all_benchmarks.py)
-  - engine_pipeline/tests/cric_csv_evaluation/ (cric_cv_evaluation_report.md, cric_csv_evaluation_report.md)
+  - engine_pipeline/experiments/benchmarks/ (common, exp1, exp2, exp3, run_all_benchmarks.py)
+  - engine_pipeline/tests/cric_csv_evaluation/
   - engine_pipeline/tests/validation/ (evaluate_groundtruth.py — 35 mocks)
-  - engine_pipeline/docs/latex/main.tex e relatorios/
-
-Objetivo: Avaliar a qualidade, validade metodológica e rigor estatístico dos
-experimentos QUE JÁ TEMOS e listar correções concretas nos protocolos existentes
-(sem adicionar novas features ao motor).
+  - engine_pipeline/docs/latex/main.tex e relatorios/2026-12-16_benchmarks-apcdata-e-cric-pred/
 
 --------------------------------------------------------------------------------
-1. DIAGNÓSTICO GERAL DA QUALIDADE DOS EXPERIMENTOS ATUAIS
+1. DIAGNÓSTICO CONSOLIDADO (2026-12-18)
 --------------------------------------------------------------------------------
-Pontos fortes já consolidados:
-  - Separação clara entre validação principal sem vazamento (5-Fold OOF agrupado
-    por `slide_id`/`case_id`) e histórico *in-sample* (`72,75%` no CRIC).
-  - Desenho fatorial 2x2 (`A1/A2/B1/B2`) no APCDATA e CRIC Predito isolando o
-    efeito da calibração WSI (`A1->A2`) e o efeito dos FPs de segmentação (`A2->B2`).
-  - Nested 5-Fold OOF com 3 treino / 1 dev interno (Early Stopping) / 1 teste
-    trancado e âncoras não-supervisionadas estimadas apenas no treino.
+Todos os protocolos experimentais, testes estatísticos e alinhamentos documentais
+foram verificados, corrigidos e executados no `.venv`:
+  - Protocolo 5-Fold OOF pareado por `image_id` na transferência
+    `CRIC GT -> CRIC Pred A2` (zero sobreposição de imagens);
+  - Avaliação de lâmina contra ambos os alvos (`y_slide_meta` alinhado ao Exp 1
+    e `y_slide_tensor_max`);
+  - Intervalos de confiança de 95% via Cluster Bootstrap (B=2.000), média ± DP
+    entre os 5 folds e testes pareados exatos de McNemar + Bootstrap Delta;
+  - Suporte por classe explícito, `macro_f1_without_cec` (5 classes) e ressalva
+    explícita de escopo amostral (linhagem exclusivamente escamosa nos 3
+    datasets reais; `n=0` casos glandulares reais; `n=5` células CEC no APCDATA);
+  - Estudo de ablação controlado de 6 variantes nos 3 datasets (`CRIC GT`,
+    `APCDATA A2` e `CRIC Pred A2`) e transferência com/sem `obscuration_cec`;
+  - Consolidação em `engine_pipeline/docs/latex/main.tex` com validação sintática,
+    de referências e de citações em `referencias.bib` (100% válidas; compilação
+    PDF local pendente apenas de instalação de TeX Live / `pdflatex` no host).
 
-Problemas metodológicos e estatísticos encontrados nos experimentos existentes:
-
---------------------------------------------------------------------------------
-2. ERROS DE MÉTODO E MELHORIAS NECESSÁRIAS NOS EXPERIMENTOS ATUAIS
---------------------------------------------------------------------------------
-
-[E1] SOBREPOSIÇÃO DE `image_id` NA TRANSFERÊNCIA `CRIC GT -> CRIC Pred` (EXP 3)
-  • Onde: `engine_pipeline/experiments/benchmarks/exp3_differentiable_and_ml_oof.py`
-    (`run_cross_dataset_transfer`, L440-L467).
-  • Problema de validade:
-    `model_cric_gt` é treinado usando TODAS as 400 imagens do CRIC GT (`train` +
-    `test` no treino e `dev` no Early Stopping) e depois avaliado sobre todas as
-    397 imagens de `cric_pred_benchmark`. Embora as máscaras sejam diferentes
-    (GT vs. `CellposeSAM Cx22`), as 400 imagens de fundo são as MESMAS
-    (**image/patient overlap** entre treino e teste).
-    *(Obs.: `cric_gt_to_apcdata_A2` e `apcdata_A2_to_cric_pred_A2` NÃO têm esse
-    problema, pois CRIC e APCDATA são bases distintas.)*
-  • Correção no experimento:
-    Rodar `cric_gt_to_cric_pred_A2` em protocolo **5-Fold OOF pareado por `image_id`**:
-    em cada fold k, treinar no `CRIC GT` apenas com imagens fora do fold k e testar
-    no `CRIC Pred` somente sobre as imagens do fold k.
-
-[E2] DESALINHAMENTO DO RÓTULO DE LÂMINA ENTRE EXP 1 (`gt_6c`) E EXP 3 (`y_slide_tensor_max`)
-  • Onde: `engine_pipeline/experiments/benchmarks/exp3_differentiable_and_ml_oof.py`
-    (L128-130) vs. `exp1_deterministic_factorial.py` (L88).
-  • Problema de comparabilidade:
-    No Exp 1, o ground truth de imagem (`gt_6c`) considera TODAS as células TP,
-    inclusive as células TP sem núcleo (`512` no APCDATA, `1.050` no CRIC Pred).
-    No Exp 3, `y_slide_tensor_max = max(y_cells)` considera apenas células TP
-    COM núcleo presentes no tensor. Assim, `Slide Acc 3G` do Exp 1 e do Exp 3
-    estão sendo comparados na mesma tabela/figura (`fig2` e `relatorio.md`),
-    mas medem coortes diferentes!
-  • Correção no experimento:
-    No Exp 3, avaliar as predições de lâmina contra AMBOS os alvos:
-      (a) `y_slide_meta` (`gt_6c` completo, comparação direta com Exp 1) e
-      (b) `y_slide_tensor_max` (ou coorte `gt_driver_has_nucleus == True`),
-    explicitando a diferença nas tabelas.
-
-[E3] AUSÊNCIA DE TESTES DE SIGNIFICÂNCIA ESTATÍSTICA E IC 95% NAS COMPARAÇÕES OOF
-  • Onde: `exp3_differentiable_and_ml_oof.py`, `cric_cv_evaluation_report.md`, `main.tex`.
-  • Problema estatístico:
-    Diferenças próximas entre modelos (ex.: Diferenciável `QWK 0,7616` vs. MLP
-    `QWK 0,7308` no APCDATA, ou `70,81%` vs. `70,56%` no CRIC GT) são apresentadas
-    apenas como estimativas pontuais *pooled*, sem intervalos de confiança nem
-    testes pareados.
-  • Melhoria com os dados/código já existentes:
-    - Calcular **Intervalo de Confiança 95% via Bootstrap por cluster (`case_id`/`slide_id`)**
-      (o `manifest.json` de APCDATA e CRIC_pred já prevê `B=2000` por cluster!)
-      sobre as predições OOF de cada modelo em `exp3`;
-    - Calcular **teste pareado de McNemar** (já existe estrutura similar em
-      `mcnemar_paired_tests.csv`) comparando Motor Diferenciável vs. Determinístico
-      e vs. baselines tabulares nos mesmos folds OOF;
-    - Reportar também **média ± desvio-padrão entre os 5 folds** (não só o agregado).
-
-[E4] VARIÂNCIA DE CLASSES RARAS (`CEC n=5` CÉLULAS NO APCDATA; `n=0` GLANDULAR REAL)
-  • Onde: `apcdata_benchmark`, `cric_pred_benchmark`, `main.tex`.
-  • Problema estatístico:
-    No `apcdata_benchmark`, existem apenas **5 células `CEC/SCC`** e **2 casos `SCC`**.
-    Em 5-Fold CV, vários folds têm `0` ou `1` célula `CEC`, fazendo o `Macro-F1` de
-    6 classes oscilar fortemente por 1 único acerto/erro. Além disso, não há nenhum
-    caso glandular real (`AGC/AIS/Adenocarcinoma`) nos 3 datasets reais.
-  • Melhoria na apresentação estatística:
-    - Reportar obrigatoriamente o **suporte `n` por classe** ao lado de cada F1,
-      junto com **Macro-F1 de 5 classes (ou `3G` clínico: NILM / Baixo / Alto Grau)**
-      para não mascarar a estabilidade estatística;
-    - Explicitar no artigo que a validação empírica cobre **exclusivamente a
-      linhagem escamosa**, mantendo a verificação glandular restrita ao conjunto
-      sintético de conformidade (`35` lâminas).
-
-[E5] ABLAÇÃO INTERNA DOS COMPONENTES DO MOTOR DIFERENCIÁVEL NOS EXPERIMENTOS ATUAIS
-  • Onde: `exp3_differentiable_and_ml_oof.py` e `train_differentiable_rules_demo.py`.
-  • Problema de validade experimental:
-    O modelo diferenciável é avaliado sempre com um pacote único de escolhas
-    (`standard_bethesda` + `train_rule_weights=True` + `ordinal_loss_weight=0.35`
-    + `obscuration_cec` ativo + treino conjunto `cell+slide`). Sem rodar variações
-    controladas desse mesmo código nos mesmos folds, não é possível comprovar:
-    1. Quanto da performance vem da inicialização simbólica vs. otimização livre;
-    2. Se a matriz `6x6` (`train_rule_weights=True`) está ajudando ou distorcendo
-       a interpretabilidade frente a `train_rule_weights=False`;
-    3. Se a loss ordinal (`0.35`) realmente melhora QWK sem sacrificar acurácia;
-    4. Quanto `obscuration_cec` contribui ou prejudica na transferência entre domínios.
-  • Melhoria (usando apenas flags já existentes em `BethesdaDifferentiableRuleEngine`
-    e `DifferentiableTrainingConfig`):
-    Executar uma tabela de ablação nos 3 datasets alternando apenas os argumentos
-    já suportados (`train_rule_weights=False/True`, `ordinal_loss_weight=0.0/0.35`,
-    treino `cell-only` vs. `joint`).
-
-[E6] REPRODUTIBILIDADE DO PROTOCOLO COMPARATIVO NO `.venv` E ALINHAMENTO DO `main.tex`
-  • Onde: `engine_pipeline/docs/latex/main.tex` e `engine_pipeline/experiments/`.
-  • Problema:
-    - `main.tex` ainda não incorpora os resultados mais recentes (`5-Fold OOF`
-      lado a lado com `CRIC Pred` e `APCDATA`), nem as tabelas com IC 95% e
-      ressalvas de amostragem.
-    - Os scripts legados `eval_tabular_vs_rules_engine.py` e `eval_3_vs_6_classes.py`
-      dependem de `scikit-learn`/`xgboost` que não estão no `.venv` atual, enquanto
-      `exp3_differentiable_and_ml_oof.py` roda 100% no `.venv` (`torch` + `numpy`).
-  • Melhoria:
-    Consolidar o relatório científico em `main.tex` com base nos experimentos já
-    reprodutíveis no `.venv` (e rodar `pdflatex` + `bibtex` para validar compilação
-    limpa sem erros ou referências indefinidas).
+*(Todos os itens [E1], [E2], [E3], [E4], [E5] e [E6] originalmente apontados
+nesta auditoria foram verificados, corrigidos, re-executados no `.venv` e
+removidos em 2026-12-18.)*
 ================================================================================

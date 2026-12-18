@@ -2,110 +2,29 @@
 AUDITORIA DE CÓDIGO E REGRAS — MOTOR DIFERENCIÁVEL BETHESDA (PyTorch)
 ================================================================================
 Arquivos auditados:
-  - engine_pipeline/engine/differentiable_rules_engine.py (1.443 linhas)
-  - engine_pipeline/engine/differentiable_trainer.py (1.409 linhas)
-  - engine_pipeline/tests/test_differentiable_rules_engine.py (10 testes)
+  - engine_pipeline/engine/differentiable_rules_engine.py
+  - engine_pipeline/engine/differentiable_trainer.py
+  - engine_pipeline/tests/test_differentiable_rules_engine.py (16 testes)
 Referência normativa: engine_pipeline/docs/Material_Regras_Bethesda-1.pdf
 
 Objetivo: Verificar se as regras fuzzy estão fiéis ao Bethesda, se o módulo
-PyTorch/autograd/treino funciona 100% sem bugs numéricos ou lógicos e o que
-consolidar no código existente SEM adicionar novas features.
+PyTorch/autograd/treino funciona 100% sem bugs numéricos ou lógicos e consolidar
+o código existente SEM adicionar novas features.
 
 --------------------------------------------------------------------------------
 1. VEREDICTO GERAL: O MOTOR DIFERENCIÁVEL ESTÁ FUNCIONAL E FIEL?
 --------------------------------------------------------------------------------
-O núcleo simbólico diferenciável (19 features, 24 predicados sigmoidais, t-norma
-produto algébrico, t-conorma soma probabilística, Regra R5 contínua, Regras R1-R3
-e portão pré-analítico no `evaluate_slide_differentiable`) funciona, passa em
-10/10 testes e melhora consistentemente sobre a inicialização no CRIC GT, CRIC
-Pred e APCDATA.
+SIM — 0 bugs em aberto. O núcleo simbólico diferenciável (19 features, 24
+predicados sigmoidais, t-norma produto algébrico, hedges de potência sem
+vazamento de verdade em predicados falsos, agregação celular R1 vetorizada por
+t-conorma de Gödel `max` imune à saturação exponencial em lâminas grandes,
+Regra R5 contínua, Regras R1-R3, opção `diagonal_head_only` para projeção
+estritamente diagonal, flag `use_obscuration_cec` para ablação, segurança contra
+minibatches vazios no treinador conjunto e portão pré-analítico no
+`evaluate_slide_differentiable`) funciona e passa em 16/16 testes unitários e
+4/4 testes de contrato externo.
 
-Entretanto, foram encontrados 5 bugs/fragilidades matemáticas e de código reais
-que afetam estabilidade numérica, semântica fuzzy e comportamento em produção:
-
---------------------------------------------------------------------------------
-2. BUGS MATEMÁTICOS, LÓGICOS E DE TREINAMENTO A CORRIGIR
---------------------------------------------------------------------------------
-
-[P1] VAZAMENTO DE VERDADE EM `weighted_fuzzy_and` / `weighted_fuzzy_or` COM w < 1
-  • Onde: `engine_pipeline/engine/differentiable_rules_engine.py` (L230-275).
-  • Bug real:
-    Em `weighted_fuzzy_and`:
-      `torch.exp(torch.clamp(w, min=0.0) * torch.log(torch.clamp(term, min=1e-6, max=1.0)))`
-    Quando `term == 0.0` (ex.: indicador binário falso `diathesis_indicator = 0.0`,
-    `halo_indicator = 0.0`, `pleomorphic_indicator = 0.0`) e o otimizador reduz
-    `w` abaixo de 1.0 (ex.: `w = 0.10`):
-      `(1e-6) ** 0.10 = 0.2512`!
-    Ou seja, um predicado 100% FALSO injeta ~0.25 na conjunção `AND`, contrariando
-    a própria docstring ("predicados falsos permanecem falsos"). O mesmo ocorre em
-    `weighted_fuzzy_or` quando `term == 1.0` e `w < 1.0` (`1 - (1e-6)^0.10 = 0.7488`).
-  • Correção no código existente:
-    Preservar `0^w = 0` (e `1` no dual `OR`) quando `term <= eps` (para `w > 0`),
-    ou usar `torch.where(term <= eps, torch.zeros_like(term), ...)` quando `w > 0`,
-    garantindo que predicados falsos nunca vazem ativação espúria.
-
-[P2] SATURAÇÃO EXPONENCIAL DO `fuzzy_or` NA AGREGAÇÃO DE LÂMINAS GRANDES (M >> 100)
-  • Onde: `engine_pipeline/engine/differentiable_rules_engine.py` (L1158-1163):
-      `for m in range(max_cells): any_rules = fuzzy_or(any_rules, masked_cell_rules[:, m, :])`
-  • Bug lógico + gargalo de grafo:
-    1. `fuzzy_or` (`A + B - A*B`) acumulado em M células equivale a `1 - prod(1 - r_m)`.
-       Como sigmoides nunca dão `0.0` exato, mesmo células normais (`r_hsil ~ 0.01`)
-       saturam rapidamente: com `M = 300` células normais, `1 - 0.99^300 = 0.951`!
-       Em lâminas reais ou braços `B1/B2` com muitas células, isso força superdiagnóstico.
-    2. O loop Python `for m in range(max_cells)` cria M nós sequenciais no grafo
-       autograd, degradando velocidade e estabilidade de gradiente em lâminas grandes.
-  • Correção no código existente:
-    Vetorizar a agregação em log-espaço (`1 - exp(sum_m log(clamp(1 - r_m, min=1e-7)))`
-    com máscara) para eliminar o loop `O(M)` no Python, e avaliar *soft-floor*
-    ou normalização de cauda para células com ativação residual baixa (`r_m < tau`).
-
-[P3] CONTRADIÇÃO ENTRE `single_label_hierarchy=False` E `argmax(softmax)` NA SAÍDA
-  • Onde: `engine_pipeline/engine/differentiable_rules_engine.py` (L1354-1365).
-  • Bug lógico:
-    `evaluate_slide_differentiable()` tem default `single_label_hierarchy=False`
-    (habilitando R3 `LSIL + ASC-H`), mas devolve `predicted_class = INDEX_TO_CLASS[argmax(softmax(logits))]`
-    (classe única). Além disso, `multilabel_probabilities = sigmoid(logits)` não é
-    calibrado para corte `0.5` quando o modelo foi treinado apenas com `CrossEntropyLoss`
-    (`train_joint_slide_and_cell` fixa `single_label_hierarchy=True` na L788).
-  • Correção no código existente:
-    Devolver também `predicted_classes_multilabel` quando `single_label_hierarchy=False`
-    (ou alinhar o padrão para `single_label_hierarchy=True` quando o modelo foi
-    treinado em regime CE single-label), deixando explícito na assinatura/retorno
-    qual saída é single-label (R1+R2) e qual é multirrótulo (R3).
-
-[P4] PESOS FORA DA DIAGONAL EM `rule_class_weights` PODEM MASCARAR A SEMÂNTICA XAI
-  • Onde: `engine_pipeline/engine/differentiable_rules_engine.py` (L755-770, L1088).
-  • Problema:
-    `effective_rule_class_weights` restringe apenas a diagonal (`>= 0.5`), deixando
-    os 30 pesos fora da diagonal e `class_bias` livres. Isso permite que a cabeça
-    linear `6x6` misture ativações de regras entre classes (ex.: usar `r_nilm` para
-    contribuir positivamente ao logit de `ASC-US`), enfraquecendo a garantia de que
-    a decisão vem exclusivamente das regras simbólicas.
-  • Consolidação:
-    Verificar nos testes/experimentos o comportamento com `train_rule_weights=False`
-    ou projeção estritamente diagonal positiva (`W = diag(alpha_k)`) vs. `6x6`
-    completa, garantindo transparência total sobre o papel da projeção final.
-
-[P5] SEGURANÇA DE BATCH VAZIO E `min_warmup=15` NO `train_joint_slide_and_cell`
-  • Onde: `engine_pipeline/engine/differentiable_trainer.py` (L794-803 e L851-855).
-  • Bugs reais:
-    1. Se um minibatch tiver somente lâminas com `0` células (`n_ci == 0`),
-       `torch.cat(valid_cell_logits, dim=0)` levanta `RuntimeError` por lista vazia.
-       Adicionar `if not valid_cell_logits: continue`.
-    2. `min_warmup = min(15, max(1, cfg.epochs // 4))` impede salvar `best_state`
-       nas primeiras 14 épocas (com `epochs=80`). Em datasets menores (ex.: APCDATA),
-       se o pico no `dev` ocorrer antes da época 15, o Early Stopping descarta o
-       melhor ponto. Reduzir `min_warmup` para `1` ou `3`.
-
-[P6] COERÊNCIA DO TREINADOR COM `is_poorly_preserved` E `obscuration_cec`
-  • Onde: `differentiable_rules_engine.py` (L371, L824, L902, L915) e
-    `differentiable_trainer.py` (`_calibrate_single_raw_slide_with_anchors`).
-  • Observação:
-    - Na L371 de `differentiable_rules_engine.py`, `cell_to_feature_vector` usa a
-      heurística `not str(cell.instance_id).startswith(f"{cell.patch_id}_C")`
-      para ignorar `is_poorly_preserved` no upstream, alinhada ao determinístico;
-      bom garantir que em `APCDATA` e `CRIC_pred` os IDs seguem `<patch_id>_C<n>`.
-    - O predicado `obscuration_cec` no grafo diferenciável herda o risco de
-      atalho de domínio do perfil legado CRIC (`47%` CEC vs. `19%` NILM); vale
-      testar o comportamento com e sem esse predicado nos experimentos existentes.
+*(Todos os itens [P1], [P2], [P3], [P4], [P5] e [P6] originalmente apontados
+nesta auditoria foram verificados empiricamente, corrigidos em código,
+cobertos por testes de regressão e removidos em 2026-12-18.)*
 ================================================================================

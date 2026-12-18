@@ -2,7 +2,7 @@
 AUDITORIA DE CÓDIGO E REGRAS — MOTOR DETERMINÍSTICO BETHESDA (v2.2.0)
 ================================================================================
 Arquivos auditados:
-  - engine_pipeline/engine/rules_engine.py (3.532 linhas)
+  - engine_pipeline/engine/rules_engine.py
   - engine_pipeline/schemas/models.py
   - engine_pipeline/config/thresholds.yaml
   - engine_pipeline/mappings/inca_mapping.py
@@ -23,10 +23,12 @@ Material_Regras_Bethesda-1.pdf (Apêndice A, Tabelas A.1 a A.4):
   - Estágio 1 (Calibração Intra-Lâmina): ancora em células intermediárias normais
     da própria lâmina e preserva `external_wsi` sem shrinkage ao CRIC (`w_full=0.0`).
   - Estágio 2 (2A Escamoso + 2B Glandular): separa eixo epidérmico (ASC-US/LSIL)
-    do eixo basal (N/C >= 0.50 -> ASC-H/HSIL/CEC) e exige arquitetura glandular
+    do eixo basal (N/C >= 0.50 -> ASC-H/HSIL/CEC), unifica `a_ref` intra-lâmina
+    sob `strict_internal_intermediate_reference`, e exige arquitetura glandular
     positiva em 2B (eliminando FPs de HCG escamoso).
   - Estágio 3 (Regra R5 + Diferencial): >= 10 células ou inequívoca -> HSIL;
-    1 a 9 células ou incerteza/atrofia/metaplasia atípica -> ASC-H.
+    1 a 9 células ou incerteza/atrofia/metaplasia atípica -> ASC-H; tratamento
+    coerente de `is_poorly_preserved` entre caminho upstream e padrão.
   - Estágio 4 (Regras R1-R4): máximo (não maioria), exclusão intra-linhagem (R2),
     exceção LSIL + ASC-H (R3), independência escamosa/glandular/outras (R4).
   - Estágio 5 (Camadas A e D): revogação de insatisfatoriedade quando há atipia
@@ -35,78 +37,26 @@ Material_Regras_Bethesda-1.pdf (Apêndice A, Tabelas A.1 a A.4):
   - Estágio 6 + Camada E: 6 blocos canônicos + mapeamento INCA + Camada E
     estritamente desacoplada (verificada via AST).
 
-Status atual dos testes: 50/50 (test_rules_engine.py) + 11/11 (Camada E) +
+Status atual dos testes: 52/52 (test_rules_engine.py) + 11/11 (Camada E) +
 35/35 (evaluate_groundtruth.py, 45/45 rule_ids) + 4/4 (contrato externo).
+*(Nota: os itens [D1], [D2], [D4] e [D5] desta auditoria foram verificados,
+corrigidos e removidos em 2026-12-18.)*
 
 --------------------------------------------------------------------------------
-2. BUGS, ASSIMETRIAS E PONTOS DE CONSOLIDAÇÃO ENCONTRADOS NO CÓDIGO
+2. LIMITAÇÃO CONHECIDA DE DOMÍNIO (ETAPA 2 / P2.4 — NÃO É BUG DE CÓDIGO)
 --------------------------------------------------------------------------------
-
-[D1] Assimetria de âncora entre `ratio_area` e `rel_ac` no caminho upstream legado
-  • Onde: `engine_pipeline/engine/rules_engine.py` (L1076 e L1204-1205).
-  • Problema:
-    Quando `is_upstream_pipeline=True` e `is_ext_calib=False` (ex.: `A1`, `B1` ou
-    CRIC GT sem `external_wsi`), o Estágio 1 calcula `a_ref` intra-lâmina, mas o
-    Estágio 2A faz:
-      `px_anchor_resolved = a_ref if is_ext_calib else scale_ctx["default_px_anchor"]`
-    Assim, na MESMA célula, `ratio_area = An / a_ref` usa a mediana da lâmina,
-    enquanto `rel_ac = Ac / 750 px²` usa a constante fixa de coorte.
-  • Consolidação:
-    Verificar em teste controlado no CRIC GT se usar `a_ref` também quando
-    `calibration_method == "strict_internal_intermediate_reference"` mantém ou
-    melhora a métrica OOF. Se mantiver, unificar para usar `a_ref` (coerente com
-    a Seção 6.1 do Bethesda); se houver regressão de calibração legada, manter
-    como comportamento legado documentado explicitamente no código/YAML.
-
-[D2] Tratamento assimétrico de `is_poorly_preserved` entre caminho upstream e padrão
-  • Onde: `engine_pipeline/engine/rules_engine.py` (L1150 vs. L1582).
-  • Problema:
-    No caminho padrão (L1582):
-      `cell_has_drying = cell.has_drying_artifact or cell.is_poorly_preserved or data.has_drying_artifact`
-    No caminho upstream (L1150):
-      `cell_has_drying = bool(cell.has_drying_artifact or data.has_drying_artifact)`
-    (`is_poorly_preserved` é ignorado em `cell_has_drying` no upstream, pois o
-    extrator antigo usava `is_poorly_preserved` para sinalizar sobreposição/borda;
-    já em `is_cell_uncertain`, L1151-1156, também não checa `is_poorly_preserved`).
-  • Consolidação:
-    Documentar explicitamente essa regra no comentário de L1150 e garantir que, se
-    uma célula upstream tiver `is_poorly_preserved=True` por motivo clínico real
-    (não apenas borda), ela não escape silenciosamente de R5 caso não haja outra flag.
 
 [D3] Dependência de `obscuration_percentage` nos subtipos de CEC do perfil upstream
-  • Onde: `engine_pipeline/engine/rules_engine.py` (L1216, L1229, L1240) e
+  • Onde: `engine_pipeline/engine/rules_engine.py` e
     `engine_pipeline/config/thresholds.yaml` (`upstream_pipeline_pixel_calibration.cec`).
   • Problema normativo:
     Pelo `Material_Regras_Bethesda-1.pdf` (Tabela 4 e A.3), obscurecimento pertence
     à Camada A (adequação), não ao critério diagnóstico de CEC. No perfil legado
-    CRIC (`n=21` CEC), `obscuration_percentage` está atuando como proxy empírico
+    CRIC (`n=21` CEC), `obscuration_percentage` atua como proxy empírico
     de fundo sujo (porque `has_tumor_diathesis` dispara em `34/60` NILM no CRIC).
   • Consolidação (sem feature nova):
-    Não remover à força do perfil legado sem substituto (quebraria o CRIC), mas
-    manter o caminho `standard_bethesda` 100% livre desse proxy e registrar essa
-    limitação claramente como restrição de domínio do perfil legado CRIC.
-
-[D4] Monólito de 3.532 linhas e duplicação interna do Estágio 2A
-  • Onde: `engine_pipeline/engine/rules_engine.py` (L1148-1580 vs. L1581-1990).
-  • Problema:
-    `rules_engine.py` concentra todos os 7 estágios em um único arquivo de 3.532
-    linhas, com dois blocos grandes de Stage 2A (`is_upstream_pipeline=True` vs.
-    `False`) duplicando lógica de preparo, incerteza e controle de fluxo. Além
-    disso, na L1957 há expressão redundante `max(nc_ascus_max, nc_high_min)` (já
-    que `nc >= nc_high_min` saiu no `continue` da L1850).
-  • Consolidação (refatoração interna pura, zero mudança de saída):
-    Quebrar `_stage_2_morphometric_evaluation` em helpers privados coesos
-    (`_eval_upstream_squamous_cell`, `_eval_standard_squamous_cell`,
-    `_eval_glandular_cluster`) mantendo intactos todos os 45 `rule_id`s, a
-    assinatura pública e os 50/50 testes unitários.
-
-[D5] Checagem de estabilidade em `thresholds.yaml` (chaves reservadas vs. ativas)
-  • Onde: `engine_pipeline/config/thresholds.yaml`.
-  • Problema:
-    Algumas chaves marcadas `[RESERVADO / NÃO CONSUMIDO PELO MOTOR]` (ex.:
-    `circularity_high_grade_max`, `spindle_min_*`, `hcg_hyperchromasia_ratio_min`)
-    convivem com chaves ativas.
-  • Consolidação:
-    Validar que toda chave ativa lida por `rules_engine.py` está documentada e
-    que não restou nenhuma chave morta sem marcação `[RESERVADO]`.
+    Não remover à força do perfil legado sem substituto (quebraria o CRIC); o
+    caminho `standard_bethesda` já está 100% livre desse proxy e essa limitação
+    está documentada em `thresholds.yaml`, `main.tex` e `BACKLOG_TECNICO_AGENTE.md`
+    (`P2.4`), aguardando detector dedicado de diátese/necrose na Etapa 2.
 ================================================================================

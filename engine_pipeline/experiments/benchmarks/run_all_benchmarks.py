@@ -44,6 +44,7 @@ from experiments.benchmarks.common import CANONICAL_6C, MACRO_3G  # noqa: E402
 from experiments.benchmarks.exp1_deterministic_factorial import run_exp1_for_dataset  # noqa: E402
 from experiments.benchmarks.exp2_3_vs_6_classes import analyze_3_vs_6_from_exp1  # noqa: E402
 from experiments.benchmarks.exp3_differentiable_and_ml_oof import (  # noqa: E402
+    run_ablation_study_oof,
     run_cross_dataset_transfer,
     run_nested_oof_for_dataset,
 )
@@ -293,6 +294,7 @@ def _write_summary_csv(exp1: Dict[str, Any], exp3: Dict[str, Any], csv_path: Pat
                     "cell_n": rv["cell_s3_6c"]["n"],
                     "cell_6c_acc": rv["cell_s3_6c"]["accuracy"],
                     "cell_6c_mf1": rv["cell_s3_6c"]["macro_f1"],
+                    "cell_5c_mf1_no_cec": rv["cell_s3_6c"].get("macro_f1_without_cec"),
                     "cell_6c_qwk": rv["cell_s3_6c"]["qwk"],
                     "cell_3g_acc": rv["cell_s3_3g"]["accuracy"],
                     "cell_3g_qwk": rv["cell_s3_3g"]["qwk"],
@@ -302,10 +304,13 @@ def _write_summary_csv(exp1: Dict[str, Any], exp3: Dict[str, Any], csv_path: Pat
                     "slide_6c_qwk": rv["slide_6c"]["qwk"],
                     "slide_3g_acc": rv["slide_3g"]["accuracy"],
                     "slide_3g_qwk": rv["slide_3g"]["qwk"],
+                    "slide_meta_3g_acc": rv["slide_3g"]["accuracy"],
+                    "slide_meta_3g_qwk": rv["slide_3g"]["qwk"],
                     "glandular_fp": rv["glandular_fp_count"],
                 })
         oof = exp3["nested_oof"][ds_key]
         for mname, mm in oof["models"].items():
+            sm3 = mm.get("slide_meta_3g", mm["slide_3g"])
             rows.append({
                 "dataset": ds_key,
                 "experiment": "Exp3_Nested5FoldOOF",
@@ -315,6 +320,7 @@ def _write_summary_csv(exp1: Dict[str, Any], exp3: Dict[str, Any], csv_path: Pat
                 "cell_n": mm["cell_6c"]["n"],
                 "cell_6c_acc": mm["cell_6c"]["accuracy"],
                 "cell_6c_mf1": mm["cell_6c"]["macro_f1"],
+                "cell_5c_mf1_no_cec": mm["cell_6c"].get("macro_f1_without_cec"),
                 "cell_6c_qwk": mm["cell_6c"]["qwk"],
                 "cell_3g_acc": mm["cell_3g"]["accuracy"],
                 "cell_3g_qwk": mm["cell_3g"]["qwk"],
@@ -324,6 +330,8 @@ def _write_summary_csv(exp1: Dict[str, Any], exp3: Dict[str, Any], csv_path: Pat
                 "slide_6c_qwk": mm["slide_6c"]["qwk"],
                 "slide_3g_acc": mm["slide_3g"]["accuracy"],
                 "slide_3g_qwk": mm["slide_3g"]["qwk"],
+                "slide_meta_3g_acc": sm3["accuracy"],
+                "slide_meta_3g_qwk": sm3["qwk"],
                 "glandular_fp": 0,
             })
 
@@ -333,25 +341,38 @@ def _write_summary_csv(exp1: Dict[str, Any], exp3: Dict[str, Any], csv_path: Pat
         writer.writerows(rows)
 
 
-def _write_markdown_report(exp1: Dict[str, Any], exp2: Dict[str, Any], exp3: Dict[str, Any], md_path: Path) -> None:
+def _write_markdown_report(
+    exp1: Dict[str, Any],
+    exp2: Dict[str, Any],
+    exp3: Dict[str, Any],
+    ablation: Dict[str, Any],
+    md_path: Path,
+) -> None:
     def pct(v: float) -> str:
         return f"{v*100:.2f}%"
+
+    def fmt_ci(ci_pair: Sequence[float], is_pct: bool = False) -> str:
+        if is_pct:
+            return f"[{ci_pair[0]*100:.1f}%, {ci_pair[1]*100:.1f}%]"
+        return f"[{ci_pair[0]:.3f}, {ci_pair[1]:.3f}]"
 
     lines: List[str] = [
         "# Relatório Consolidado de Benchmarks Externos: `apcdata_benchmark` e `cric_pred_benchmark`",
         "",
-        "> **Data:** `2026-12-16` | **Versão do Motor:** `v2.2.0` (pós-correções de auditoria) | **Integração:** 100% desacoplada via contrato JSON `SlideInputData`",
-        "> **Protocolo:** Análogo aos experimentos realizados no CRIC GT (`2×2` WSI + Perfis, `3 vs 6` classes, Motor Diferenciável PyTorch vs. Baselines ML Tabulares em **Nested 5-Fold Group OOF sem data leakage**, e Transferência Cross-Dataset).",
+        "> **Data:** `2026-12-18` | **Versão do Motor:** `v2.2.0` (pós-correções de auditoria) | **Integração:** 100% desacoplada via contrato JSON `SlideInputData`",
+        "> **Protocolo:** Fatorial `2×2` WSI + Perfis, `3 vs 6` classes, Motor Diferenciável PyTorch (`slide_aggregation=\"max\"`) vs. Determinístico vs. Baselines ML Tabulares em **Nested 5-Fold Group OOF sem data leakage**, IC 95% via Cluster Bootstrap (`B=2.000`), testes pareados de McNemar, Transferência Cross-Dataset sem sobreposição de imagens e Estudo de Ablação nos 3 datasets.",
+        "",
+        "> **Nota de Escopo Amostral (`[E4]`):** A validação empírica nos 3 datasets reais (`CRIC GT`, `cric_pred_benchmark` e `apcdata_benchmark`) cobre **exclusivamente a linhagem escamosa** (`n = 0` casos glandulares reais `AGC/AIS/Adenocarcinoma`; a verificação glandular permanece restrita ao conjunto sintético de conformidade de `35` lâminas). No `apcdata_benchmark`, existem apenas **`n = 5` células `CEC`** (`2` casos), motivo pelo qual reportamos obrigatoriamente o suporte `n` por classe, **Macro-F1 de 5 classes (sem CEC)** e o esquema clínico **3G** (`NILM / Baixo / Alto Grau`).",
         "",
         "---",
         "",
         "## 1. Visão Geral dos Datasets Avaliados",
         "",
-        "| Dataset | Preparo / Escala | Unidades Avaliáveis | Células TP c/ Núcleo | Calibração Externa | Origem das Máscaras |",
+        "| Dataset | Preparo / Escala | Unidades Avaliáveis | Células TP c/ Núcleo | Suporte Escamoso (`NILM / ASC-US / LSIL / ASC-H / HSIL / CEC`) | Origem das Máscaras |",
         "| :--- | :--- | :---: | :---: | :---: | :--- |",
-        "| **CRIC GT** *(referência histórica)* | `CONVENTIONAL` (`0,228 µm/px`) | `400` imagens | `3.224` | Intra-lâmina / 5-Fold | Máscaras Ground Truth CRIC |",
-        "| **`cric_pred_benchmark`** | `CONVENTIONAL` (`0,228 µm/px`) | `397/400` imagens (`3` vazias) | `1.659` | LOIO (`external_wsi`, `um2`) | **CellposeSAM FineTunado Cx22** (cross-dataset) |",
-        "| **`apcdata_benchmark`** *(novo dataset)* | `LIQUID_BASED` (`mpp = 0`, `px²`) | `398/425` imagens / `87/90` casos | `1.242` | LOCO por `case_id` (`external_wsi`, `px2`) | Máscaras preditas APCDATA |",
+        "| **CRIC GT** *(referência histórica)* | `CONVENTIONAL` (`0,228 µm/px`) | `400` imagens | `3.224` | `873 / 287 / 594 / 532 / 865 / 73` | Máscaras Ground Truth CRIC |",
+        "| **`cric_pred_benchmark`** | `CONVENTIONAL` (`0,228 µm/px`) | `397/400` imagens (`3` vazias) | `1.659` | `647 / 138 / 252 / 245 / 348 / 29` | **CellposeSAM FineTunado Cx22** (cross-dataset) |",
+        "| **`apcdata_benchmark`** *(novo dataset)* | `LIQUID_BASED` (`mpp = 0`, `px²`) | `398/425` imagens / `87/90` casos | `1.242` | `781 / 96 / 237 / 47 / 76 / 5` | Máscaras preditas APCDATA |",
         "",
         "---",
         "",
@@ -367,7 +388,7 @@ def _write_markdown_report(exp1: Dict[str, Any], exp2: Dict[str, Any], exp3: Dic
     ]:
         lines.append(f"### {ds_title}")
         lines.append("")
-        lines.append("| Braço | Perfil de Regras | Cell S3 Acc (6c) | Cell S3 MF1 | Cell S3 QWK | Img Acc (6c) | Img QWK (6c) | Img Acc (3G) | Img QWK (3G) | Gland FPs |")
+        lines.append("| Braço | Perfil de Regras | Cell S3 Acc (6c) | Cell MF1 (6c) | Cell MF1 (5c s/CEC) | Cell QWK (6c) | Img Acc (6c) | Img Acc (3G) | Img QWK (3G) | Gland FPs |")
         lines.append("| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
         runs = exp1[ds_key]["runs"]["by_image"]
         for rk, rv in runs.items():
@@ -375,8 +396,8 @@ def _write_markdown_report(exp1: Dict[str, Any], exp2: Dict[str, Any], exp3: Dic
             s6 = rv["slide_6c"]
             s3 = rv["slide_3g"]
             lines.append(
-                f"| `{rv['arm']}` | `{rv['rule_profile']}` | `{pct(c['accuracy'])}` | `{pct(c['macro_f1'])}` | `{c['qwk']:.4f}` | "
-                f"`{pct(s6['accuracy'])}` | `{s6['qwk']:.4f}` | `{pct(s3['accuracy'])}` | `{s3['qwk']:.4f}` | `{rv['glandular_fp_count']}` |"
+                f"| `{rv['arm']}` | `{rv['rule_profile']}` | `{pct(c['accuracy'])}` | `{pct(c['macro_f1'])}` | `{pct(c.get('macro_f1_without_cec', c['macro_f1']))}` | `{c['qwk']:.4f}` | "
+                f"`{pct(s6['accuracy'])}` | `{pct(s3['accuracy'])}` | `{s3['qwk']:.4f}` | `{rv['glandular_fp_count']}` |"
             )
         lines.append("")
 
@@ -421,9 +442,9 @@ def _write_markdown_report(exp1: Dict[str, Any], exp2: Dict[str, Any], exp3: Dic
     lines.extend([
         "---",
         "",
-        "## 4. Experimento 3 — Motor Diferenciável PyTorch vs. Baselines ML Tabulares (Nested 5-Fold Group OOF)",
+        "## 4. Experimento 3 — Determinístico vs. Motor Diferenciável PyTorch vs. ML Tabular (Nested 5-Fold Group OOF)",
         "",
-        "Todos os modelos foram avaliados exatamente nos mesmos 5 folds OOF agrupados por `case_id` (APCDATA, zero leakage entre imagens do mesmo caso) e por `image_id` (CRIC_pred), consumindo as mesmas 19 features morfométricas (`A2` calibrado):",
+        "Todos os modelos foram avaliados exatamente nos mesmos 5 folds OOF agrupados por `case_id` (APCDATA) e `image_id` (CRIC_pred), consumindo as mesmas 19 features (`A2` calibrado). Em conformidade com `[E2]`, reportamos **ambos** os alvos de lâmina: `meta` (`gt_6c` completo, alinhado ao Exp 1) e `tensor_max` (coorte com núcleo no tensor). Intervalos de confiança de 95% via Cluster Bootstrap (`B = 2.000`) e média ± DP entre os 5 folds.",
         "",
     ])
 
@@ -432,32 +453,52 @@ def _write_markdown_report(exp1: Dict[str, Any], exp2: Dict[str, Any], exp3: Dic
         ("cric_pred_benchmark", "CRIC Pred Cx22 A2 (`N=1.659` células / `397` imagens, agrupado por `image_id`)"),
     ]:
         oof = exp3["nested_oof"][ds_key]
-        det_up = exp1[ds_key]["runs"]["by_image"]["A2__upstream_calibrated"]
-        det_wsi = exp1[ds_key]["runs"]["by_image"]["A2__upstream_wsi_calibrated"]
         lines.append(f"### 4.{1 if ds_key=='apcdata_benchmark' else 2} {ds_label}")
         lines.append("")
-        lines.append("| Modelo / Motor | Cell Acc (6c) | Cell MF1 (6c) | Cell QWK (6c) | Cell Acc (3G) | Cell QWK (3G) | Slide Acc (3G) | Slide QWK (3G) |")
+        lines.append("| Modelo / Motor | Cell Acc (6c) | Cell MF1 (6c) | Cell MF1 (5c s/CEC) | Cell QWK (6c) [IC 95%] | Fold QWK (Média±DP) | Slide 3G Acc (`meta` / `tensor`) | Slide 3G QWK (`meta` / `tensor`) |")
         lines.append("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
-        lines.append(
-            f"| Determinístico `upstream_calibrated` (fixo) | `{pct(det_up['cell_s3_6c']['accuracy'])}` | `{pct(det_up['cell_s3_6c']['macro_f1'])}` | `{det_up['cell_s3_6c']['qwk']:.4f}` | "
-            f"`{pct(det_up['cell_s3_3g']['accuracy'])}` | `{det_up['cell_s3_3g']['qwk']:.4f}` | `{pct(det_up['slide_3g']['accuracy'])}` | `{det_up['slide_3g']['qwk']:.4f}` |"
-        )
-        lines.append(
-            f"| Determinístico `upstream_wsi_calibrated` (fixo) | `{pct(det_wsi['cell_s3_6c']['accuracy'])}` | `{pct(det_wsi['cell_s3_6c']['macro_f1'])}` | `{det_wsi['cell_s3_6c']['qwk']:.4f}` | "
-            f"`{pct(det_wsi['cell_s3_3g']['accuracy'])}` | `{det_wsi['cell_s3_3g']['qwk']:.4f}` | `{pct(det_wsi['slide_3g']['accuracy'])}` | `{det_wsi['slide_3g']['qwk']:.4f}` |"
-        )
         pretty = {
-            "diff_epoch0_standard": "Motor Diferenciável PyTorch (Época 0 — `standard_bethesda`)",
-            "diff_trained_nested_oof": "**Motor Diferenciável PyTorch (Treinado Nested 5-Fold OOF)**",
+            "det_upstream_calibrated": "Determinístico `upstream_calibrated` (pareado)",
+            "diff_epoch0_standard": "Diferenciável PyTorch (Época 0 — `standard_bethesda`)",
+            "diff_trained_nested_oof": "**Diferenciável PyTorch (Treinado Nested 5-Fold OOF)**",
             "ml_linear_softmax_oof": "Baseline ML Linear (`LinearSoftmax` L2, 5-Fold OOF)",
             "ml_tabular_mlp_oof": "Baseline ML Caixa-Preta (`TabularMLP` 64→32, 5-Fold OOF)",
         }
         for mkey, mlabel in pretty.items():
             mm = oof["models"][mkey]
-            c6, c3, s3 = mm["cell_6c"], mm["cell_3g"], mm["slide_3g"]
+            c6 = mm["cell_6c"]
+            s3 = mm["slide_3g"]
+            sm3 = mm["slide_meta_3g"]
+            ci_qwk = mm["ci95_cluster_bootstrap"]["cell_6c"]["qwk"]["ci95"]
+            f_qwk = mm["per_fold_mean_std"]["cell_6c"]["qwk"]
             lines.append(
-                f"| {mlabel} | `{pct(c6['accuracy'])}` | `{pct(c6['macro_f1'])}` | `{c6['qwk']:.4f}` | "
-                f"`{pct(c3['accuracy'])}` | `{c3['qwk']:.4f}` | `{pct(s3['accuracy'])}` | `{s3['qwk']:.4f}` |"
+                f"| {mlabel} | `{pct(c6['accuracy'])}` | `{pct(c6['macro_f1'])}` | `{pct(c6['macro_f1_without_cec'])}` | "
+                f"`{c6['qwk']:.4f}` {fmt_ci(ci_qwk)} | `{f_qwk['mean']:.3f} ± {f_qwk['std']:.3f}` | "
+                f"`{pct(sm3['accuracy'])}` / `{pct(s3['accuracy'])}` | `{sm3['qwk']:.4f}` / `{s3['qwk']:.4f}` |"
+            )
+        lines.append("")
+
+        # Tabela de testes pareados
+        lines.append(f"#### Testes Estatísticos Pareados (`diff_trained_nested_oof` vs. Referências — {ds_key})")
+        lines.append("")
+        lines.append("| Comparação (A = Diferenciável Treinado) | Cell 6c ΔAcc (McNemar p) | Cell 6c ΔQWK [IC 95%] (p_boot) | Cell 6c ΔMF1 (5c) [IC 95%] (p_boot) | Slide `meta` 3G ΔQWK [IC 95%] (p_boot) |")
+        lines.append("| :--- | :---: | :---: | :---: | :---: |")
+        comp_labels = {
+            "diff_trained_vs_det_upstream_calibrated": "vs. Determinístico (`upstream_calibrated`)",
+            "diff_trained_vs_diff_epoch0_standard": "vs. Diferenciável Época 0",
+            "diff_trained_vs_ml_linear_softmax_oof": "vs. `LinearSoftmax` OOF",
+            "diff_trained_vs_ml_tabular_mlp_oof": "vs. `TabularMLP` OOF",
+        }
+        for ckey, clbl in comp_labels.items():
+            pc = oof["paired_comparisons"][ckey]
+            c6_mc = pc["cell_6c"]["mcnemar"]
+            c6_bd = pc["cell_6c"]["bootstrap_delta"]
+            sm_bd = pc["slide_meta_3g"]["bootstrap_delta"]
+            lines.append(
+                f"| {clbl} | `{c6_bd['accuracy']['delta']*100:+.2f} pp` (`p={c6_mc['p_exact']:.4f}`) | "
+                f"`{c6_bd['qwk']['delta']:+.4f}` {fmt_ci(c6_bd['qwk']['ci95'])} (`p={c6_bd['qwk']['p_bootstrap']:.4f}`) | "
+                f"`{c6_bd['macro_f1_without_cec']['delta']*100:+.2f} pp` {fmt_ci(c6_bd['macro_f1_without_cec']['ci95'], True)} (`p={c6_bd['macro_f1_without_cec']['p_bootstrap']:.4f}`) | "
+                f"`{sm_bd['qwk']['delta']:+.4f}` {fmt_ci(sm_bd['qwk']['ci95'])} (`p={sm_bd['qwk']['p_bootstrap']:.4f}`) |"
             )
         lines.append("")
 
@@ -470,24 +511,30 @@ def _write_markdown_report(exp1: Dict[str, Any], exp2: Dict[str, Any], exp3: Dic
     lines.extend([
         "---",
         "",
-        "## 5. Transferência Cross-Dataset (Zero-Shot) e Auditoria XAI de Parâmetros",
+        "## 5. Transferência Cross-Dataset (Zero-Shot, Zero Overlap) e Auditoria XAI de Parâmetros",
         "",
         "### 5.1 Transferência Zero-Shot Entre Domínios (Motor Diferenciável PyTorch)",
         "",
-        "| Origem (Treino) → Alvo (Teste Zero-Shot) | Tipo de Shift | Cell Acc (6c) | Cell MF1 (6c) | Cell QWK (6c) | Cell Acc (3G) | Slide Acc (3G) | Slide QWK (3G) |",
-        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "> **`[E1]` Correção de Vazamento:** `CRIC GT → CRIC Pred A2` agora executa em protocolo **5-Fold OOF pareado por `image_id`** (treino apenas nas imagens fora do fold k; teste exclusivamente no fold k de `CRIC Pred`), garantindo zero sobreposição de imagens.",
+        "",
+        "| Origem (Treino) → Alvo (Teste Zero-Shot) | Protocolo / Shift | Cell Acc (6c) | Cell MF1 (5c s/CEC) | Cell QWK (6c) [IC 95%] | Slide 3G Acc (`meta` / `tensor`) | Slide 3G QWK (`meta` / `tensor`) |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
     ])
     tr_labels = {
-        "cric_gt_to_cric_pred_A2": ("CRIC GT → CRIC Pred A2", "Shift de segmentação (GT → Cx22)"),
-        "cric_gt_to_apcdata_A2": ("CRIC GT → APCDATA A2", "Shift completo (CPS → LBC, outro dataset)"),
-        "apcdata_A2_to_cric_pred_A2": ("APCDATA A2 → CRIC Pred A2", "Shift completo inverso (LBC → CPS)"),
+        "cric_gt_to_cric_pred_A2": ("CRIC GT → CRIC Pred A2", "5-Fold OOF pareado por `image_id` (GT → Cx22)"),
+        "cric_gt_to_apcdata_A2": ("CRIC GT → APCDATA A2", "Cross-dataset CPS → LBC (`use_obscuration_cec=True`)"),
+        "cric_gt_to_apcdata_A2_no_obscuration": ("CRIC GT → APCDATA A2 (sem obsc.)", "Cross-dataset CPS → LBC (`use_obscuration_cec=False`)"),
+        "apcdata_A2_to_cric_pred_A2": ("APCDATA A2 → CRIC Pred A2", "Cross-dataset LBC → CPS"),
     }
     for k, (lbl, shift) in tr_labels.items():
         if k in exp3["cross_dataset_transfer"]:
             d = exp3["cross_dataset_transfer"][k]
+            ci_q = d["ci95_cluster_bootstrap"]["cell_6c"]["qwk"]["ci95"]
             lines.append(
-                f"| **{lbl}** | {shift} | `{pct(d['cell_6c']['accuracy'])}` | `{pct(d['cell_6c']['macro_f1'])}` | `{d['cell_6c']['qwk']:.4f}` | "
-                f"`{pct(d['cell_3g']['accuracy'])}` | `{pct(d['slide_3g']['accuracy'])}` | `{d['slide_3g']['qwk']:.4f}` |"
+                f"| **{lbl}** | {shift} | `{pct(d['cell_6c']['accuracy'])}` | `{pct(d['cell_6c']['macro_f1_without_cec'])}` | "
+                f"`{d['cell_6c']['qwk']:.4f}` {fmt_ci(ci_q)} | "
+                f"`{pct(d['slide_meta_3g']['accuracy'])}` / `{pct(d['slide_3g']['accuracy'])}` | "
+                f"`{d['slide_meta_3g']['qwk']:.4f}` / `{d['slide_3g']['qwk']:.4f}` |"
             )
     lines.append("")
 
@@ -508,15 +555,44 @@ def _write_markdown_report(exp1: Dict[str, Any], exp2: Dict[str, Any], exp3: Dic
     lines.append("![Transferência Cross-Dataset e Auditoria XAI](figuras/fig4_cross_dataset_transfer_e_xai.png)")
     lines.append("")
 
+    # Ablação [E5]
     lines.extend([
         "---",
         "",
-        "## 6. Síntese das Conclusões e Próximos Passos",
+        "## 6. Estudo de Ablação Controlado (`[E5]` — 5-Fold OOF nos 3 Datasets)",
+        "",
+        "Avaliação controlada de 6 variantes sobre exatamente os mesmos 5 folds OOF em `CRIC GT`, `APCDATA A2` e `CRIC Pred A2`:",
+        "",
+        "| Dataset | Variante de Ablação | Cell Acc (6c) | Cell MF1 (6c) | Cell MF1 (5c s/CEC) | Cell QWK (6c) [IC 95%] | Slide 3G Acc | Slide 3G QWK |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ])
+    for ds_key, ds_lbl in [
+        ("cric_gt", "CRIC GT"),
+        ("apcdata_benchmark", "APCDATA A2"),
+        ("cric_pred_benchmark", "CRIC Pred A2"),
+    ]:
+        if ds_key not in ablation.get("datasets", {}):
+            continue
+        for vname in ablation["variants"]:
+            vd = ablation["datasets"][ds_key][vname]
+            c6 = vd["cell_6c"]
+            s3 = vd.get("slide_meta_3g", vd["slide_3g"])
+            ci_q = vd["ci95_cluster_bootstrap"]["cell_6c"]["qwk"]["ci95"]
+            lines.append(
+                f"| {ds_lbl} | `{vname}` | `{pct(c6['accuracy'])}` | `{pct(c6['macro_f1'])}` | `{pct(c6['macro_f1_without_cec'])}` | "
+                f"`{c6['qwk']:.4f}` {fmt_ci(ci_q)} | `{pct(s3['accuracy'])}` | `{s3['qwk']:.4f}` |"
+            )
+    lines.append("")
+
+    lines.extend([
+        "---",
+        "",
+        "## 7. Síntese das Conclusões e Próximos Passos",
         "",
         "1. **Efeito do Shift de Domínio e de Segmentação no Motor Determinístico Fixo:** Limiares fixos calibrados no CRIC GT sofrem queda quando expostos a outro preparo/dataset (APCDATA Meio Líquido `mpp=0`) ou a máscaras automáticas com alta taxa de FPs (`CellposeSAM Cx22`, `FP@50 = 16.876` citoplasmas em `B1/B2`).",
         "2. **Impacto dos FPs de Segmentação (`A2 → B2`) sob Regra R1 (Máximo):** Pela regra normativa do Bethesda (R1 — máximo de gravidade), falsos positivos de segmentação em `B1/B2` elevam o *over-calling* em nível de imagem/caso. Filtragem de confiança/qualidade por instância na segmentação (Etapa 2, `P2.4`) é o maior multiplicador de ganho end-to-end.",
-        "3. **Poder de Adaptação do Motor Diferenciável PyTorch (XAI):** Mantendo os 24 predicados simbólicos interpretáveis, o treinamento Nested 5-Fold OOF sem *data leakage* adapta automaticamente os limiares para o novo domínio (`APCDATA` e `CRIC Pred`), superando o motor determinístico fixo em `Macro-F1` e `QWK` e competindo de perto com os baselines tabulares caixa-preta (`LinearSoftmax` / `TabularMLP`).",
-        "4. **Zero Falsos Positivos Glandulares (`P0.3`) e Segurança Pré-Analítica (`P0`):** A auditoria de FPs glandulares e o bloqueio de lâminas vazias (`cells=[]`, 27 imagens no APCDATA e 3 no CRIC_pred) foram verificados end-to-end.",
+        "3. **Poder de Adaptação do Motor Diferenciável PyTorch (XAI):** Mantendo os 24 predicados simbólicos interpretáveis e agregação `max` imune à saturação (`[P2]`), o treinamento Nested 5-Fold OOF sem *data leakage* adapta automaticamente os limiares para o novo domínio (`APCDATA` e `CRIC Pred`), superando o motor determinístico fixo com significância estatística pareada e competindo de perto com baselines caixa-preta (`LinearSoftmax` / `TabularMLP`).",
+        "4. **Zero Falsos Positivos Glandulares (`P0.3`) e Segurança Pré-Analítica (`P0`):** A auditoria de FPs glandulares e o bloqueio de lâminas vazias (`cells=[]`, 27 imagens no APCDATA e 3 no CRIC_pred) foram verificados end-to-end; casos glandulares reais (`n=0`) permanecem escopo futuro (`P2.4`).",
     ])
 
     md_path.write_text("\n".join(lines), encoding="utf-8")
@@ -537,27 +613,26 @@ def _generate_pdf(exp1: Dict[str, Any], exp3: Dict[str, Any], pdf_path: Path) ->
         ax.text(0.0, 0.985, title, fontsize=14.5, fontweight="bold", color="#1a237e", va="top")
         ax.text(0.0, 0.945, subtitle, fontsize=8.8, color="#555555", va="top")
         ax.plot([0.0, 1.0], [0.915, 0.915], color="#c5cae9", lw=1.0, transform=ax.transAxes)
-        ax.text(0.0, 0.005, "motor_xai v2.2.0 — Benchmarks Externos APCDATA (LBC) e CRIC Pred (CellposeSAM Cx22) | Zero Data Leakage", fontsize=7.8, color="#666666")
+        ax.text(0.0, 0.005, "motor_xai v2.2.0 — Benchmarks Externos APCDATA (LBC) e CRIC Pred (CellposeSAM Cx22) | Zero Data Leakage | IC 95% Bootstrap", fontsize=7.8, color="#666666")
         ax.text(1.0, 0.005, f"Página {page}/{total}", fontsize=7.8, color="#666666", ha="right")
 
     with PdfPages(pdf_path) as pdf:
         # Página 1 — Resumo Executivo + Tabela Consolidada
         fig = plt.figure(figsize=(11.69, 8.27))
         fig.patch.set_facecolor("white")
-        _hf(fig, "Relatório de Benchmarks Externos: APCDATA (LBC) e CRIC Predito (Cx22)", "Avaliação fatorial 2×2, 3 vs. 6 classes, Motor Diferenciável PyTorch vs. ML Tabular (Nested 5-Fold OOF) e Transferência Cross-Dataset | 2026-12-16", 1)
+        _hf(fig, "Relatório de Benchmarks Externos: APCDATA (LBC) e CRIC Predito (Cx22)", "Avaliação fatorial 2×2, 3 vs. 6 classes, Motor Diferenciável PyTorch vs. ML Tabular (Nested 5-Fold OOF, IC 95%) e Transferência | 2026-12-18", 1)
         ax = fig.add_axes([0.04, 0.07, 0.92, 0.81])
         ax.axis("off")
 
         intro = (
-            "ESCOPO E PROTOCOLO EXPERIMENTAL (ANÁLOGO AO ESTUDO CRIC GT):\n"
-            "• Datasets avaliados (100% desacoplados via contrato SlideInputData): (1) apcdata_benchmark — 425 imagens / 90 casos (87 avaliáveis, 1.242 cél. TP),\n"
-            "  Citologia em Meio Líquido (mpp=0, px²), calibração LOCO por case_id; (2) cric_pred_benchmark — 400 imagens (397 avaliáveis, 1.659 cél. TP),\n"
-            "  Citologia Convencional (mpp=0,228 µm/px) sob máscaras preditas por CellposeSAM_FineTunado_Cx22, calibração LOIO.\n"
-            "• Anti-Leakage Estrito: Nested 5-Fold Group OOF (3 treino / 1 dev interno p/ Early Stopping / 1 teste trancado) agrupado por case_id / image_id."
+            "ESCOPO E PROTOCOLO EXPERIMENTAL (CONSOLIDADO PÓS-AUDITORIA):\n"
+            "• Datasets (linhagem escamosa; n=0 glandular real): (1) apcdata_benchmark — 425 imagens / 90 casos (87 avaliáveis, 1.242 cél. TP, CEC n=5),\n"
+            "  Meio Líquido (mpp=0, px²), calibração LOCO; (2) cric_pred_benchmark — 400 imagens (397 avaliáveis, 1.659 cél. TP), Convencional (Cx22), calibração LOIO.\n"
+            "• Anti-Leakage Estrito: Nested 5-Fold Group OOF (3 treino / 1 dev / 1 teste) + CRIC GT->Pred em 5-Fold pareado por image_id + IC 95% Bootstrap (B=2.000)."
         )
-        ax.text(0.0, 0.98, intro, fontsize=8.8, va="top", linespacing=1.4, bbox=dict(boxstyle="round,pad=0.5", facecolor="#e8eaf6", edgecolor="#3f51b5", lw=1.0))
+        ax.text(0.0, 0.98, intro, fontsize=8.6, va="top", linespacing=1.4, bbox=dict(boxstyle="round,pad=0.5", facecolor="#e8eaf6", edgecolor="#3f51b5", lw=1.0))
 
-        cols = ["Dataset (A2 Calibrado)", "Sistema / Modelo", "Cell Acc 6c", "Cell MF1 6c", "Cell QWK 6c", "Cell Acc 3G", "Slide Acc 3G", "Slide QWK 3G"]
+        cols = ["Dataset (A2 Calibrado)", "Sistema / Modelo", "Cell Acc 6c", "Cell MF1 5c", "Cell QWK 6c", "Cell Acc 3G", "Slide 3G (meta)", "Slide QWK (meta)"]
         rows = []
         for ds_key, ds_short in [("apcdata_benchmark", "APCDATA (LBC)"), ("cric_pred_benchmark", "CRIC Pred (Cx22)")]:
             d_up = exp1[ds_key]["runs"]["by_image"]["A2__upstream_calibrated"]
@@ -566,12 +641,21 @@ def _generate_pdf(exp1: Dict[str, Any], exp3: Dict[str, Any], pdf_path: Path) ->
             for lbl, c6, c3, s3 in [
                 ("Determinístico (upstream_calib)", d_up["cell_s3_6c"], d_up["cell_s3_3g"], d_up["slide_3g"]),
                 ("Determinístico (wsi_calib)", d_wsi["cell_s3_6c"], d_wsi["cell_s3_3g"], d_wsi["slide_3g"]),
-                ("Diferenciável PyTorch (Época 0)", m["diff_epoch0_standard"]["cell_6c"], m["diff_epoch0_standard"]["cell_3g"], m["diff_epoch0_standard"]["slide_3g"]),
-                ("Diferenciável PyTorch (Nested OOF)", m["diff_trained_nested_oof"]["cell_6c"], m["diff_trained_nested_oof"]["cell_3g"], m["diff_trained_nested_oof"]["slide_3g"]),
-                ("ML Linear Softmax (5-Fold OOF)", m["ml_linear_softmax_oof"]["cell_6c"], m["ml_linear_softmax_oof"]["cell_3g"], m["ml_linear_softmax_oof"]["slide_3g"]),
-                ("ML Tabular MLP (5-Fold OOF)", m["ml_tabular_mlp_oof"]["cell_6c"], m["ml_tabular_mlp_oof"]["cell_3g"], m["ml_tabular_mlp_oof"]["slide_3g"]),
+                ("Diferenciável PyTorch (Época 0)", m["diff_epoch0_standard"]["cell_6c"], m["diff_epoch0_standard"]["cell_3g"], m["diff_epoch0_standard"]["slide_meta_3g"]),
+                ("Diferenciável PyTorch (Nested OOF)", m["diff_trained_nested_oof"]["cell_6c"], m["diff_trained_nested_oof"]["cell_3g"], m["diff_trained_nested_oof"]["slide_meta_3g"]),
+                ("ML Linear Softmax (5-Fold OOF)", m["ml_linear_softmax_oof"]["cell_6c"], m["ml_linear_softmax_oof"]["cell_3g"], m["ml_linear_softmax_oof"]["slide_meta_3g"]),
+                ("ML Tabular MLP (5-Fold OOF)", m["ml_tabular_mlp_oof"]["cell_6c"], m["ml_tabular_mlp_oof"]["cell_3g"], m["ml_tabular_mlp_oof"]["slide_meta_3g"]),
             ]:
-                rows.append([ds_short, lbl, f"{c6['accuracy']*100:.2f}%", f"{c6['macro_f1']*100:.2f}%", f"{c6['qwk']:.4f}", f"{c3['accuracy']*100:.2f}%", f"{s3['accuracy']*100:.2f}%", f"{s3['qwk']:.4f}"])
+                rows.append([
+                    ds_short,
+                    lbl,
+                    f"{c6['accuracy']*100:.2f}%",
+                    f"{c6.get('macro_f1_without_cec', c6['macro_f1'])*100:.2f}%",
+                    f"{c6['qwk']:.4f}",
+                    f"{c3['accuracy']*100:.2f}%",
+                    f"{s3['accuracy']*100:.2f}%",
+                    f"{s3['qwk']:.4f}",
+                ])
 
         tbl = ax.table(cellText=rows, colLabels=cols, loc="center", cellLoc="center", bbox=[0.0, 0.04, 1.0, 0.68])
         tbl.auto_set_font_size(False)
@@ -598,7 +682,7 @@ def _generate_pdf(exp1: Dict[str, Any], exp3: Dict[str, Any], pdf_path: Path) ->
             (2, "Experimento 1: Desenho Fatorial 2×2 (A1/A2/B1/B2) × Perfis do Motor", "Comparação de calibração WSI (A1 vs A2), ruído de segmentação (A2 vs B2) e perfis de regras", imgs[0]),
             (3, "Experimento 3: Motor Determinístico vs. Diferenciável PyTorch vs. ML Tabular", "Desempenho celular (6 classes) sob Nested 5-Fold Group OOF sem data leakage nos braços A2 calibrados", imgs[1]),
             (4, "Matrizes de Confusão Out-of-Fold (6 Classes e 3 Macro-Classes — Esquema 3A)", "Decomposição detalhada de acertos e erros do Motor Diferenciável PyTorch em APCDATA A2 e CRIC Pred A2", imgs[2]),
-            (5, "Transferência Cross-Dataset (Zero-Shot) e Auditoria XAI de Parâmetros", "Generalização entre CRIC GT, CRIC Pred Cx22 e APCDATA LBC e adaptação interpretável dos limiares t", imgs[3]),
+            (5, "Transferência Cross-Dataset (Zero-Shot, Zero Overlap) e Auditoria XAI", "CRIC GT->Pred pareado em 5-Fold OOF, CRIC GT <-> APCDATA e adaptação dos limiares simbólicos t", imgs[3]),
         ]
         for pnum, t, st, im in page_specs:
             fig = plt.figure(figsize=(11.69, 8.27))
@@ -622,7 +706,7 @@ def main() -> None:
         raise FileNotFoundError("Diretórios apcdata_benchmark e/ou cric_pred_benchmark não encontrados na raiz.")
 
     print("=" * 100)
-    print("FASE 1/4 — EXPERIMENTO 1: FATORIAL 2x2 x PERFIS (MOTOR DETERMINÍSTICO v2.2.0)")
+    print("FASE 1/5 — EXPERIMENTO 1: FATORIAL 2x2 x PERFIS (MOTOR DETERMINÍSTICO v2.2.0)")
     print("=" * 100)
     exp1_all = {
         "apcdata_benchmark": run_exp1_for_dataset("apcdata_benchmark", apc_dir),
@@ -634,7 +718,7 @@ def main() -> None:
     )
 
     print("\n" + "=" * 100)
-    print("FASE 2/4 — EXPERIMENTO 2: 3 MACRO-CLASSES vs. 6 CLASSES E IMPACTO DE FPs")
+    print("FASE 2/5 — EXPERIMENTO 2: 3 MACRO-CLASSES vs. 6 CLASSES E IMPACTO DE FPs")
     print("=" * 100)
     exp2_all = {
         "apcdata_benchmark": analyze_3_vs_6_from_exp1(exp1_all["apcdata_benchmark"]),
@@ -646,7 +730,7 @@ def main() -> None:
     )
 
     print("\n" + "=" * 100)
-    print("FASE 3/4 — EXPERIMENTO 3: MOTOR DIFERENCIÁVEL PyTorch vs. ML TABULAR (NESTED 5-FOLD OOF) + TRANSFER")
+    print("FASE 3/5 — EXPERIMENTO 3: MOTOR DIFERENCIÁVEL PyTorch vs. ML TABULAR (NESTED 5-FOLD OOF) + TRANSFER")
     print("=" * 100)
     exp3_all = {
         "nested_oof": {
@@ -661,14 +745,23 @@ def main() -> None:
     )
 
     print("\n" + "=" * 100)
-    print("FASE 4/4 — GERANDO CSV CONSOLIDADO, 4 FIGURAS PNG, RELATÓRIO MARKDOWN E PDF EXECUTIVO")
+    print("FASE 4/5 — ESTUDO DE ABLAÇÃO CONTROLADO NOS 3 DATASETS (5-FOLD OOF)")
+    print("=" * 100)
+    ablation_all = run_ablation_study_oof(apc_dir, cric_pred_dir)
+    (RES_DIR / "exp3_ablation.json").write_text(
+        json.dumps(ablation_all, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    print("\n" + "=" * 100)
+    print("FASE 5/5 — GERANDO CSV CONSOLIDADO, 4 FIGURAS PNG, RELATÓRIO MARKDOWN E PDF EXECUTIVO")
     print("=" * 100)
     _write_summary_csv(exp1_all, exp3_all, RES_DIR / "summary_table.csv")
     _plot_fig1_factorial(exp1_all, FIG_DIR / "fig1_comparativo_2x2_perfis.png")
     _plot_fig2_diff_vs_ml(exp1_all, exp3_all, FIG_DIR / "fig2_deterministico_vs_diferenciavel_vs_ml.png")
     _plot_fig3_confusion_matrices(exp3_all, FIG_DIR / "fig3_matrizes_confusao_diferenciavel_oof.png")
     _plot_fig4_transfer_and_xai(exp3_all, FIG_DIR / "fig4_cross_dataset_transfer_e_xai.png")
-    _write_markdown_report(exp1_all, exp2_all, exp3_all, OUT_ROOT / "relatorio.md")
+    _write_markdown_report(exp1_all, exp2_all, exp3_all, ablation_all, OUT_ROOT / "relatorio.md")
     _generate_pdf(exp1_all, exp3_all, OUT_ROOT / "relatorio_apcdata_cric_pred.pdf")
 
     print(f"\nCONCLUÍDO COM SUCESSO EM {time.time() - t0:.1f}s!")

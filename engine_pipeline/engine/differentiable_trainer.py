@@ -68,6 +68,7 @@ class DifferentiableTrainingConfig:
     anchor_l2_reg: float = 0.0                  # regularização opcional ||t - t_inicial||^2
     off_diag_head_l2_reg: float = 0.005         # penaliza desvios fora da diagonal em rule_class_weights
     early_stopping_metric: Optional[str] = None # None, "loss" ou "composite" (0.5*MacroF1 + 0.5*QWK no dev interno)
+    early_stopping_warmup: int = 3              # Época mínima para salvar checkpoint de Early Stopping
     grad_clip_norm: Optional[float] = 5.0
     seed: int = 42
 
@@ -799,6 +800,9 @@ def train_joint_slide_and_cell(
                     valid_cell_logits.append(cell_s3_logits_pad[local_i, :n_ci, :])
                     valid_cell_y.append(train_cell_targets[global_i].to(dtype=torch.long, device=device))
 
+            if not valid_cell_logits:
+                continue
+
             cat_c_logits = torch.cat(valid_cell_logits, dim=0)
             cat_c_y = torch.cat(valid_cell_y, dim=0)
 
@@ -848,7 +852,7 @@ def train_joint_slide_and_cell(
                         + 0.40 * float(dev_ev["cell_s3"]["qwk"])
                         + 0.15 * float(dev_ev["slide"]["qwk"])
                     )
-                min_warmup = min(15, max(1, cfg.epochs // 4))
+                min_warmup = min(max(1, int(cfg.early_stopping_warmup)), max(1, cfg.epochs))
                 if epoch_idx >= min_warmup and val_score_val > best_score:
                     best_score = val_score_val
                     best_epoch = epoch_idx

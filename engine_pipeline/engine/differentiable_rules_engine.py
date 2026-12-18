@@ -234,20 +234,22 @@ def weighted_fuzzy_and(
 ) -> torch.Tensor:
     """
     Conjunção fuzzy ponderada diferenciável via hedges de potência (`A_i ^ w_i` com `w_i >= 0`):
-        A_tilde_i = exp(w_i * log(clamp(A_i, eps, 1.0)))
+        A_tilde_i = 0                             se A_i <= eps e w_i > 0
+                  = exp(w_i * log(clamp(A_i)))    caso contrário (inclui w_i = 0 -> 1)
         AND_w = prod_i A_tilde_i  (via `A * B`)
     Propriedades matemáticas:
       - Se w_i = 1 -> A_tilde_i = A_i (reduz exatamente a `A * B`).
       - Se w_i = 0 -> A_tilde_i = 1 (elemento neutro da conjunção).
-      - Se A_i ~ 0 e w_i > 0 -> A_tilde_i ~ 0 (predicados falsos permanecem falsos, sem vazar 1 - w).
+      - Se A_i ~ 0 e w_i > 0 -> A_tilde_i = 0 (predicados falsos permanecem falsos, sem vazar eps^w).
       - Se w_i > 1 -> enfatiza atributos críticos; se 0 < w_i < 1 -> atenua atributos ruidosos.
     """
     if len(terms) != len(weights):
         raise ValueError("terms e weights devem ter o mesmo comprimento.")
-    gated = [
-        torch.exp(torch.clamp(w, min=0.0) * torch.log(torch.clamp(term, min=eps, max=1.0)))
-        for term, w in zip(terms, weights)
-    ]
+    gated: List[torch.Tensor] = []
+    for term, w in zip(terms, weights):
+        w_pos = torch.clamp(w, min=0.0)
+        raw = torch.exp(w_pos * torch.log(torch.clamp(term, min=eps, max=1.0)))
+        gated.append(torch.where((term <= eps) & (w_pos > 0.0), torch.zeros_like(raw), raw))
     return fuzzy_and_many(gated)
 
 
@@ -258,20 +260,24 @@ def weighted_fuzzy_or(
 ) -> torch.Tensor:
     """
     Disjunção fuzzy ponderada diferenciável dual de De Morgan (`1 - (1 - A_i) ^ w_i`):
-        A_hat_i = 1 - exp(w_i * log(clamp(1 - A_i, eps, 1.0)))
+        A_hat_i = 1                                  se (1 - A_i) <= eps e w_i > 0
+                = 1 - exp(w_i * log(clamp(1 - A_i))) caso contrário (inclui w_i = 0 -> 0)
         OR_w = OR_many(A_hat_i)  (via `A + B - A * B`)
     Propriedades matemáticas:
       - Se w_i = 1 -> A_hat_i = A_i (reduz exatamente a `A + B - A * B`).
       - Se w_i = 0 -> A_hat_i = 0 (elemento neutro da disjunção).
       - Se A_i = 0 -> A_hat_i = 0 exato para qualquer w_i.
+      - Se A_i = 1 e w_i > 0 -> A_hat_i = 1 exato (sem vazar 1 - eps^w).
       - Dualidade exata de De Morgan: `1 - weighted_fuzzy_or(A, w) == weighted_fuzzy_and(1 - A, w)`.
     """
     if len(terms) != len(weights):
         raise ValueError("terms e weights devem ter o mesmo comprimento.")
-    gated = [
-        1.0 - torch.exp(torch.clamp(w, min=0.0) * torch.log(torch.clamp(1.0 - term, min=eps, max=1.0)))
-        for term, w in zip(terms, weights)
-    ]
+    gated: List[torch.Tensor] = []
+    for term, w in zip(terms, weights):
+        w_pos = torch.clamp(w, min=0.0)
+        comp = 1.0 - term
+        raw = 1.0 - torch.exp(w_pos * torch.log(torch.clamp(comp, min=eps, max=1.0)))
+        gated.append(torch.where((comp <= eps) & (w_pos > 0.0), torch.ones_like(raw), raw))
     return fuzzy_or_many(gated)
 
 
@@ -373,10 +379,13 @@ def cell_to_feature_vector(
     else:
         unc_score = 0.0
 
+    cid_str = str(cell.instance_id)
+    pid_str = str(cell.patch_id)
+    is_upstream_id = cid_str.startswith(f"{pid_str}_C") or "_ORPHAN_N" in cid_str
     has_drying = (
         bool(cell.has_drying_artifact)
         or bool(slide_has_drying_artifact)
-        or (bool(cell.is_poorly_preserved) and not str(cell.instance_id).startswith(f"{cell.patch_id}_C"))
+        or (bool(cell.is_poorly_preserved) and not is_upstream_id)
     )
     has_artifact_or_unc = 1.0 if (
         has_drying
@@ -492,6 +501,9 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
         init_logit_scale: float = 6.0,
         min_temperature: float = 1e-3,
         enforce_positive_diagonal_head: bool = True,
+        diagonal_head_only: bool = False,
+        slide_aggregation: str = "max",
+        use_obscuration_cec: bool = True,
     ) -> None:
         """
         Args:
@@ -512,6 +524,13 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
             min_temperature: Piso estritamente positivo para `T = softplus(raw_T) + min_temperature`.
             enforce_positive_diagonal_head: Se True, mantém os ganhos diagonais regra -> classe >= 0.5
                                             para preservar o alinhamento semântico de cada regra.
+            diagonal_head_only: Se True, zera estritamente todos os pesos fora da diagonal da projeção
+                                regra -> logits (`W = diag(max(w_ii, 0.5))`), garantindo XAI sem mistura.
+            slide_aggregation: Operador de agregação celular R1 (`'max'` = t-conorma de Gödel vetorizada,
+                               imune à saturação em lâminas grandes; `'probabilistic_sum'` = soma
+                               probabilística vetorizada em log-espaço).
+            use_obscuration_cec: Se True, inclui o predicado `obscuration_cec` nas vias tadpole/bizarra/basaloide
+                                 de CEC; se False, desacopla CEC de `obscuration_percentage`.
         """
         super().__init__()
         default_yaml_path = Path(__file__).resolve().parent.parent / "config" / "thresholds.yaml"
@@ -528,6 +547,12 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
         self.profile = profile.strip().lower()
         self.min_temperature = float(min_temperature)
         self.enforce_positive_diagonal_head = bool(enforce_positive_diagonal_head)
+        self.diagonal_head_only = bool(diagonal_head_only)
+        agg_mode = str(slide_aggregation).strip().lower()
+        if agg_mode not in ("max", "probabilistic_sum"):
+            raise ValueError(f"slide_aggregation inválido: {slide_aggregation!r}. Use 'max' ou 'probabilistic_sum'.")
+        self.slide_aggregation = agg_mode
+        self.use_obscuration_cec = bool(use_obscuration_cec)
 
         init_t, init_s, r5_count_t, r5_count_s = self._extract_initial_thresholds_and_scales(self.profile)
         self._register_initial_anchors(init_t, init_s, r5_count_t, r5_count_s, init_logit_scale)
@@ -756,7 +781,15 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
         """
         Matriz efetiva regra -> logits preservando positividade na diagonal principal para
         garantir que cada classe Bethesda continue positivamente ancorada à sua própria regra.
+        Quando `diagonal_head_only=True`, zera estritamente todos os pesos fora da diagonal.
         """
+        if self.diagonal_head_only:
+            eye = torch.eye(
+                self.rule_class_weights.shape[0],
+                dtype=self.rule_class_weights.dtype,
+                device=self.rule_class_weights.device,
+            )
+            return torch.clamp(self.rule_class_weights, min=0.5) * eye
         if not self.enforce_positive_diagonal_head:
             return self.rule_class_weights
         eye = torch.eye(
@@ -898,10 +931,16 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
             [p["nc_high"], p["pleomorphic_indicator"], p["aspect_cec"]],
             [gw("nc_high"), gw("pleomorphic_indicator"), gw("aspect_cec")],
         )
-        cec_tadpole_branch = weighted_fuzzy_and(
-            [p["obscuration_cec"], p["irreg_cell_cec"], p["irreg_lsil"], p["hyper_lsil_strong"]],
-            [gw("obscuration_cec"), gw("irreg_cell_cec"), gw("irreg_lsil"), gw("hyper_lsil_strong")],
-        )
+        if self.use_obscuration_cec:
+            cec_tadpole_branch = weighted_fuzzy_and(
+                [p["obscuration_cec"], p["irreg_cell_cec"], p["irreg_lsil"], p["hyper_lsil_strong"]],
+                [gw("obscuration_cec"), gw("irreg_cell_cec"), gw("irreg_lsil"), gw("hyper_lsil_strong")],
+            )
+        else:
+            cec_tadpole_branch = weighted_fuzzy_and(
+                [p["irreg_cell_cec"], p["irreg_lsil"], p["hyper_lsil_strong"]],
+                [gw("irreg_cell_cec"), gw("irreg_lsil"), gw("hyper_lsil_strong")],
+            )
         cec_bizarre_sub = weighted_fuzzy_and(
             [p["irreg_hsil"], p["low_circ_cec"], p["aspect_cec"]],
             [gw("irreg_hsil"), gw("low_circ_cec"), gw("aspect_cec")],
@@ -910,22 +949,38 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
             [p["basaloid_area_max"], p["irreg_lsil"], p["hyper_hsil_strong"], fuzzy_not(p["nc_high"])],
             [gw("basaloid_area_max"), gw("irreg_lsil"), gw("hyper_hsil_strong"), one_w],
         )
-        cec_bizarre_or_basaloid = weighted_fuzzy_and(
-            [
-                p["obscuration_cec"],
-                p["basaloid_nc_min"],
-                p["small_cell_area_max"],
-                p["hyper_hsil_primary"],
-                fuzzy_or(cec_bizarre_sub, cec_basaloid_sub),
-            ],
-            [
-                gw("obscuration_cec"),
-                gw("basaloid_nc_min"),
-                gw("small_cell_area_max"),
-                gw("hyper_hsil_primary"),
-                one_w,
-            ],
-        )
+        if self.use_obscuration_cec:
+            cec_bizarre_or_basaloid = weighted_fuzzy_and(
+                [
+                    p["obscuration_cec"],
+                    p["basaloid_nc_min"],
+                    p["small_cell_area_max"],
+                    p["hyper_hsil_primary"],
+                    fuzzy_or(cec_bizarre_sub, cec_basaloid_sub),
+                ],
+                [
+                    gw("obscuration_cec"),
+                    gw("basaloid_nc_min"),
+                    gw("small_cell_area_max"),
+                    gw("hyper_hsil_primary"),
+                    one_w,
+                ],
+            )
+        else:
+            cec_bizarre_or_basaloid = weighted_fuzzy_and(
+                [
+                    p["basaloid_nc_min"],
+                    p["small_cell_area_max"],
+                    p["hyper_hsil_primary"],
+                    fuzzy_or(cec_bizarre_sub, cec_basaloid_sub),
+                ],
+                [
+                    gw("basaloid_nc_min"),
+                    gw("small_cell_area_max"),
+                    gw("hyper_hsil_primary"),
+                    one_w,
+                ],
+            )
         r_cec = fuzzy_and_many([
             fuzzy_or_many([
                 cec_diathesis_branch,
@@ -1129,7 +1184,8 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
         """
         Agregação diferenciável de células para lâmina inteira E consolidação celular pós-Regra R5
         (Estágios 3 e 4 do Sistema Bethesda sem `if/else` discretos):
-          - Regra R1: Quantificador existencial fuzzy (`A + B - A * B` ao longo das células).
+          - Regra R1: Quantificador existencial fuzzy vetorizado (`max` de Gödel por padrão —
+            imune à saturação exponencial em lâminas grandes — ou `probabilistic_sum` em log-espaço).
           - Regra R5: Confirmação populacional contínua de HSIL (`sum(r_hsil) >= t_min_cells` OU
             célula inequívoca); caso contrário, rebaixamento contínuo para ASC-H tanto no nível
             da lâmina quanto nos graus celulares pós-R5 (`cell_stage3_rule_degrees`).
@@ -1172,12 +1228,17 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
             masked_cell_rules = cell_rules
             masked_cell_unequiv = cell_unequiv
 
-        # Quantificador existencial fuzzy R1 ao longo das M células via soma algébrica iterativa
-        any_rules = torch.zeros((batch_size, len(CANONICAL_BETHESDA_CLASSES)), dtype=dtype, device=device)
-        any_unequiv = torch.zeros((batch_size,), dtype=dtype, device=device)
-        for m in range(max_cells):
-            any_rules = fuzzy_or(any_rules, masked_cell_rules[:, m, :])
-            any_unequiv = fuzzy_or(any_unequiv, masked_cell_unequiv[:, m])
+        # Quantificador existencial fuzzy R1 vetorizado ao longo das M células (sem loop O(M))
+        if self.slide_aggregation == "max":
+            any_rules = masked_cell_rules.max(dim=1).values
+            any_unequiv = masked_cell_unequiv.max(dim=1).values
+        else:
+            any_rules = 1.0 - torch.exp(
+                torch.log(torch.clamp(1.0 - masked_cell_rules, min=1e-7)).sum(dim=1)
+            )
+            any_unequiv = 1.0 - torch.exp(
+                torch.log(torch.clamp(1.0 - masked_cell_unequiv, min=1e-7)).sum(dim=1)
+            )
 
         any_ascus = any_rules[:, CLASS_TO_INDEX["ASC-US"]]
         any_lsil = any_rules[:, CLASS_TO_INDEX["LSIL"]]
@@ -1288,22 +1349,34 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
         self,
         slide_input: Union[SlideInputData, Dict[str, Any]],
         deterministic_calibrator: Optional[BethesdaDeterministicRuleEngine] = None,
-        single_label_hierarchy: bool = False,
+        single_label_hierarchy: bool = True,
+        multilabel_threshold: float = 0.5,
     ) -> Dict[str, Any]:
         """
         Avalia um `SlideInputData` (ou dict JSON no contrato canônico do projeto) e retorna
         as probabilidades/logits contínuos da lâmina e das células pós-R5, sem mutar a entrada.
 
+        Modos hierárquicos:
+          - `single_label_hierarchy=True` (padrão, alinhado ao treino CrossEntropy R1+R2):
+            `predicted_class` contém a classe de maior probabilidade (`argmax(softmax(logits))`)
+            e `predicted_classes_multilabel == [predicted_class]`.
+          - `single_label_hierarchy=False` (modo multirrótulo R3):
+            preserva coexistência `LSIL + ASC-H`; `predicted_classes_multilabel` lista todas as
+            classes com `sigmoid(logits) >= multilabel_threshold`, enquanto `predicted_class`
+            mantém o rótulo dominante `argmax(softmax(logits))`.
+
         Segurança clínica pré-analítica (Camada A / Tabela A.1 do TBS 2014):
           - Lâminas rejeitadas (quebradas, sem identificação ou `is_rejected=True`) são
             bloqueadas no Estágio 0 e NUNCA recebem classificação `NILM` (`predicted_class=None`,
-            `is_rejected=True`, `adequacy_status=AdequacyStatus.REJECTED.value`).
+            `predicted_classes_multilabel=[]`, `is_rejected=True`, `adequacy_status=AdequacyStatus.REJECTED.value`).
           - Lâminas sem células segmentadas (`len(cells) == 0`) são sinalizadas como
-            insatisfatórias/vazias (`predicted_class=None`, `is_unsatisfactory_empty=True`,
-            `adequacy_status=AdequacyStatus.UNSATISFACTORY.value`), impedindo falso `NILM`.
+            insatisfatórias/vazias (`predicted_class=None`, `predicted_classes_multilabel=[]`,
+            `is_unsatisfactory_empty=True`, `adequacy_status=AdequacyStatus.UNSATISFACTORY.value`),
+            impedindo falso `NILM`.
         """
         device = self.thresholds.device
         dtype = self.thresholds.dtype
+        hierarchy_mode = "single_label_r1_r2" if single_label_hierarchy else "multilabel_r3"
 
         if isinstance(slide_input, dict):
             if hasattr(SlideInputData, "model_validate"):
@@ -1329,6 +1402,8 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
             zeros_cells = torch.zeros((0, num_classes), dtype=dtype, device=device)
             return {
                 "predicted_class": None,
+                "predicted_classes_multilabel": [],
+                "hierarchy_mode": hierarchy_mode,
                 "adequacy_status": AdequacyStatus.REJECTED.value,
                 "is_rejected": True,
                 "is_unsatisfactory_empty": False,
@@ -1350,6 +1425,8 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
             zeros_cells = torch.zeros((0, num_classes), dtype=dtype, device=device)
             return {
                 "predicted_class": None,
+                "predicted_classes_multilabel": [],
+                "hierarchy_mode": hierarchy_mode,
                 "adequacy_status": AdequacyStatus.UNSATISFACTORY.value,
                 "is_rejected": False,
                 "is_unsatisfactory_empty": True,
@@ -1382,9 +1459,20 @@ class BethesdaDifferentiableRuleEngine(nn.Module):
         probs = out["probabilities"]
         ml_probs = out["multilabel_probabilities"]
         top_idx = int(torch.argmax(probs).item())
+        top_cls = INDEX_TO_CLASS[top_idx]
+        if single_label_hierarchy:
+            multilabel_preds = [top_cls]
+        else:
+            multilabel_preds = [
+                CANONICAL_BETHESDA_CLASSES[i]
+                for i in range(num_classes)
+                if float(ml_probs[i].item()) >= float(multilabel_threshold)
+            ]
 
         return {
-            "predicted_class": INDEX_TO_CLASS[top_idx],
+            "predicted_class": top_cls,
+            "predicted_classes_multilabel": multilabel_preds,
+            "hierarchy_mode": hierarchy_mode,
             "adequacy_status": "AVALIADA",
             "is_rejected": False,
             "is_unsatisfactory_empty": False,

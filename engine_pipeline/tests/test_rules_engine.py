@@ -2646,6 +2646,137 @@ def test_glandular_origin_nos_word_boundary_no_false_substring_match(engine: Bet
     assert GlandularBethesdaCategory.ADENOCARCINOMA_NOS.value in rep_nos.interpretation.glandular_findings
 
 
+def test_d1_strict_internal_reference_uses_intra_slide_a_ref_for_rel_ac(engine):
+    """
+    [D1] Quando há referência interna estrita válida (`strict_internal_intermediate_reference`)
+    no caminho upstream sem `external_wsi`, `rel_ac` deve usar `a_ref` intra-lâmina (e não
+    a constante fixa `750 px²` de coorte).
+    """
+    ref_cells = [
+        CellInstance(
+            instance_id=f"D1_P1_C{i+1}",
+            patch_id="D1_P1",
+            bbox=BoundingBox(ymin=10 * i, xmin=10, ymax=10 * i + 40, xmax=50),
+            area_nuclear=1100.0,
+            area_cell=16000.0,  # nc = 0.06875 <= 0.08
+            solidity=0.96,
+            optical_density_mean=0.49,
+            chromatin_entropy=3.35,
+            cellular_maturity="intermediária",
+        )
+        for i in range(6)
+    ]
+    # Célula pequena em relação à âncora intra-lâmina (6000 / 1100 = 5.45 < 7.5 -> ASC-H),
+    # mas que escaparia sob a âncora fixa de 750 px² (6000 / 750 = 8.0 >= 7.5).
+    target_cell = CellInstance(
+        instance_id="D1_P1_C7",
+        patch_id="D1_P1",
+        bbox=BoundingBox(ymin=100, xmin=100, ymax=180, xmax=180),
+        area_nuclear=2200.0,
+        area_cell=6000.0,  # nc = 0.3667 >= 0.35
+        solidity=0.92,
+        optical_density_mean=0.55,
+        chromatin_entropy=3.20,
+        cellular_maturity="parabasal",
+    )
+    slide = SlideInputData(
+        slide_id="TEST-D1-UNIFIED-AREF",
+        measurement_unit="px2",
+        rule_profile="upstream_calibrated",
+        cells=ref_cells + [target_cell],
+        squamous_cellularity_count=8500,
+    )
+    rep = engine.evaluate_slide(slide)
+    assert rep.audit_log.calibration is not None
+    assert rep.audit_log.calibration.calibration_method == "strict_internal_intermediate_reference"
+    assert rep.audit_log.calibration.median_nuclear_area_um2 == 1100.0
+    assert SquamousBethesdaCategory.ASC_H.value in rep.interpretation.squamous_findings
+
+
+def test_d2_upstream_is_poorly_preserved_no_contradictory_drying_mimic(engine):
+    """
+    [D2] No caminho upstream, `cell.is_poorly_preserved=True` (borda/sobreposição do extrator)
+    não deve emitir o alerta contraditório `R_DIFF_DRYING_ARTIFACT_MIMIC` nem reter falsamente
+    células; porém `has_drying_artifact=True` ou `is_qualitatively_insufficient=True` continuam
+    acionando retenção via Regra R5. No caminho padrão Bethesda, `is_poorly_preserved=True`
+    segue acionando R5 e `R_DIFF_DRYING_ARTIFACT_MIMIC`.
+    """
+    ref_cells = _get_norm_cells(6)
+    # 1. Upstream com `is_poorly_preserved=True` sem dessecamento real
+    up_cells = [
+        CellInstance(
+            instance_id=f"UP_P1_C{i+1}",
+            patch_id="UP_P1",
+            bbox=BoundingBox(ymin=10 * i, xmin=10, ymax=10 * i + 25, xmax=35),
+            area_nuclear=38.0,
+            area_cell=600.0,
+            solidity=0.95,
+            optical_density_mean=0.49,
+            is_poorly_preserved=True,
+        )
+        for i in range(6)
+    ]
+    rep_up = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="TEST-D2-UPSTREAM-POORLY",
+            measurement_unit="um2",
+            rule_profile="upstream_calibrated",
+            cells=up_cells,
+            squamous_cellularity_count=8500,
+        )
+    )
+    assert not any(r.rule_id == "R_DIFF_DRYING_ARTIFACT_MIMIC" for r in rep_up.audit_log.rules_fired)
+
+    # 2. Upstream com `is_qualitatively_insufficient=True` -> retido em ASC-H pela Regra R5
+    up_insuff = CellInstance(
+        instance_id="UP_P1_C7",
+        patch_id="UP_P1",
+        bbox=BoundingBox(ymin=80, xmin=80, ymax=110, xmax=110),
+        area_nuclear=70.0,
+        area_cell=110.0,  # N/C = 0.636
+        solidity=0.80,
+        optical_density_mean=0.80,
+        is_poorly_preserved=True,
+        is_qualitatively_insufficient=True,
+    )
+    rep_up_insuff = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="TEST-D2-UPSTREAM-INSUFF",
+            measurement_unit="um2",
+            rule_profile="upstream_calibrated",
+            cells=up_cells + [up_insuff],
+            squamous_cellularity_count=8500,
+        )
+    )
+    assert SquamousBethesdaCategory.ASC_H.value in rep_up_insuff.interpretation.squamous_findings
+
+    # 3. Caminho padrão Bethesda com `is_poorly_preserved=True` -> R5 + R_DIFF_DRYING_ARTIFACT_MIMIC
+    std_hg_poor = [
+        CellInstance(
+            instance_id=f"STD_HG_{i+1}",
+            patch_id="P_STD",
+            bbox=BoundingBox(ymin=10 * i, xmin=10, ymax=10 * i + 25, xmax=35),
+            area_nuclear=75.0,
+            area_cell=110.0,
+            solidity=0.80,
+            optical_density_mean=1.60,
+            is_poorly_preserved=True,
+        )
+        for i in range(12)
+    ]
+    rep_std = engine.evaluate_slide(
+        SlideInputData(
+            slide_id="TEST-D2-STANDARD-POORLY",
+            rule_profile="standard_bethesda",
+            cells=ref_cells + std_hg_poor,
+            squamous_cellularity_count=8500,
+        )
+    )
+    assert SquamousBethesdaCategory.ASC_H.value in rep_std.interpretation.squamous_findings
+    assert SquamousBethesdaCategory.HSIL.value not in rep_std.interpretation.squamous_findings
+    assert any(r.rule_id == "R_DIFF_DRYING_ARTIFACT_MIMIC" for r in rep_std.audit_log.rules_fired)
+
+
 if __name__ == "__main__":
     print("\n" + "=" * 80)
     print("EXECUTANDO BATERIA DE TESTES DO MOTOR DETERMINÍSTICO BETHESDA")
@@ -2706,6 +2837,8 @@ if __name__ == "__main__":
         test_cric_cv_split_is_disjoint_stratified_and_unsupervised_anchors_leak_free,
         test_upstream_cec_xai_trace_does_not_emit_diathesis_without_diathesis,
         test_glandular_origin_nos_word_boundary_no_false_substring_match,
+        test_d1_strict_internal_reference_uses_intra_slide_a_ref_for_rel_ac,
+        test_d2_upstream_is_poorly_preserved_no_contradictory_drying_mimic,
     ]
 
     passed = 0

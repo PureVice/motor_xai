@@ -209,7 +209,7 @@ def compute_multiclass_metrics(
     mae = sum(abs(i - j) * cm[i][j] for i in range(k) for j in range(k)) / float(n) if n else 0.0
 
     per_class: Dict[str, Dict[str, Any]] = {}
-    recalls, f1s, precs = [], [], []
+    recalls, f1s, precs, f1s_no_cec = [], [], [], []
     for i, cname in enumerate(classes):
         tp = cm[i][i]
         fn = sum(cm[i]) - tp
@@ -237,6 +237,8 @@ def compute_multiclass_metrics(
             recalls.append(rec)
             f1s.append(f1)
             precs.append(prec)
+            if cname != "CEC":
+                f1s_no_cec.append(f1)
 
     # Cortes clínicos binários quando classes == CANONICAL_6C
     cutoffs: Dict[str, Dict[str, Any]] = {}
@@ -249,7 +251,7 @@ def compute_multiclass_metrics(
         ]:
             cutoffs[cname] = compute_binary_metrics([v >= thr for v in yt], [v >= thr for v in yp])
 
-    return {
+    out = {
         "n": n,
         "exact_matches": exact,
         "accuracy": round(exact / n, 4) if n else 0.0,
@@ -267,6 +269,222 @@ def compute_multiclass_metrics(
         "classes": list(classes),
         "per_class": per_class,
         "binary_cutoffs": cutoffs,
+    }
+    if list(classes) == CANONICAL_6C:
+        out["macro_f1_without_cec"] = round(sum(f1s_no_cec) / len(f1s_no_cec), 4) if f1s_no_cec else 0.0
+    return out
+
+
+def _metrics_from_cms_batch(cms: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray, Optional[np.ndarray]]:
+    """Calcula (accuracy, macro_f1, qwk, macro_f1_without_cec) vetorizados sobre batch `(B, k, k)`."""
+    k = cms.shape[1]
+    n_tot = cms.sum(axis=(1, 2)).astype(np.float64)
+    acc = np.trace(cms, axis1=1, axis2=2) / np.maximum(n_tot, 1.0)
+
+    tp = np.diagonal(cms, axis1=1, axis2=2).astype(np.float64)
+    support = cms.sum(axis=2).astype(np.float64)
+    pred_cnt = cms.sum(axis=1).astype(np.float64)
+    prec = np.divide(tp, pred_cnt, out=np.zeros_like(tp), where=pred_cnt > 0)
+    rec = np.divide(tp, support, out=np.zeros_like(tp), where=support > 0)
+    f1 = np.divide(2.0 * prec * rec, prec + rec, out=np.zeros_like(tp), where=(prec + rec) > 0)
+    valid = support > 0
+    mf1 = (f1 * valid).sum(axis=1) / np.maximum(valid.sum(axis=1), 1.0)
+
+    mf1_no_cec: Optional[np.ndarray] = None
+    if k == 6:
+        v5 = valid[:, :5]
+        mf1_no_cec = (f1[:, :5] * v5).sum(axis=1) / np.maximum(v5.sum(axis=1), 1.0)
+
+    idx = np.arange(k, dtype=np.float64)
+    w = ((idx[:, None] - idx[None, :]) ** 2) / float((k - 1) ** 2)
+    num = (cms * w[None, :, :]).sum(axis=(1, 2))
+    expected = (support[:, :, None] * pred_cnt[:, None, :]) / np.maximum(n_tot[:, None, None], 1.0)
+    den = (expected * w[None, :, :]).sum(axis=(1, 2))
+    qwk = np.where(den > 1e-12, 1.0 - num / np.maximum(den, 1e-12), 0.0)
+    return acc, mf1, qwk, mf1_no_cec
+
+
+def _build_cluster_cms(
+    y_true_idx: Sequence[int],
+    y_pred_idx: Sequence[int],
+    cluster_ids: Sequence[str],
+    num_classes: int,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Pré-computa matrizes de confusão `(C, k, k)` por cluster único."""
+    yt = np.asarray(y_true_idx, dtype=np.int64)
+    yp = np.asarray(y_pred_idx, dtype=np.int64)
+    c_map: Dict[str, int] = {}
+    c_idx = np.empty(len(cluster_ids), dtype=np.int64)
+    for pos, cid in enumerate(cluster_ids):
+        if cid not in c_map:
+            c_map[cid] = len(c_map)
+        c_idx[pos] = c_map[cid]
+    n_clusters = len(c_map)
+    cluster_cms = np.zeros((n_clusters, num_classes, num_classes), dtype=np.int64)
+    np.add.at(cluster_cms, (c_idx, yt, yp), 1)
+    return cluster_cms, cluster_cms.sum(axis=0, keepdims=True)
+
+
+def cluster_bootstrap_ci(
+    y_true_idx: Sequence[int],
+    y_pred_idx: Sequence[int],
+    cluster_ids: Sequence[str],
+    num_classes: int,
+    n_boot: int = 2000,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """
+    Estima Intervalos de Confiança de 95% (percentil 2,5%–97,5%) via Bootstrap
+    reamostrado por cluster (`case_id` / `slide_id` / `image_id`).
+    """
+    if len(y_true_idx) == 0:
+        return {}
+    cluster_cms, full_cm = _build_cluster_cms(y_true_idx, y_pred_idx, cluster_ids, num_classes)
+    n_clusters = cluster_cms.shape[0]
+    p_acc, p_mf1, p_qwk, p_mf1_5 = _metrics_from_cms_batch(full_cm)
+
+    rng = np.random.default_rng(seed)
+    acc_b = np.empty(n_boot, dtype=np.float64)
+    mf1_b = np.empty(n_boot, dtype=np.float64)
+    qwk_b = np.empty(n_boot, dtype=np.float64)
+    mf1_5_b = np.empty(n_boot, dtype=np.float64) if num_classes == 6 else None
+
+    chunk = 400
+    for start in range(0, n_boot, chunk):
+        b_len = min(chunk, n_boot - start)
+        draws = rng.integers(0, n_clusters, size=(b_len, n_clusters))
+        boot_cms = cluster_cms[draws].sum(axis=1)
+        a_c, m_c, q_c, m5_c = _metrics_from_cms_batch(boot_cms)
+        acc_b[start : start + b_len] = a_c
+        mf1_b[start : start + b_len] = m_c
+        qwk_b[start : start + b_len] = q_c
+        if mf1_5_b is not None and m5_c is not None:
+            mf1_5_b[start : start + b_len] = m5_c
+
+    def _pack(point: float, arr: np.ndarray) -> Dict[str, Any]:
+        lo, hi = np.percentile(arr, [2.5, 97.5])
+        return {
+            "point": round(float(point), 4),
+            "ci95": [round(float(lo), 4), round(float(hi), 4)],
+        }
+
+    res: Dict[str, Any] = {
+        "n_clusters": int(n_clusters),
+        "n_boot": int(n_boot),
+        "accuracy": _pack(p_acc[0], acc_b),
+        "macro_f1": _pack(p_mf1[0], mf1_b),
+        "qwk": _pack(p_qwk[0], qwk_b),
+    }
+    if mf1_5_b is not None and p_mf1_5 is not None:
+        res["macro_f1_without_cec"] = _pack(p_mf1_5[0], mf1_5_b)
+    return res
+
+
+def paired_cluster_bootstrap_delta(
+    y_true_idx: Sequence[int],
+    pred_a_idx: Sequence[int],
+    pred_b_idx: Sequence[int],
+    cluster_ids: Sequence[str],
+    num_classes: int,
+    n_boot: int = 2000,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """
+    Calcula Δ = métrica(A) - métrica(B), IC 95% e p-valor bicaudal via Bootstrap pareado
+    sobre exatamente as mesmas reamostragens de clusters.
+    """
+    if len(y_true_idx) == 0:
+        return {}
+    cms_a, full_a = _build_cluster_cms(y_true_idx, pred_a_idx, cluster_ids, num_classes)
+    cms_b, full_b = _build_cluster_cms(y_true_idx, pred_b_idx, cluster_ids, num_classes)
+    n_clusters = cms_a.shape[0]
+
+    pa_acc, pa_mf1, pa_qwk, pa_mf1_5 = _metrics_from_cms_batch(full_a)
+    pb_acc, pb_mf1, pb_qwk, pb_mf1_5 = _metrics_from_cms_batch(full_b)
+
+    rng = np.random.default_rng(seed)
+    da_b = np.empty(n_boot, dtype=np.float64)
+    dm_b = np.empty(n_boot, dtype=np.float64)
+    dq_b = np.empty(n_boot, dtype=np.float64)
+    dm5_b = np.empty(n_boot, dtype=np.float64) if num_classes == 6 else None
+
+    chunk = 400
+    for start in range(0, n_boot, chunk):
+        b_len = min(chunk, n_boot - start)
+        draws = rng.integers(0, n_clusters, size=(b_len, n_clusters))
+        aa, am, aq, am5 = _metrics_from_cms_batch(cms_a[draws].sum(axis=1))
+        ba, bm, bq, bm5 = _metrics_from_cms_batch(cms_b[draws].sum(axis=1))
+        da_b[start : start + b_len] = aa - ba
+        dm_b[start : start + b_len] = am - bm
+        dq_b[start : start + b_len] = aq - bq
+        if dm5_b is not None and am5 is not None and bm5 is not None:
+            dm5_b[start : start + b_len] = am5 - bm5
+
+    def _pack_delta(delta_pt: float, arr: np.ndarray) -> Dict[str, Any]:
+        lo, hi = np.percentile(arr, [2.5, 97.5])
+        p_val = min(
+            1.0,
+            2.0 * min(
+                float(np.sum(arr <= 0.0) + 1) / float(n_boot + 1),
+                float(np.sum(arr >= 0.0) + 1) / float(n_boot + 1),
+            ),
+        )
+        return {
+            "delta": round(float(delta_pt), 4),
+            "ci95": [round(float(lo), 4), round(float(hi), 4)],
+            "p_bootstrap": round(p_val, 4),
+        }
+
+    out: Dict[str, Any] = {
+        "n_clusters": int(n_clusters),
+        "n_boot": int(n_boot),
+        "accuracy": _pack_delta(float(pa_acc[0] - pb_acc[0]), da_b),
+        "macro_f1": _pack_delta(float(pa_mf1[0] - pb_mf1[0]), dm_b),
+        "qwk": _pack_delta(float(pa_qwk[0] - pb_qwk[0]), dq_b),
+    }
+    if dm5_b is not None and pa_mf1_5 is not None and pb_mf1_5 is not None:
+        out["macro_f1_without_cec"] = _pack_delta(float(pa_mf1_5[0] - pb_mf1_5[0]), dm5_b)
+    return out
+
+
+def mcnemar_exact_test(
+    y_true_idx: Sequence[int],
+    pred_a_idx: Sequence[int],
+    pred_b_idx: Sequence[int],
+) -> Dict[str, Any]:
+    """
+    Teste pareado de McNemar (χ² de Edwards com correção de continuidade + p-valor binomial exato bicaudal).
+    """
+    b = 0  # A certo, B errado
+    c = 0  # A errado, B certo
+    for yt, pa, pb in zip(y_true_idx, pred_a_idx, pred_b_idx):
+        ok_a = (yt == pa)
+        ok_b = (yt == pb)
+        if ok_a and not ok_b:
+            b += 1
+        elif ok_b and not ok_a:
+            c += 1
+
+    n_disc = b + c
+    if n_disc == 0:
+        return {"b_a_only": 0, "c_b_only": 0, "n_discordant": 0, "chi2_edwards": 0.0, "p_exact": 1.0}
+
+    diff = abs(b - c)
+    chi2 = ((max(0.0, diff - 1.0)) ** 2) / float(n_disc)
+    k_min = min(b, c)
+    log_half_n = -float(n_disc) * math.log(2.0)
+    log_n_fact = math.lgamma(n_disc + 1)
+    tail = 0.0
+    for i in range(k_min + 1):
+        log_p = log_n_fact - math.lgamma(i + 1) - math.lgamma(n_disc - i + 1) + log_half_n
+        tail += math.exp(log_p)
+    p_exact = min(1.0, 2.0 * tail)
+    return {
+        "b_a_only": int(b),
+        "c_b_only": int(c),
+        "n_discordant": int(n_disc),
+        "chi2_edwards": round(chi2, 4),
+        "p_exact": round(p_exact, 6),
     }
 
 
